@@ -1,12 +1,22 @@
+import dayjs from "dayjs";
+import {
+  useWorkspacePeople,
+  useWorkspaceTeams,
+} from "../hooks/use-workspace-records";
+import { useTableView } from "../hooks/use-table-view";
+import { usePeopleFields } from "../hooks/use-table-fields";
+import { DateRangeControl } from "../components/column-menu";
+import { useShiftsRange } from "../api/shifts";
 import { useListDensity } from "../hooks/use-list-density";
 import { ListToolbar } from "../components/list-toolbar";
 import { WorkforceImportModal } from "../components/workforce-import-modal";
 import { useTranslation } from "../i18n/language";
 import { useSession } from "../auth/use-session";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Alert,
+  DatePicker,
   Button,
   Input,
   Popconfirm,
@@ -29,15 +39,9 @@ import { WorkforceUserFormModal } from "../components/workforce-user-form-modal"
 import {
   useDeleteWorkforceUser,
   useUpdateWorkforceUser,
-  useWorkforceUsers,
 } from "../hooks/use-workforce-users";
-import type { QueryWorkforceUsersParams, WorkforceUser } from "../types";
+import type { WorkforceUser } from "../types";
 import { formatPhone } from "../utils/format-phone";
-
-interface ListParams extends QueryWorkforceUsersParams {
-  page: number;
-  limit: number;
-}
 
 // Her satır kendi mutation durumunu tutar; başka satırın isteği bunu etkilemez.
 function PersonStatus({
@@ -139,26 +143,32 @@ export function WorkforceUsersPage() {
   const t = useTranslation();
   const { canManagePeople } = useSession();
   const [messageApi, contextHolder] = message.useMessage();
-  const [params, setParams] = useState<ListParams>({ page: 1, limit: 10 });
-  const [searchInput, setSearchInput] = useState("");
+  const [planDate, setPlanDate] = useState(() => dayjs().startOf("day"));
   const [importOpen, setImportOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingPerson, setEditingPerson] = useState<WorkforceUser | null>(
     null,
   );
-  const { data, isFetching, isError, refetch } = useWorkforceUsers(params);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setParams((current) => ({
-        ...current,
-        page: 1,
-        search: searchInput.trim() || undefined,
-      }));
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [searchInput]);
-
+  const records = useWorkspacePeople(),
+    teams = useWorkspaceTeams();
+  const shifts = useShiftsRange(planDate, planDate.add(1, "day"));
+  const scheduled = new Set((shifts.data ?? []).map((s) => s.workforceUserId));
+  const fields = usePeopleFields(
+    teams.data ?? [],
+    shifts.data ? scheduled : undefined,
+  );
+  const table = useTableView(records.data ?? [], fields, [
+    "registrationNumber",
+    "fullName",
+    "phone",
+  ]);
+  const isFetching = records.isFetching;
+  const isError = records.isError;
+  function refetch() {
+    void records.refetch();
+    void teams.refetch();
+    void shifts.refetch();
+  }
   const openCreate = () => {
     setEditingPerson(null);
     setModalOpen(true);
@@ -173,12 +183,6 @@ export function WorkforceUsersPage() {
   };
   const afterDelete = () => {
     void messageApi.success(t("Personel başarıyla silindi"));
-    // Son sayfanın son kaydı silinirse kullanıcı boş bir sayfada kalmasın.
-    const remainingTotal = Math.max(0, (data?.total ?? 0) - 1);
-    setParams((current) => {
-      const lastPage = Math.max(1, Math.ceil(remainingTotal / current.limit));
-      return current.page > lastPage ? { ...current, page: lastPage } : current;
-    });
   };
 
   const columns: TableColumnsType<WorkforceUser> = [
@@ -241,6 +245,22 @@ export function WorkforceUsersPage() {
         ),
     },
     {
+      title: t("Vardiya planı"),
+      key: "shiftPlan",
+      render: (_, person) => (
+        <Tag color={scheduled.has(person.id) ? "cyan" : "default"}>
+          {shifts.data
+            ? t(scheduled.has(person.id) ? "Planlı" : "Plansız")
+            : t(shifts.isError ? "Yüklenemedi" : "Yükleniyor")}
+        </Tag>
+      ),
+    },
+    {
+      title: t("Oluşturulma"),
+      key: "createdAt",
+      render: (_, person) => dayjs(person.createdAt).format("DD.MM.YYYY"),
+    },
+    {
       title: t("İşlemler"),
       key: "actions",
       render: (_value: unknown, person: WorkforceUser) => (
@@ -253,12 +273,6 @@ export function WorkforceUsersPage() {
     },
   ];
 
-  const status =
-    params.isActive === undefined
-      ? "all"
-      : params.isActive
-        ? "active"
-        : "passive";
   return (
     <section
       className="workspace-list-page directory-page"
@@ -289,7 +303,7 @@ export function WorkforceUsersPage() {
         )}
       </header>
       <div
-        className="workspace-filters directory-filters"
+        className="workspace-filters directory-filters integrated-toolbar"
         role="group"
         aria-label={t("Personel filtreleri")}
       >
@@ -301,31 +315,67 @@ export function WorkforceUsersPage() {
             placeholder={t("Ad, soyad veya sicil numarası ara...")}
             prefix={<SearchOutlined />}
             allowClear
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
+            value={table.search}
+            onChange={(event) => table.setSearch(event.target.value)}
           />
         </div>
         <div className="filter-field">
           <label htmlFor="people-list-status">{t("Durum")}</label>
           <Select
+            mode="multiple"
+            allowClear
+            placeholder={t(
+              table.filters.status?.values?.length === 0 ? "Hiçbiri" : "Tümü",
+            )}
             id="people-list-status"
             aria-label={t("Personel durumu")}
-            value={status}
+            value={table.filters.status?.values ?? []}
             options={[
-              { value: "all", label: t("Tümü") },
-              { value: "active", label: t("Aktif") },
-              { value: "passive", label: t("Pasif") },
+              { value: "true", label: t("Aktif") },
+              { value: "false", label: t("Pasif") },
             ]}
-            onChange={(value: "all" | "active" | "passive") =>
-              setParams((current) => ({
-                ...current,
-                page: 1,
-                isActive: value === "all" ? undefined : value === "active",
-              }))
+            onChange={(value) =>
+              table.setFilter("status", {
+                values: value.length ? value : undefined,
+              })
             }
           />
         </div>
+        <div className="filter-field date-toolbar-field">
+          <label>{t("Oluşturulma")}</label>
+          <DateRangeControl
+            label={t("Oluşturulma")}
+            value={table.filters.createdAt}
+            onChange={(v) => table.setFilter("createdAt", v)}
+          />
+        </div>
+        <div className="filter-field">
+          <label>{t("Vardiya günü")}</label>
+          <DatePicker
+            aria-label={t("Vardiya günü")}
+            allowClear={false}
+            value={planDate}
+            format="DD.MM.YYYY"
+            onChange={(v) => {
+              if (v) {
+                setPlanDate(v.startOf("day"));
+                table.firstPage();
+              }
+            }}
+          />
+        </div>
+        {table.active && (
+          <Button onClick={table.clear}>{t("Filtreleri temizle")}</Button>
+        )}
       </div>
+      {(teams.isError || shifts.isError) && (
+        <Alert
+          type="warning"
+          showIcon
+          title={t("Bazı filtre verileri yüklenemedi")}
+          action={<Button onClick={refetch}>{t("Yeniden dene")}</Button>}
+        />
+      )}
       {isError ? (
         <Alert
           type="error"
@@ -345,30 +395,23 @@ export function WorkforceUsersPage() {
       ) : (
         <Table<WorkforceUser>
           size={density.compact ? "small" : "middle"}
-          title={() => <ListToolbar total={data?.total} {...density} />}
+          title={() => (
+            <ListToolbar
+              total={records.data ? table.rows.length : undefined}
+              {...density}
+            />
+          )}
           rowKey="id"
-          columns={
+          columns={table.decorate(
             canManagePeople
               ? columns
-              : columns.filter(({ key }) => key !== "actions")
-          }
-          dataSource={data?.data ?? []}
+              : columns.filter(({ key }) => key !== "actions"),
+          )}
+          dataSource={table.rows}
           loading={isFetching}
           locale={{ emptyText: t("Kayıt bulunamadı") }}
           scroll={{ x: 1000 }}
-          pagination={{
-            current: params.page,
-            pageSize: params.limit,
-            total: data?.total ?? 0,
-            showSizeChanger: true,
-            pageSizeOptions: [10, 20, 50],
-            onChange: (page, limit) =>
-              setParams((current) => ({
-                ...current,
-                page: limit === current.limit ? page : 1,
-                limit,
-              })),
-          }}
+          pagination={table.pagination}
         />
       )}
       {canManagePeople && importOpen && (
@@ -379,7 +422,7 @@ export function WorkforceUsersPage() {
           open={modalOpen}
           person={editingPerson}
           onClose={closeModal}
-          onSaved={() => setParams((current) => ({ ...current, page: 1 }))}
+          onSaved={table.firstPage}
         />
       )}
     </section>

@@ -9,10 +9,11 @@ import type {
 
 export async function getWorkforceUsers(
   params?: QueryWorkforceUsersParams,
+  signal?: AbortSignal,
 ): Promise<PaginatedResponse<WorkforceUser>> {
   const { data } = await http.get<PaginatedResponse<WorkforceUser>>(
     "/workforce-users",
-    { params },
+    { params, signal },
   );
   return data;
 }

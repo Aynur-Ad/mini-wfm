@@ -210,34 +210,71 @@ export function DashboardPage() {
             </>
           }
         >
-          <div className="org-counts">
+          <div className="organization-cards">
             {[
               {
-                label: t("Aktif ekipler"),
-                n: activeTeams.data?.total,
-                all: teams.data?.total,
+                to: "/teams",
+                label: t("Ekipler"),
+                active: activeTeams.data?.total,
+                total: teams.data?.total,
+                icon: <TeamOutlined />,
+                tone: "teams",
               },
               {
-                label: t("Aktif personel"),
-                n: activePeople.data?.total,
-                all: people.data?.total,
+                to: "/workforce-users",
+                label: t("Personeller"),
+                active: activePeople.data?.total,
+                total: people.data?.total,
+                icon: <IdcardOutlined />,
+                tone: "people",
               },
-            ].map(({ label, n, all }) => (
-              <div key={label}>
-                <span>{label}</span>
-                <strong>
-                  {n ?? "—"} / {all ?? "—"}
-                </strong>
-                {n !== undefined && all !== undefined && (
-                  <Progress
-                    percent={all ? Math.round((n / all) * 100) : 0}
-                    showInfo={false}
-                    strokeColor="var(--accent)"
-                    aria-label={label}
-                  />
-                )}
-              </div>
-            ))}
+            ].map((item) => {
+              const percent =
+                item.active !== undefined && item.total !== undefined
+                  ? item.total
+                    ? Math.round((item.active / item.total) * 100)
+                    : 0
+                  : undefined;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={"organization-card " + item.tone}
+                >
+                  <span className="organization-icon" aria-hidden>
+                    {item.icon}
+                  </span>
+                  <div className="organization-heading">
+                    <h3>{item.label}</h3>
+                  </div>
+                  <ArrowUpOutlined className="organization-arrow" aria-hidden />
+                  <div className="organization-value">
+                    <strong>{item.active ?? "—"}</strong>
+                    <span>{t("Aktif kayıt")}</span>
+                  </div>
+                  <span className="organization-total">
+                    {t("Toplam {n} kayıt", { n: item.total ?? "—" })}
+                    <span>
+                      {t("Pasif {n}", {
+                        n:
+                          item.active !== undefined && item.total !== undefined
+                            ? item.total - item.active
+                            : "—",
+                      })}
+                    </span>
+                  </span>
+                  <div className="organization-ratio">
+                    <Progress
+                      percent={percent ?? 0}
+                      showInfo={false}
+                      strokeColor="var(--organization-tone)"
+                      aria-label={item.label}
+                    />
+                    <b>{percent === undefined ? "—" : percent + "%"}</b>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </Card>
       </div>
