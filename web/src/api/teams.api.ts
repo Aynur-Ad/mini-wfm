@@ -11,9 +11,11 @@ import type {
 
 export const getTeams = async (
   params?: QueryTeamsParams,
+  signal?: AbortSignal,
 ): Promise<PaginatedResponse<Team>> => {
   const { data } = await http.get<PaginatedResponse<Team>>("/teams", {
     params,
+    signal,
   });
   return data;
 };

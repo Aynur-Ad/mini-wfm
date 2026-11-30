@@ -1,9 +1,16 @@
+import {
+  useWorkspaceTeams,
+  useWorkspacePeople,
+} from "../hooks/use-workspace-records";
+import { useTableView } from "../hooks/use-table-view";
+import { useTeamFields } from "../hooks/use-table-fields";
+import { DateRangeControl } from "../components/column-menu";
 import { useListDensity } from "../hooks/use-list-density";
 import { ListToolbar } from "../components/list-toolbar";
 import { dateTimeFormat, useTranslation } from "../i18n/language";
 // web/src/pages/teams-page.tsx
 import { useSession } from "../auth/use-session";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Alert,
@@ -26,43 +33,33 @@ import {
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { TeamFormModal } from "../components/team-form-modal";
-import { useDeleteTeam, useTeams, useUpdateTeam } from "../hooks/use-teams";
+import { useDeleteTeam, useUpdateTeam } from "../hooks/use-teams";
 import type { Team } from "../types";
 
 export function TeamsPage() {
   const density = useListDensity();
   const t = useTranslation();
   const { canManagePeople } = useSession();
-  const [page, setPage] = useState<number>(1);
-  const [limit, setLimit] = useState<number>(10);
-  const [searchInput, setSearchInput] = useState<string>("");
-  const [debouncedSearch, setDebouncedSearch] = useState<string>("");
-  const [statusFilter, setStatusFilter] = useState<
-    "all" | "active" | "passive"
-  >("all");
-
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingTeam, setEditingTeam] = useState<Team | null>(null);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchInput.trim());
-      setPage(1);
-    }, 400);
-
-    return () => clearTimeout(timer);
-  }, [searchInput]);
-
-  const isActiveParam =
-    statusFilter === "all" ? undefined : statusFilter === "active";
-
-  const { data, isFetching, isError, refetch } = useTeams({
-    page,
-    limit,
-    search: debouncedSearch || undefined,
-    isActive: isActiveParam,
-  });
-
+  const records = useWorkspaceTeams(),
+    people = useWorkspacePeople();
+  const counts = new Map<number, number>();
+  for (const person of people.data ?? [])
+    if (person.isActive && person.teamId)
+      counts.set(person.teamId, (counts.get(person.teamId) ?? 0) + 1);
+  const fields = useTeamFields(people.data ? counts : undefined);
+  const table = useTableView(records.data ?? [], fields, [
+    "name",
+    "description",
+  ]);
+  const isFetching = records.isFetching;
+  const isError = records.isError;
+  function refetch() {
+    void records.refetch();
+    void people.refetch();
+  }
   const updateTeamMutation = useUpdateTeam();
   const deleteTeamMutation = useDeleteTeam();
 
@@ -144,6 +141,7 @@ export function TeamsPage() {
             {canManagePeople && (
               <Switch
                 size="small"
+                aria-label={t("{name} aktiflik durumu", { name: record.name })}
                 checked={isActive}
                 loading={isRowToggling}
                 onChange={(checked) => handleToggleStatus(record, checked)}
@@ -157,6 +155,15 @@ export function TeamsPage() {
           </Space>
         );
       },
+    },
+    {
+      title: t("Aktif üye"),
+      key: "activeMembers",
+      render: (_, team) => (
+        <span className="member-count">
+          {people.data ? (counts.get(team.id) ?? 0) : "—"}
+        </span>
+      ),
     },
     {
       title: t("Oluşturulma"),
@@ -222,7 +229,7 @@ export function TeamsPage() {
         )}
       </header>
       <div
-        className="workspace-filters directory-filters"
+        className="workspace-filters directory-filters integrated-toolbar"
         role="group"
         aria-label={t("Ekip filtreleri")}
       >
@@ -233,28 +240,56 @@ export function TeamsPage() {
             placeholder={t("Ekip adı ara...")}
             prefix={<SearchOutlined />}
             allowClear
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
+            value={table.search}
+            onChange={(e) => table.setSearch(e.target.value)}
           />
         </div>
         <div className="filter-field">
           <label htmlFor="team-list-status">{t("Durum")}</label>
           <Select
+            mode="multiple"
+            allowClear
+            placeholder={t(
+              table.filters.isActive?.values?.length === 0 ? "Hiçbiri" : "Tümü",
+            )}
             id="team-list-status"
-            value={statusFilter}
-            onChange={(value: "all" | "active" | "passive") => {
-              setStatusFilter(value);
-              setPage(1);
-            }}
+            value={table.filters.isActive?.values ?? []}
+            onChange={(value) =>
+              table.setFilter("isActive", {
+                values: value.length ? value : undefined,
+              })
+            }
             options={[
-              { label: t("Tümü"), value: "all" },
-              { label: t("Aktif"), value: "active" },
-              { label: t("Pasif"), value: "passive" },
+              { label: t("Aktif"), value: "true" },
+              { label: t("Pasif"), value: "false" },
             ]}
           />
         </div>
+        <div className="filter-field date-toolbar-field">
+          <label>{t("Oluşturulma")}</label>
+          <DateRangeControl
+            label={t("Oluşturulma")}
+            value={table.filters.createdAt}
+            onChange={(v) => table.setFilter("createdAt", v)}
+          />
+        </div>
+        {table.active && (
+          <Button onClick={table.clear}>{t("Filtreleri temizle")}</Button>
+        )}
       </div>
 
+      {people.isError && (
+        <Alert
+          type="warning"
+          showIcon
+          title={t("Aktif üye sayıları yüklenemedi")}
+          action={
+            <Button onClick={() => void people.refetch()}>
+              {t("Yeniden dene")}
+            </Button>
+          }
+        />
+      )}
       {isError ? (
         <Alert
           type="error"
@@ -275,32 +310,23 @@ export function TeamsPage() {
       ) : (
         <Table<Team>
           size={density.compact ? "small" : "middle"}
-          title={() => <ListToolbar total={data?.total} {...density} />}
+          title={() => (
+            <ListToolbar
+              total={records.data ? table.rows.length : undefined}
+              {...density}
+            />
+          )}
           rowKey="id"
-          columns={
+          columns={table.decorate(
             canManagePeople
               ? columns
-              : columns.filter(({ key }) => key !== "actions")
-          }
-          dataSource={data?.data ?? []}
+              : columns.filter(({ key }) => key !== "actions"),
+          )}
+          dataSource={table.rows}
           loading={isFetching}
           locale={{ emptyText: t("Kayıt bulunamadı") }}
           scroll={{ x: 720 }}
-          pagination={{
-            current: page,
-            pageSize: limit,
-            total: data?.total ?? 0,
-            showSizeChanger: true,
-            pageSizeOptions: [10, 20, 50],
-            onChange: (newPage, newPageSize) => {
-              if (newPageSize !== limit) {
-                setLimit(newPageSize);
-                setPage(1);
-              } else {
-                setPage(newPage);
-              }
-            },
-          }}
+          pagination={table.pagination}
         />
       )}
 

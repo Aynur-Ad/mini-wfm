@@ -32,7 +32,7 @@ export function ShiftWeekBoard({
     language = useLanguage();
   const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set());
   const from = days[0].valueOf(),
-    to = days[6].add(1, "day").valueOf();
+    to = days[days.length - 1].add(1, "day").valueOf();
   const groups = new Map<number, { name: string; members: WorkforceUser[] }>();
   const ids = new Set(people.map((p) => p.id));
   const entries = shifts
@@ -109,7 +109,7 @@ export function ShiftWeekBoard({
           value={view}
           onChange={setView}
           options={[
-            { value: "week", label: t("Hafta"), icon: <CalendarOutlined /> },
+            { value: "week", label: t("Çizelge"), icon: <CalendarOutlined /> },
             {
               value: "agenda",
               label: t("Ajanda"),
@@ -155,14 +155,20 @@ export function ShiftWeekBoard({
         </div>
       ) : (
         <div className="calendar-scroll">
-          <table className="shift-grid">
+          <table
+            className="shift-grid"
+            style={{ minWidth: Math.max(400, 180 + days.length * 126) }}
+          >
             <thead>
               <tr>
                 <th>{t("Personel")}</th>
                 {daily.map(({ day, a, rows }) => (
                   <th
                     key={a}
-                    className={day.isSame(dayjs(), "day") ? "is-today" : ""}
+                    className={[
+                      day.isSame(dayjs(), "day") ? "is-today" : "",
+                      day.day() === 0 || day.day() === 6 ? "weekend" : "",
+                    ].join(" ")}
                   >
                     <small>{day.format("ddd")}</small>
                     <b>{day.format("D MMM")}</b>
@@ -177,7 +183,7 @@ export function ShiftWeekBoard({
               {Array.from(groups, ([id, group]) => (
                 <Fragment key={id}>
                   <tr className="team-band">
-                    <th colSpan={8}>
+                    <th colSpan={days.length + 1}>
                       <button
                         type="button"
                         onClick={() => toggle(id)}
@@ -210,9 +216,12 @@ export function ShiftWeekBoard({
                           {daily.map(({ a, b, day }) => (
                             <td
                               key={a}
-                              className={
-                                day.isSame(dayjs(), "day") ? "today-cell" : ""
-                              }
+                              className={[
+                                day.isSame(dayjs(), "day") ? "today-cell" : "",
+                                day.day() === 0 || day.day() === 6
+                                  ? "weekend"
+                                  : "",
+                              ].join(" ")}
                             >
                               {rows
                                 .filter(

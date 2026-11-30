@@ -1,19 +1,17 @@
+import {
+  useWorkspaceOrders,
+  useWorkspaceTeams,
+} from "../hooks/use-workspace-records";
+import { useTableView } from "../hooks/use-table-view";
+import { useOrderFields } from "../hooks/use-table-fields";
+import { DateRangeControl } from "../components/column-menu";
 import { useListDensity } from "../hooks/use-list-density";
 import { ListToolbar } from "../components/list-toolbar";
 import type { Translator } from "../i18n/messages";
 import { useTranslation } from "../i18n/language";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Alert,
-  Button,
-  Segmented,
-  Input,
-  Select,
-  Space,
-  Table,
-  Tag,
-} from "antd";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Alert, Button, Segmented, Input, Select, Table, Tag } from "antd";
 import type { TableColumnsType } from "antd";
 import {
   ClockCircleOutlined,
@@ -25,14 +23,7 @@ import {
 } from "@ant-design/icons";
 import { Link, useNavigate } from "react-router-dom";
 import { useSession } from "../auth/use-session";
-import { TEAMS_QUERY_KEY } from "../hooks/query-keys";
-import {
-  createWorkOrder,
-  getOrderTeams,
-  listKey,
-  listWorkOrders,
-  ordersKey,
-} from "../work-orders/work-orders.api";
+import { createWorkOrder, ordersKey } from "../work-orders/work-orders.api";
 import { OrderForm } from "../work-orders/order-form";
 import { PriorityTag, StatusTag } from "../work-orders/order-ui";
 import {
@@ -41,7 +32,7 @@ import {
   priorityOptions,
   statusOptions,
 } from "../work-orders/work-orders";
-import type { Filters, WorkOrderListItem } from "../work-orders/work-orders";
+import type { WorkOrderListItem } from "../work-orders/work-orders";
 
 function getColumns(t: Translator): TableColumnsType<WorkOrderListItem> {
   return [
@@ -73,13 +64,30 @@ function getColumns(t: Translator): TableColumnsType<WorkOrderListItem> {
     {
       title: t("Bitiş zamanı"),
       key: "dueAt",
+      render: (_, row) => displayDate(row.dueAt),
+    },
+    {
+      title: t("Termin durumu"),
+      key: "deadline",
       render: (_, row) => (
-        <Space wrap>
-          {displayDate(row.dueAt)}
-          {row.isOverdue && (
-            <Tag className="order-late-tag">{t("Gecikti")}</Tag>
+        <Tag
+          className="deadline-chip"
+          data-state={
+            row.isOverdue
+              ? "late"
+              : row.status === "COMPLETED" || row.status === "CANCELLED"
+                ? "closed"
+                : "onTime"
+          }
+        >
+          {t(
+            row.isOverdue
+              ? "Gecikti"
+              : row.status === "COMPLETED" || row.status === "CANCELLED"
+                ? "Kapandı"
+                : "Süresi dolmadı",
           )}
-        </Space>
+        </Tag>
       ),
     },
   ];
@@ -92,16 +100,10 @@ export function WorkOrdersPage() {
   const client = useQueryClient();
   const { account } = useSession();
   const [creating, setCreating] = useState(false);
-  const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState<Filters>({ page: 1, limit: 10 });
-  const orders = useQuery({
-    queryKey: listKey(filters),
-    queryFn: ({ signal }) => listWorkOrders(filters, signal),
-  });
-  const teams = useQuery({
-    queryKey: [TEAMS_QUERY_KEY, "order-options"],
-    queryFn: getOrderTeams,
-  });
+  const orders = useWorkspaceOrders();
+  const teams = useWorkspaceTeams();
+  const fields = useOrderFields(teams.data ?? []);
+  const table = useTableView(orders.data ?? [], fields, ["order"]);
   const create = useMutation({
     mutationFn: createWorkOrder,
     onSuccess: (created) => {
@@ -110,23 +112,34 @@ export function WorkOrdersPage() {
       void navigate(`/work-orders/${created.id}`);
     },
   });
-  const updateFilters = (values: Partial<Filters>) =>
-    setFilters((current) => ({ ...current, ...values, page: 1 }));
-
-  const hasFilters = Boolean(
-    search ||
-    filters.search ||
-    filters.status?.length ||
-    filters.priority ||
-    filters.teamId ||
-    filters.overdue,
-  );
-
-  const rows = orders.data?.data;
+  const selectedStatuses = table.filters.status?.values ?? [];
+  const selectedDeadlines = table.filters.deadline?.values ?? [];
+  let quickView = "custom";
+  if (
+    table.filters.status?.values === undefined &&
+    table.filters.deadline?.values === undefined
+  )
+    quickView = "all";
+  else if (
+    table.filters.status?.values === undefined &&
+    selectedDeadlines.length === 1 &&
+    selectedDeadlines[0] === "overdue"
+  )
+    quickView = "late";
+  else if (
+    table.filters.deadline?.values === undefined &&
+    selectedStatuses.length === 1 &&
+    selectedStatuses[0] === "IN_PROGRESS"
+  )
+    quickView = "progress";
+  const hasFilters = table.active;
+  const rows = orders.data ? table.rows : undefined;
+  const setChoices = (key: string, values: string[]) =>
+    table.setFilter(key, { values: values.length ? values : undefined });
   const stats = [
     {
       label: t("İş Emirleri"),
-      value: orders.data?.total,
+      value: rows?.length,
       icon: <ProfileOutlined />,
     },
     {
@@ -179,7 +192,7 @@ export function WorkOrdersPage() {
         ))}
       </dl>
       <div
-        className="workspace-filters"
+        className="workspace-filters integrated-toolbar"
         role="group"
         aria-label={t("İş emri filtreleri")}
       >
@@ -188,12 +201,9 @@ export function WorkOrdersPage() {
           <Input.Search
             id="orders-search"
             aria-label={t("İş emri ara")}
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              if (!event.target.value) updateFilters({ search: undefined });
-            }}
-            onSearch={(value) => updateFilters({ search: value.trim() })}
+            value={table.search}
+            onChange={(event) => table.setSearch(event.target.value)}
+            onSearch={(value) => table.setSearch(value)}
             placeholder={t("Kod veya başlık ara")}
             allowClear
             enterButton={<SearchOutlined aria-label={t("Ara")} />}
@@ -206,85 +216,79 @@ export function WorkOrdersPage() {
             aria-label={t("Durum")}
             mode="multiple"
             allowClear
-            placeholder={t("Tümü")}
+            placeholder={t(
+              table.filters.status?.values?.length === 0 ? "Hiçbiri" : "Tümü",
+            )}
             options={statusOptions(t)}
-            value={filters.status ?? []}
-            onChange={(status) => updateFilters({ status, overdue: undefined })}
+            value={table.filters.status?.values ?? []}
+            onChange={(values) => setChoices("status", values)}
           />
         </div>
         <div className="filter-field">
           <label htmlFor="orders-priority">{t("Öncelik")}</label>
           <Select
+            mode="multiple"
             id="orders-priority"
             aria-label={t("Öncelik")}
             allowClear
-            placeholder={t("Tümü")}
+            placeholder={t(
+              table.filters.priority?.values?.length === 0 ? "Hiçbiri" : "Tümü",
+            )}
             options={priorityOptions(t)}
-            value={filters.priority}
-            onChange={(priority) => updateFilters({ priority })}
+            value={table.filters.priority?.values ?? []}
+            onChange={(values) => setChoices("priority", values)}
           />
         </div>
         <div className="filter-field">
           <label htmlFor="orders-team">{t("Ekip")}</label>
           <Select
+            mode="multiple"
             id="orders-team"
             aria-label={t("Ekip")}
             loading={teams.isPending}
             showSearch
             optionFilterProp="label"
             allowClear
-            placeholder={t("Tümü")}
-            options={teams.data?.map(({ id, name }) => ({
-              value: id,
-              label: name,
-            }))}
-            value={filters.teamId}
-            onChange={(teamId) => updateFilters({ teamId })}
+            placeholder={t(
+              table.filters.team?.values?.length === 0 ? "Hiçbiri" : "Tümü",
+            )}
+            options={fields.find((field) => field.key === "team")?.options}
+            value={table.filters.team?.values ?? []}
+            onChange={(values) => setChoices("team", values)}
+          />
+        </div>
+        <div className="filter-field date-toolbar-field">
+          <label>{t("Bitiş zamanı")}</label>
+          <DateRangeControl
+            label={t("Bitiş zamanı")}
+            value={table.filters.dueAt}
+            onChange={(value) => table.setFilter("dueAt", value)}
           />
         </div>
         <div className="filter-footer">
           <Segmented
             aria-label={t("İş emri görünümü")}
-            value={
-              filters.overdue
-                ? "late"
-                : filters.status?.length === 1 &&
-                    filters.status[0] === "IN_PROGRESS"
-                  ? "progress"
-                  : filters.status?.length
-                    ? "custom"
-                    : "all"
-            }
+            value={quickView}
             options={[
               { value: "all", label: t("Tümü") },
               { value: "progress", label: t("Devam ediyor") },
               { value: "late", label: t("Gecikenler") },
-              ...(filters.status?.length &&
-              !(
-                filters.status.length === 1 &&
-                filters.status[0] === "IN_PROGRESS"
-              )
-                ? [{ value: "custom", label: t("Seçili durumlar") }]
+              ...(quickView === "custom"
+                ? [{ value: "custom", label: t("Özel filtre") }]
                 : []),
             ]}
             onChange={(v) => {
-              if (v !== "custom")
-                updateFilters({
-                  overdue: v === "late",
-                  status: v === "progress" ? ["IN_PROGRESS"] : undefined,
-                });
+              if (v === "custom") return;
+              table.setFilter("status", {
+                values: v === "progress" ? ["IN_PROGRESS"] : undefined,
+              });
+              table.setFilter("deadline", {
+                values: v === "late" ? ["overdue"] : undefined,
+              });
             }}
           />
-
           {hasFilters && (
-            <Button
-              onClick={() => {
-                setSearch("");
-                setFilters(({ limit }) => ({ page: 1, limit }));
-              }}
-            >
-              {t("Filtreleri temizle")}
-            </Button>
+            <Button onClick={table.clear}>{t("Filtreleri temizle")}</Button>
           )}
         </div>
       </div>
@@ -310,27 +314,15 @@ export function WorkOrdersPage() {
       ) : (
         <Table<WorkOrderListItem>
           size={density.compact ? "small" : "middle"}
-          title={() => <ListToolbar total={orders.data?.total} {...density} />}
+          title={() => <ListToolbar total={rows?.length} {...density} />}
           rowKey="id"
-          columns={getColumns(t)}
-          dataSource={orders.data?.data}
+          columns={table.decorate(getColumns(t))}
+          dataSource={table.rows}
           loading={orders.isFetching}
           rowClassName={(row) => (row.isOverdue ? "order-overdue" : "")}
           scroll={{ x: 850 }}
           locale={{ emptyText: t("Bu filtrelere uyan iş emri yok.") }}
-          pagination={{
-            current: filters.page,
-            pageSize: filters.limit,
-            total: orders.data?.total ?? 0,
-            showSizeChanger: true,
-            pageSizeOptions: [10, 20, 50, 100],
-            onChange: (page, limit) =>
-              setFilters((current) => ({
-                ...current,
-                page: limit === current.limit ? page : 1,
-                limit,
-              })),
-          }}
+          pagination={table.pagination}
         />
       )}
       {creating && (
