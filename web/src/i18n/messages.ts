@@ -1,4 +1,11 @@
 const english = {
+  "Genel bakışa dön": "Back to overview",
+  "Geri dön": "Go back",
+  "Sayfa yolu": "Breadcrumb",
+  "Ekipera ana sayfa": "Ekipera home",
+  Gece: "Night",
+  "Örnek plan": "Sample plan",
+  "Plan hazır": "Plan ready",
   "Pasif {n}": "{n} inactive",
   "Aktif kayıt": "Active records",
   "Vardiya onaylandı": "Shift approved",

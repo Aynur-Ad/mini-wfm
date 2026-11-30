@@ -1,3 +1,4 @@
+import { BackNavigation } from "./back-navigation";
 import { useTranslation } from "../i18n/language";
 import { useEffect, useRef } from "react";
 import { Form, Input, Modal, message } from "antd";
@@ -94,7 +95,12 @@ export function WorkforceUserFormModal({
         onOk={() => form.submit()}
         onCancel={handleClose}
         okText={t("Kaydet")}
-        cancelText={t("İptal")}
+        footer={(_, { OkBtn }) => (
+          <>
+            <BackNavigation onBack={handleClose} disabled={isSubmitting} />
+            <OkBtn />
+          </>
+        )}
         confirmLoading={isSubmitting}
         cancelButtonProps={{ disabled: isSubmitting }}
         closable={!isSubmitting}

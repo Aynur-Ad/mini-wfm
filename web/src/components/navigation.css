@@ -1,0 +1,118 @@
+.page-breadcrumb {
+  margin: 0 0 12px;
+  font-size: 12px;
+}
+.page-breadcrumb .ant-breadcrumb-separator {
+  font-size: 9px;
+  opacity: 0.55;
+}
+.page-breadcrumb a {
+  color: var(--muted);
+  border-radius: 5px;
+  transition:
+    color 0.18s,
+    background 0.18s;
+}
+.page-breadcrumb a:hover {
+  color: #134e4a;
+  background: #ecfdf5;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.page-breadcrumb .breadcrumb-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.page-title-block {
+  min-width: 0;
+}
+.page-title-block h1 {
+  overflow-wrap: anywhere;
+}
+.page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.back-navigation.ant-btn {
+  border-radius: 10px;
+  border-color: #cbded9;
+  color: #134e4a;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.back-navigation.ant-btn:not(:disabled):hover {
+  color: #134e4a;
+  border-color: #8bb8ab;
+  background: #ecfdf5;
+}
+.back-navigation-arrow {
+  transition: transform 0.18s ease;
+}
+.back-navigation:not(:disabled):hover .back-navigation-arrow {
+  transform: translateX(-4px);
+}
+.nav-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 20px;
+}
+.nav-brand-link {
+  display: block;
+  min-width: 0;
+  flex: 1;
+  color: inherit;
+  border-radius: 10px;
+}
+.nav-brand-link:focus-visible {
+  outline: 2px solid #99e5d6;
+  outline-offset: 4px;
+}
+.nav-expand-button.ant-btn {
+  color: inherit;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .back-navigation.ant-btn {
+  color: #a6dbce;
+  border-color: #395c55;
+}
+[data-theme="dark"] .back-navigation.ant-btn:not(:disabled):hover,
+[data-theme="dark"] .page-breadcrumb a:hover {
+  color: #b7f3df;
+  background: #20473e;
+}
+@media (prefers-reduced-motion: reduce) {
+  .back-navigation-arrow {
+    transition: none;
+  }
+}
+.side-nav:not(.expanded) .nav-brand-row {
+  flex-direction: column;
+  gap: 8px;
+}
+.side-nav .nav-brand-link .workspace-brand {
+  gap: 8px;
+}
+.side-nav .nav-brand-link .workspace-brand img {
+  width: 36px;
+  height: 36px;
+}
+.side-nav .nav-brand-link .brand-wordmark strong {
+  font-size: 22px;
+}
+.side-nav .nav-brand-link .brand-wordmark small {
+  font-size: 10px;
+}
+.side-nav .nav-expand-button.ant-btn {
+  width: 30px;
+  min-height: 30px;
+  padding: 6px;
+}
+.ant-modal-footer .back-navigation {
+  margin-inline-end: 8px;
+}

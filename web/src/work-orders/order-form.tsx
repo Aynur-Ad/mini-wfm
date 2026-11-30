@@ -1,3 +1,4 @@
+import { BackNavigation } from "../components/back-navigation";
 import { dateTimeFormat, useTranslation } from "../i18n/language";
 import { DatePicker, Form, Input, Modal, Select } from "antd";
 import dayjs from "dayjs";
@@ -25,7 +26,12 @@ export function OrderForm({
       open
       title={order ? t("İş emrini düzenle") : t("Yeni iş emri")}
       okText={order ? t("Kaydet") : t("Oluştur")}
-      cancelText={t("Vazgeç")}
+      footer={(_, { OkBtn }) => (
+        <>
+          <BackNavigation onBack={onClose} disabled={pending} />
+          <OkBtn />
+        </>
+      )}
       confirmLoading={pending}
       cancelButtonProps={{ disabled: pending }}
       onCancel={() => {

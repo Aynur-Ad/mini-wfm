@@ -1,3 +1,4 @@
+import { PageHeader } from "../components/page-header";
 import {
   useWorkspaceOrders,
   useWorkspaceTeams,
@@ -21,7 +22,8 @@ import {
   PlusOutlined,
   SearchOutlined,
 } from "@ant-design/icons";
-import { Link, useNavigate } from "react-router-dom";
+import { ReturnLink as Link } from "../components/return-link";
+import { useReturnNavigate } from "../navigation/use-smart-navigation";
 import { useSession } from "../auth/use-session";
 import { createWorkOrder, ordersKey } from "../work-orders/work-orders.api";
 import { OrderForm } from "../work-orders/order-form";
@@ -96,7 +98,7 @@ function getColumns(t: Translator): TableColumnsType<WorkOrderListItem> {
 export function WorkOrdersPage() {
   const density = useListDensity();
   const t = useTranslation();
-  const navigate = useNavigate();
+  const navigate = useReturnNavigate();
   const client = useQueryClient();
   const { account } = useSession();
   const [creating, setCreating] = useState(false);
@@ -162,19 +164,22 @@ export function WorkOrdersPage() {
 
   return (
     <section className="workspace-list-page" aria-labelledby="orders-title">
-      <header className="workspace-page-heading">
-        <h1 id="orders-title">{t("İş Emirleri")}</h1>
-        {canWriteOrders(account.data?.role) && (
-          <Button
-            type="primary"
-            size="large"
-            icon={<PlusOutlined aria-hidden />}
-            onClick={() => setCreating(true)}
-          >
-            {t("Yeni İş Emri")}
-          </Button>
-        )}
-      </header>
+      <PageHeader
+        title={t("İş Emirleri")}
+        id="orders-title"
+        actions={
+          canWriteOrders(account.data?.role) && (
+            <Button
+              type="primary"
+              size="large"
+              icon={<PlusOutlined aria-hidden />}
+              onClick={() => setCreating(true)}
+            >
+              {t("Yeni İş Emri")}
+            </Button>
+          )
+        }
+      />
       <dl className="order-summary">
         {stats.map(({ label, value, icon, late }) => (
           <div

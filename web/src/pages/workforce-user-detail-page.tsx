@@ -1,21 +1,11 @@
+import { PageHeader } from "../components/page-header";
+import { BackNavigation } from "../components/back-navigation";
 import { dateTimeFormat, useTranslation } from "../i18n/language";
 import { useSession } from "../auth/use-session";
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import {
-  Breadcrumb,
-  Button,
-  Descriptions,
-  Result,
-  Space,
-  Spin,
-  Tag,
-} from "antd";
-import {
-  ArrowLeftOutlined,
-  EditOutlined,
-  ReloadOutlined,
-} from "@ant-design/icons";
+import { useParams } from "react-router-dom";
+import { Button, Descriptions, Result, Space, Spin, Tag } from "antd";
+import { EditOutlined, ReloadOutlined } from "@ant-design/icons";
 import { isAxiosError } from "axios";
 import dayjs from "dayjs";
 import { WorkforceUserFormModal } from "../components/workforce-user-form-modal";
@@ -40,11 +30,7 @@ export function WorkforceUserDetailPage() {
   } = useWorkforceUser(isValidId ? personId : 0);
   const notFound =
     !isValidId || (isAxiosError(error) && error.response?.status === 404);
-  const back = (
-    <Link to="/workforce-users">
-      <Button icon={<ArrowLeftOutlined />}>{t("Listeye dön")}</Button>
-    </Link>
-  );
+  const back = <BackNavigation />;
 
   if (notFound) {
     return (
@@ -74,7 +60,7 @@ export function WorkforceUserDetailPage() {
             {back}
             <Button
               type="primary"
-              icon={<ReloadOutlined />}
+              icon={<ReloadOutlined aria-hidden />}
               onClick={() => {
                 void refetch();
               }}
@@ -91,28 +77,27 @@ export function WorkforceUserDetailPage() {
   const fullName = `${person.firstName} ${person.lastName}`;
   return (
     <section aria-labelledby="person-detail-title">
-      <Breadcrumb
-        style={{ marginBottom: 16 }}
-        items={[
-          { title: <Link to="/workforce-users">{t("Personeller")}</Link> },
-          { title: fullName },
+      <PageHeader
+        title={fullName}
+        id="person-detail-title"
+        className="detail-heading"
+        back="smart"
+        crumbs={[
+          { label: t("Personeller"), to: "/workforce-users" },
+          { label: fullName },
         ]}
-      />
-      <header className="workspace-page-heading detail-heading">
-        <h1 id="person-detail-title">{fullName}</h1>
-        <Space wrap>
-          {back}
-          {canManagePeople && (
+        actions={
+          canManagePeople && (
             <Button
               type="primary"
-              icon={<EditOutlined />}
+              icon={<EditOutlined aria-hidden />}
               onClick={() => setModalOpen(true)}
             >
               {t("Düzenle")}
             </Button>
-          )}
-        </Space>
-      </header>
+          )
+        }
+      />
       <Descriptions
         bordered
         column={1}

@@ -1,3 +1,4 @@
+import { PageHeader } from "../components/page-header";
 import dayjs from "dayjs";
 import {
   useWorkspacePeople,
@@ -13,7 +14,7 @@ import { WorkforceImportModal } from "../components/workforce-import-modal";
 import { useTranslation } from "../i18n/language";
 import { useSession } from "../auth/use-session";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { ReturnLink as Link } from "../components/return-link";
 import {
   Alert,
   DatePicker,
@@ -279,29 +280,32 @@ export function WorkforceUsersPage() {
       aria-labelledby="people-list-title"
     >
       {contextHolder}
-      <header className="workspace-page-heading">
-        <h1 id="people-list-title">{t("Personeller")}</h1>
-        {canManagePeople && (
-          <Space wrap>
-            <Button
-              className="csv-import-trigger"
-              size="large"
-              icon={<UploadOutlined aria-hidden />}
-              onClick={() => setImportOpen(true)}
-            >
-              {t("CSV içe aktar")}
-            </Button>
-            <Button
-              type="primary"
-              size="large"
-              icon={<PlusOutlined aria-hidden />}
-              onClick={openCreate}
-            >
-              {t("Yeni Personel")}
-            </Button>
-          </Space>
-        )}
-      </header>
+      <PageHeader
+        title={t("Personeller")}
+        id="people-list-title"
+        actions={
+          canManagePeople && (
+            <Space wrap>
+              <Button
+                className="csv-import-trigger"
+                size="large"
+                icon={<UploadOutlined aria-hidden />}
+                onClick={() => setImportOpen(true)}
+              >
+                {t("CSV içe aktar")}
+              </Button>
+              <Button
+                type="primary"
+                size="large"
+                icon={<PlusOutlined aria-hidden />}
+                onClick={openCreate}
+              >
+                {t("Yeni Personel")}
+              </Button>
+            </Space>
+          )
+        }
+      />
       <div
         className="workspace-filters directory-filters integrated-toolbar"
         role="group"

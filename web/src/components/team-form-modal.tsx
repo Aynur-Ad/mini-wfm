@@ -1,3 +1,4 @@
+import { BackNavigation } from "./back-navigation";
 import { useTranslation } from "../i18n/language";
 // web/src/components/team-form-modal.tsx
 import { useEffect } from "react";
@@ -76,7 +77,12 @@ export function TeamFormModal({ open, team, onClose }: TeamFormModalProps) {
       onOk={handleSubmit}
       onCancel={handleCancel}
       okText={t("Kaydet")}
-      cancelText={t("İptal")}
+      footer={(_, { OkBtn }) => (
+        <>
+          <BackNavigation onBack={handleCancel} disabled={isSubmitting} />
+          <OkBtn />
+        </>
+      )}
       confirmLoading={isSubmitting}
       mask={{ closable: !isSubmitting }}
       destroyOnHidden

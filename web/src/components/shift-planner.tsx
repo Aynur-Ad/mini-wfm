@@ -1,3 +1,4 @@
+import { BackNavigation } from "./back-navigation";
 import { useState } from "react";
 import {
   Alert,
@@ -323,7 +324,7 @@ export function ShiftPlanner({
           />
         )}
         <Space className="planner-actions">
-          <Button onClick={close}>{t("Vazgeç")}</Button>
+          <BackNavigation onBack={close} disabled={mutation.isPending} />
           <Button
             type="primary"
             htmlType="submit"

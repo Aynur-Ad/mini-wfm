@@ -1,4 +1,4 @@
-import { WorkspaceBrand } from "../components/workspace-brand";
+import { LoginWelcomePanel } from "../components/login-welcome-panel";
 import { LanguageSelect } from "../i18n/language-select";
 import { useTranslation } from "../i18n/language";
 import { useState } from "react";
@@ -6,17 +6,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Checkbox, Form, Input, Modal } from "antd";
 import {
   ArrowRightOutlined,
-  CalendarOutlined,
   EyeOutlined,
   EyeInvisibleOutlined,
   LockOutlined,
   UserOutlined,
   SunOutlined,
   MoonOutlined,
-  TeamOutlined,
-  ClockCircleOutlined,
-  CheckCircleOutlined,
-  ScheduleOutlined,
 } from "@ant-design/icons";
 import { Navigate, useLocation } from "react-router-dom";
 import { apiErrorMessage, http } from "../api/http";
@@ -85,76 +80,7 @@ export function LoginPage() {
 
   return (
     <main className="login-screen">
-      <section className="login-cover" aria-label="Ekipera">
-        <WorkspaceBrand />
-        <div className="welcome-body">
-          <div className="login-cover-copy">
-            <h2>{t("Ekibiniz ve planınız aynı yerde.")}</h2>
-            <p>{t("Ekipler, personel ve iş emirleri bir arada.")}</p>
-          </div>
-          <div className="welcome-visual">
-            <div className="welcome-float approval-float" aria-hidden="true">
-              <CheckCircleOutlined />
-              <span>
-                {t("Vardiya onaylandı")}
-                <i className="approval-light" />
-              </span>
-            </div>
-            <div className="welcome-float team-float" aria-hidden="true">
-              <TeamOutlined />
-              <span>
-                {t("Ekip planı güncel")}
-                <i>
-                  <b />
-                  <b />
-                  <b />
-                </i>
-              </span>
-            </div>
-            <figure className="plan-sample">
-              <figcaption>
-                <CalendarOutlined aria-hidden /> {t("Örnek haftalık plan")}
-              </figcaption>
-              <div className="sample-board" aria-hidden="true">
-                <small>{t("Ekip")}</small>
-                {(["Pzt", "Sal", "Çar", "Per", "Cum"] as const).map((d) => (
-                  <small key={d}>{t(d)}</small>
-                ))}
-                {(["Saha ekibi", "Bakım ekibi", "Destek ekibi"] as const).map(
-                  (team, i) => (
-                    <div className={"sample-lane lane-" + i} key={team}>
-                      <b>{t(team)}</b>
-                      <span>
-                        <i>
-                          {t(i === 1 ? "Akşam vardiyası" : "Gündüz vardiyası")}
-                        </i>
-                      </span>
-                    </div>
-                  ),
-                )}
-              </div>
-            </figure>
-            <div className="welcome-float time-float" aria-hidden="true">
-              <ClockCircleOutlined />
-              <span>
-                {t("Vardiya takvimi")}
-                <i className="float-progress" />
-              </span>
-            </div>
-          </div>
-          <div className="welcome-modules">
-            <span>
-              <TeamOutlined /> {t("Ekipler")}
-            </span>
-            <span>
-              <CalendarOutlined /> {t("Vardiya takvimi")}
-            </span>
-            <span>
-              <ScheduleOutlined /> {t("İş Emirleri")}
-            </span>
-          </div>
-        </div>
-      </section>
+      <LoginWelcomePanel />
       <section className="login-content">
         <div className="login-preferences">
           <Button

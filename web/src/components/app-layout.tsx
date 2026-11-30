@@ -11,6 +11,7 @@ import {
   DownOutlined,
   LogoutOutlined,
   ScheduleOutlined,
+  MenuOutlined,
 } from "@ant-design/icons";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -85,14 +86,25 @@ export function AppLayout() {
           }
         }}
       >
-        <button
-          className="nav-toggle"
-          aria-label={t("Ana menü")}
-          aria-expanded={expanded}
-          onClick={() => (expanded ? closeMenu() : setExpanded(true))}
-        >
-          <WorkspaceBrand compact={!expanded} />
-        </button>
+        <div className="nav-brand-row">
+          <Link
+            to="/dashboard"
+            className="nav-brand-link"
+            aria-label={t("Ekipera ana sayfa")}
+            onClick={closeMenu}
+          >
+            <WorkspaceBrand compact={!expanded} />
+          </Link>
+          <Button
+            className="nav-expand-button"
+            size="small"
+            type="text"
+            aria-label={t("Ana menü")}
+            aria-expanded={expanded}
+            icon={<MenuOutlined aria-hidden />}
+            onClick={() => (expanded ? closeMenu() : setExpanded(true))}
+          />
+        </div>
         <Link
           className="dashboard-link"
           aria-label={t("Genel bakış")}

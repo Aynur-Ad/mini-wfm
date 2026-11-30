@@ -1,6 +1,7 @@
+import { useSmartBack } from "../navigation/use-smart-navigation";
 import type { ReactNode } from "react";
 import { Drawer } from "antd";
-import { useNavigate, useOutlet } from "react-router-dom";
+import { useOutlet } from "react-router-dom";
 import { useTranslation } from "../i18n/language";
 import type { MessageKey } from "../i18n/messages";
 
@@ -12,7 +13,7 @@ export function DetailListLayout({
   title: MessageKey;
 }) {
   const detail = useOutlet();
-  const navigate = useNavigate();
+  const { back } = useSmartBack();
   const t = useTranslation();
   return (
     <>
@@ -23,7 +24,7 @@ export function DetailListLayout({
         placement="right"
         size="min(540px, 100vw)"
         rootClassName="record-drawer"
-        onClose={() => void navigate(".", { replace: true })}
+        onClose={back}
       >
         {detail}
       </Drawer>
