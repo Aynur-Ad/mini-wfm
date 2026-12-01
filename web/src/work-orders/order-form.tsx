@@ -1,3 +1,4 @@
+import { FaultCodeFields } from "./fault-code-fields";
 import { BackNavigation } from "../components/back-navigation";
 import { dateTimeFormat, useTranslation } from "../i18n/language";
 import { DatePicker, Form, Input, Modal, Select } from "antd";
@@ -24,6 +25,8 @@ export function OrderForm({
   return (
     <Modal
       open
+      width={760}
+      className="order-edit-modal"
       title={order ? t("İş emrini düzenle") : t("Yeni iş emri")}
       okText={order ? t("Kaydet") : t("Oluştur")}
       footer={(_, { OkBtn }) => (
@@ -42,17 +45,31 @@ export function OrderForm({
       <Form<Fields>
         form={form}
         layout="vertical"
+        disabled={pending}
         initialValues={
           order
             ? { ...order, dueAt: dayjs(order.dueAt) }
             : { priority: "MEDIUM" }
         }
-        onFinish={({ title, description, priority, dueAt }) =>
+        onFinish={({
+          title,
+          description,
+          priority,
+          dueAt,
+          reasonCode,
+          causeCode,
+          rootCauseCode,
+          resolutionCode,
+        }) =>
           onSave({
             title: title.trim(),
             description: description?.trim() || null,
             priority,
             dueAt: dueAt.toISOString(),
+            reasonCode: reasonCode ?? null,
+            causeCode: causeCode ?? null,
+            rootCauseCode: rootCauseCode ?? null,
+            resolutionCode: resolutionCode ?? null,
           })
         }
       >
@@ -69,36 +86,39 @@ export function OrderForm({
         <Form.Item name="description" label={t("Açıklama")}>
           <Input.TextArea rows={3} />
         </Form.Item>
-        <Form.Item
-          name="priority"
-          label={t("Öncelik")}
-          rules={[{ required: true }]}
-        >
-          <Select options={priorityOptions(t)} />
-        </Form.Item>
-        <Form.Item
-          name="dueAt"
-          label={t("Bitiş zamanı")}
-          rules={[
-            { required: true, message: t("Bitiş zamanı seç.") },
-            {
-              validator: (_, value: Dayjs | undefined) =>
-                !value ||
-                (order && value.valueOf() === dayjs(order.dueAt).valueOf()) ||
-                value.isAfter(dayjs())
-                  ? Promise.resolve()
-                  : Promise.reject(
-                      new Error(t("Bitiş zamanı gelecekte olmalı.")),
-                    ),
-            },
-          ]}
-        >
-          <DatePicker
-            showTime
-            format={dateTimeFormat()}
-            style={{ width: "100%" }}
-          />
-        </Form.Item>
+        <div className="order-form-grid">
+          <Form.Item
+            name="priority"
+            label={t("Öncelik")}
+            rules={[{ required: true }]}
+          >
+            <Select options={priorityOptions(t)} />
+          </Form.Item>
+          <Form.Item
+            name="dueAt"
+            label={t("Bitiş zamanı")}
+            rules={[
+              { required: true, message: t("Bitiş zamanı seç.") },
+              {
+                validator: (_, value: Dayjs | undefined) =>
+                  !value ||
+                  (order && value.valueOf() === dayjs(order.dueAt).valueOf()) ||
+                  value.isAfter(dayjs())
+                    ? Promise.resolve()
+                    : Promise.reject(
+                        new Error(t("Bitiş zamanı gelecekte olmalı.")),
+                      ),
+              },
+            ]}
+          >
+            <DatePicker
+              showTime
+              format={dateTimeFormat()}
+              style={{ width: "100%" }}
+            />
+          </Form.Item>
+        </div>
+        <FaultCodeFields />
       </Form>
     </Modal>
   );

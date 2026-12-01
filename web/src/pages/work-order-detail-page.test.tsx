@@ -99,6 +99,10 @@ describe("İş emri detayı", () => {
       title: "Düzenlenen başlık",
       description: order.description,
       priority: "HIGH",
+      reasonCode: null,
+      causeCode: null,
+      rootCauseCode: null,
+      resolutionCode: null,
     });
     expect(
       (screen.getByRole("button", { name: "Ata" }) as HTMLButtonElement)
@@ -123,5 +127,57 @@ describe("İş emri detayı", () => {
     expect(
       screen.queryByRole("button", { name: /Düzenle|Ata|İptal Et/ }),
     ).toBeNull();
+  });
+  it("eski kodsuz kayıtlarda dört Belirtilmedi alanı gösterir", async () => {
+    renderOrder();
+    expect(await screen.findAllByText("Belirtilmedi")).toHaveLength(4);
+  });
+  it("eksik kapanış kodları için uyarır, durum isteği göndermez ve düzenlemeyi açar", async () => {
+    mock.get.mockResolvedValue({ ...order, status: "IN_PROGRESS" });
+    const user = renderOrder();
+    await user.click(await screen.findByRole("button", { name: "Tamamla" }));
+    const dialog = screen.getByRole("dialog");
+    expect(
+      within(dialog).getByText("Kök Neden Kodu ve Çözüm Kodu seçilmelidir"),
+    ).toBeTruthy();
+    expect(
+      (
+        within(dialog).getByRole("button", {
+          name: "Tamamla",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    expect(mock.change).not.toHaveBeenCalled();
+    await user.click(
+      within(dialog).getByRole("button", { name: "Kodları düzenle" }),
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "İş emrini düzenle" }),
+    ).toBeTruthy();
+  });
+  it("kapanış kodları doluysa sürümüyle tamamlar ve kodları detayda korur", async () => {
+    const coded = {
+      ...order,
+      status: "IN_PROGRESS",
+      rootCauseCode: "KNK-02",
+      resolutionCode: "CZM-05",
+    };
+    mock.get.mockResolvedValue(coded);
+    mock.change.mockImplementation(async () => {
+      const completed = { ...coded, status: "COMPLETED", version: 2 };
+      mock.get.mockResolvedValue(completed);
+      return completed;
+    });
+    const user = renderOrder();
+    await user.click(await screen.findByRole("button", { name: "Tamamla" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Tamamla",
+      }),
+    );
+    expect(await screen.findByText("Tamamlandı")).toBeTruthy();
+    expect(mock.change).toHaveBeenCalledWith(1, 1, "COMPLETED", {});
+    expect(screen.getByText("KNK-02")).toBeTruthy();
+    expect(screen.getByText("CZM-05")).toBeTruthy();
   });
 });
