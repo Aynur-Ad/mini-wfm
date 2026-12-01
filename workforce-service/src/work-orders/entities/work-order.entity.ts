@@ -1,3 +1,4 @@
+import { faultCodeCheck } from '../fault-codes.js';
 import {
   Check,
   Column,
@@ -19,20 +20,24 @@ import { WorkOrderPriority, WorkOrderStatus } from '../work-order.enums.js';
 @Entity({ schema: 'workforce', name: 'work_order' })
 @Unique('UQ_work_order_code', ['code'])
 @Check(
-  'CHK_work_order_reason_code',
-  "\"reason_code\" IN ('ARZ-01', 'ARZ-02', 'ARZ-03', 'ARZ-04')",
+  'CHK_work_order_fault_code_version',
+  `"fault_code_version" IN ('legacy-v1', 'edas-v2')`,
 )
 @Check(
-  'CHK_work_order_cause_code',
-  "\"cause_code\" IN ('SBP-01', 'SBP-02', 'SBP-03', 'SBP-04')",
+  'CHK_work_order_reason_code_v2',
+  faultCodeCheck('reasonCode', 'reason_code'),
 )
 @Check(
-  'CHK_work_order_root_cause_code',
-  "\"root_cause_code\" IN ('KNK-01', 'KNK-02', 'KNK-03', 'KNK-04')",
+  'CHK_work_order_cause_code_v2',
+  faultCodeCheck('causeCode', 'cause_code'),
 )
 @Check(
-  'CHK_work_order_resolution_code',
-  "\"resolution_code\" IN ('CZM-01', 'CZM-02', 'CZM-03', 'CZM-05')",
+  'CHK_work_order_root_cause_code_v2',
+  faultCodeCheck('rootCauseCode', 'root_cause_code'),
+)
+@Check(
+  'CHK_work_order_resolution_code_v2',
+  faultCodeCheck('resolutionCode', 'resolution_code'),
 )
 export class WorkOrder {
   @PrimaryGeneratedColumn({ primaryKeyConstraintName: 'PK_work_order' })
@@ -62,6 +67,8 @@ export class WorkOrder {
     foreignKeyConstraintName: 'FK_work_order_team',
   })
   team: Relation<Team> | null;
+  @Column({ type: 'varchar', length: 16, default: 'legacy-v1' })
+  faultCodeVersion: string;
   @Column({ type: 'varchar', length: 6, nullable: true }) reasonCode:
     string | null;
   @Column({ type: 'varchar', length: 6, nullable: true }) causeCode:

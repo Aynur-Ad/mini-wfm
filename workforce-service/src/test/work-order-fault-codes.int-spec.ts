@@ -103,7 +103,11 @@ describe('Arıza kodları — gerçek PostgreSQL', () => {
     const saved = await service.update(order.id, {
       id: order.id,
       version: 2,
-      ...codes,
+      faultCodeVersion: 'edas-v2',
+      reasonCode: 'ARZ-01',
+      causeCode: 'SBP-01',
+      rootCauseCode: 'KNK-02',
+      resolutionCode: 'CZM-02',
     });
     expect((await complete(saved.version)).status).toBe(S.COMPLETED);
   });
@@ -136,5 +140,57 @@ describe('Arıza kodları — gerçek PostgreSQL', () => {
         }),
       ),
     ).rejects.toMatchObject({ error: { statusCode: 409 } });
+  });
+  it('v2 zincirini uçtan uca saklar ve eski anlamdaki kayıtları yeniden etiketlemez', async () => {
+    const old = await create({ ...codes, reasonCode: 'ARZ-02' });
+    expect(old.faultCodeVersion).toBe('legacy-v1');
+    const modern = await create({
+      faultCodeVersion: 'edas-v2',
+      reasonCode: 'ARZ-08',
+      causeCode: 'SBP-32',
+      rootCauseCode: 'KNK-96',
+      resolutionCode: 'CZM-96',
+    });
+    expect(await service.findOne(modern.id)).toMatchObject({
+      faultCodeVersion: 'edas-v2',
+      resolutionCode: 'CZM-96',
+    });
+    expect(await service.findOne(old.id)).toMatchObject({
+      faultCodeVersion: 'legacy-v1',
+      reasonCode: 'ARZ-02',
+    });
+    await expect(
+      service.update(modern.id, {
+        id: modern.id,
+        version: 1,
+        reasonCode: 'ARZ-01',
+      }),
+    ).rejects.toMatchObject({ error: { statusCode: 400 } });
+  });
+  it('v2 kayıt için eksik kapanış kodlarını ve yanlış çocukları reddeder', async () => {
+    const order = await create({
+      faultCodeVersion: 'edas-v2',
+      reasonCode: 'ARZ-01',
+    });
+    await db!.dataSource
+      .getRepository(WorkOrder)
+      .update(order.id, { status: S.IN_PROGRESS });
+    await expect(
+      run(() =>
+        service.changeStatus(order.id, {
+          id: order.id,
+          version: 2,
+          expectedStatus: S.IN_PROGRESS,
+          status: S.COMPLETED,
+        }),
+      ),
+    ).rejects.toMatchObject({ error: { statusCode: 400 } });
+    await expect(
+      service.update(order.id, {
+        id: order.id,
+        version: 2,
+        causeCode: 'SBP-32',
+      }),
+    ).rejects.toMatchObject({ error: { statusCode: 400 } });
   });
 });

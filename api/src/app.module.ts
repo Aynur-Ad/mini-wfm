@@ -1,3 +1,4 @@
+import { FailureCodesController } from './work-orders/failure-codes.controller.js';
 import { ReportsController } from './reports/reports.controller.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
 import { NotificationsService } from './notifications/notifications.service.js';
@@ -77,6 +78,7 @@ import { WorkforceUsersController } from './workforce_users/workforce_users.cont
     ]),
   ],
   controllers: [
+    FailureCodesController,
     ReportsController,
     NotificationsController,
     WorkOrdersController,

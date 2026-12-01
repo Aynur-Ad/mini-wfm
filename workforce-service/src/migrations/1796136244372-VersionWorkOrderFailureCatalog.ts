@@ -1,0 +1,32 @@
+import { MigrationInterface, QueryRunner } from "typeorm";
+
+export class VersionWorkOrderFailureCatalog1796136244372 implements MigrationInterface {
+    name = 'VersionWorkOrderFailureCatalog1796136244372'
+
+    public async up(queryRunner: QueryRunner): Promise<void> {
+        await queryRunner.query(`ALTER TABLE "workforce"."work_order" DROP CONSTRAINT "CHK_work_order_resolution_code"`);
+        await queryRunner.query(`ALTER TABLE "workforce"."work_order" DROP CONSTRAINT "CHK_work_order_root_cause_code"`);
+        await queryRunner.query(`ALTER TABLE "workforce"."work_order" DROP CONSTRAINT "CHK_work_order_cause_code"`);
+        await queryRunner.query(`ALTER TABLE "workforce"."work_order" DROP CONSTRAINT "CHK_work_order_reason_code"`);
+        await queryRunner.query(`ALTER TABLE "workforce"."work_order" ADD "fault_code_version" character varying(16) NOT NULL DEFAULT 'legacy-v1'`);
+        await queryRunner.query(`ALTER TABLE "workforce"."work_order" ADD CONSTRAINT "CHK_work_order_resolution_code_v2" CHECK ((("fault_code_version" = 'legacy-v1' AND "resolution_code" IN ('CZM-01', 'CZM-02', 'CZM-03', 'CZM-05')) OR ("fault_code_version" = 'edas-v2' AND "resolution_code" IN ('CZM-01', 'CZM-02', 'CZM-03', 'CZM-04', 'CZM-05', 'CZM-06', 'CZM-07', 'CZM-08', 'CZM-09', 'CZM-10', 'CZM-11', 'CZM-12', 'CZM-13', 'CZM-14', 'CZM-15', 'CZM-16', 'CZM-17', 'CZM-18', 'CZM-19', 'CZM-20', 'CZM-21', 'CZM-22', 'CZM-23', 'CZM-24', 'CZM-25', 'CZM-26', 'CZM-27', 'CZM-28', 'CZM-29', 'CZM-30', 'CZM-31', 'CZM-32', 'CZM-33', 'CZM-34', 'CZM-35', 'CZM-36', 'CZM-37', 'CZM-38', 'CZM-39', 'CZM-40', 'CZM-41', 'CZM-42', 'CZM-43', 'CZM-44', 'CZM-45', 'CZM-46', 'CZM-47', 'CZM-48', 'CZM-49', 'CZM-50', 'CZM-51', 'CZM-52', 'CZM-53', 'CZM-54', 'CZM-55', 'CZM-56', 'CZM-57', 'CZM-58', 'CZM-59', 'CZM-60', 'CZM-61', 'CZM-62', 'CZM-63', 'CZM-64', 'CZM-65', 'CZM-66', 'CZM-67', 'CZM-68', 'CZM-69', 'CZM-70', 'CZM-71', 'CZM-72', 'CZM-73', 'CZM-74', 'CZM-75', 'CZM-76', 'CZM-77', 'CZM-78', 'CZM-79', 'CZM-80', 'CZM-81', 'CZM-82', 'CZM-83', 'CZM-84', 'CZM-85', 'CZM-86', 'CZM-87', 'CZM-88', 'CZM-89', 'CZM-90', 'CZM-91', 'CZM-92', 'CZM-93', 'CZM-94', 'CZM-95', 'CZM-96'))))`);
+        await queryRunner.query(`ALTER TABLE "workforce"."work_order" ADD CONSTRAINT "CHK_work_order_root_cause_code_v2" CHECK ((("fault_code_version" = 'legacy-v1' AND "root_cause_code" IN ('KNK-01', 'KNK-02', 'KNK-03', 'KNK-04')) OR ("fault_code_version" = 'edas-v2' AND "root_cause_code" IN ('KNK-01', 'KNK-02', 'KNK-03', 'KNK-04', 'KNK-05', 'KNK-06', 'KNK-07', 'KNK-08', 'KNK-09', 'KNK-10', 'KNK-11', 'KNK-12', 'KNK-13', 'KNK-14', 'KNK-15', 'KNK-16', 'KNK-17', 'KNK-18', 'KNK-19', 'KNK-20', 'KNK-21', 'KNK-22', 'KNK-23', 'KNK-24', 'KNK-25', 'KNK-26', 'KNK-27', 'KNK-28', 'KNK-29', 'KNK-30', 'KNK-31', 'KNK-32', 'KNK-33', 'KNK-34', 'KNK-35', 'KNK-36', 'KNK-37', 'KNK-38', 'KNK-39', 'KNK-40', 'KNK-41', 'KNK-42', 'KNK-43', 'KNK-44', 'KNK-45', 'KNK-46', 'KNK-47', 'KNK-48', 'KNK-49', 'KNK-50', 'KNK-51', 'KNK-52', 'KNK-53', 'KNK-54', 'KNK-55', 'KNK-56', 'KNK-57', 'KNK-58', 'KNK-59', 'KNK-60', 'KNK-61', 'KNK-62', 'KNK-63', 'KNK-64', 'KNK-65', 'KNK-66', 'KNK-67', 'KNK-68', 'KNK-69', 'KNK-70', 'KNK-71', 'KNK-72', 'KNK-73', 'KNK-74', 'KNK-75', 'KNK-76', 'KNK-77', 'KNK-78', 'KNK-79', 'KNK-80', 'KNK-81', 'KNK-82', 'KNK-83', 'KNK-84', 'KNK-85', 'KNK-86', 'KNK-87', 'KNK-88', 'KNK-89', 'KNK-90', 'KNK-91', 'KNK-92', 'KNK-93', 'KNK-94', 'KNK-95', 'KNK-96'))))`);
+        await queryRunner.query(`ALTER TABLE "workforce"."work_order" ADD CONSTRAINT "CHK_work_order_cause_code_v2" CHECK ((("fault_code_version" = 'legacy-v1' AND "cause_code" IN ('SBP-01', 'SBP-02', 'SBP-03', 'SBP-04')) OR ("fault_code_version" = 'edas-v2' AND "cause_code" IN ('SBP-01', 'SBP-02', 'SBP-03', 'SBP-04', 'SBP-05', 'SBP-06', 'SBP-07', 'SBP-08', 'SBP-09', 'SBP-10', 'SBP-11', 'SBP-12', 'SBP-13', 'SBP-14', 'SBP-15', 'SBP-16', 'SBP-17', 'SBP-18', 'SBP-19', 'SBP-20', 'SBP-21', 'SBP-22', 'SBP-23', 'SBP-24', 'SBP-25', 'SBP-26', 'SBP-27', 'SBP-28', 'SBP-29', 'SBP-30', 'SBP-31', 'SBP-32'))))`);
+        await queryRunner.query(`ALTER TABLE "workforce"."work_order" ADD CONSTRAINT "CHK_work_order_reason_code_v2" CHECK ((("fault_code_version" = 'legacy-v1' AND "reason_code" IN ('ARZ-01', 'ARZ-02', 'ARZ-03', 'ARZ-04')) OR ("fault_code_version" = 'edas-v2' AND "reason_code" IN ('ARZ-01', 'ARZ-02', 'ARZ-03', 'ARZ-04', 'ARZ-05', 'ARZ-06', 'ARZ-07', 'ARZ-08'))))`);
+        await queryRunner.query(`ALTER TABLE "workforce"."work_order" ADD CONSTRAINT "CHK_work_order_fault_code_version" CHECK ("fault_code_version" IN ('legacy-v1', 'edas-v2'))`);
+    }
+
+    public async down(queryRunner: QueryRunner): Promise<void> {
+        await queryRunner.query(`ALTER TABLE "workforce"."work_order" DROP CONSTRAINT "CHK_work_order_fault_code_version"`);
+        await queryRunner.query(`ALTER TABLE "workforce"."work_order" DROP CONSTRAINT "CHK_work_order_reason_code_v2"`);
+        await queryRunner.query(`ALTER TABLE "workforce"."work_order" DROP CONSTRAINT "CHK_work_order_cause_code_v2"`);
+        await queryRunner.query(`ALTER TABLE "workforce"."work_order" DROP CONSTRAINT "CHK_work_order_root_cause_code_v2"`);
+        await queryRunner.query(`ALTER TABLE "workforce"."work_order" DROP CONSTRAINT "CHK_work_order_resolution_code_v2"`);
+        await queryRunner.query(`ALTER TABLE "workforce"."work_order" DROP COLUMN "fault_code_version"`);
+        await queryRunner.query(`ALTER TABLE "workforce"."work_order" ADD CONSTRAINT "CHK_work_order_reason_code" CHECK (((reason_code)::text = ANY ((ARRAY['ARZ-01'::character varying, 'ARZ-02'::character varying, 'ARZ-03'::character varying, 'ARZ-04'::character varying])::text[])))`);
+        await queryRunner.query(`ALTER TABLE "workforce"."work_order" ADD CONSTRAINT "CHK_work_order_cause_code" CHECK (((cause_code)::text = ANY ((ARRAY['SBP-01'::character varying, 'SBP-02'::character varying, 'SBP-03'::character varying, 'SBP-04'::character varying])::text[])))`);
+        await queryRunner.query(`ALTER TABLE "workforce"."work_order" ADD CONSTRAINT "CHK_work_order_root_cause_code" CHECK (((root_cause_code)::text = ANY ((ARRAY['KNK-01'::character varying, 'KNK-02'::character varying, 'KNK-03'::character varying, 'KNK-04'::character varying])::text[])))`);
+        await queryRunner.query(`ALTER TABLE "workforce"."work_order" ADD CONSTRAINT "CHK_work_order_resolution_code" CHECK (((resolution_code)::text = ANY ((ARRAY['CZM-01'::character varying, 'CZM-02'::character varying, 'CZM-03'::character varying, 'CZM-05'::character varying])::text[])))`);
+    }
+
+}
