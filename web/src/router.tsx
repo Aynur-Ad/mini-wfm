@@ -1,3 +1,4 @@
+import { NavigationProvider } from "./navigation/navigation-provider";
 import { DetailListLayout } from "./components/detail-list-layout";
 import { WorkOrdersPage } from "./pages/work-orders-page";
 import { WorkOrderDetailPage } from "./pages/work-order-detail-page";
@@ -22,7 +23,11 @@ export const router = createBrowserRouter([
     children: [
       {
         path: "/",
-        element: <AppLayout />,
+        element: (
+          <NavigationProvider>
+            <AppLayout />
+          </NavigationProvider>
+        ),
         children: [
           {
             index: true,

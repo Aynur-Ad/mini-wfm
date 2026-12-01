@@ -1,22 +1,12 @@
 import { useTranslation } from "../i18n/language";
-import React from "react";
-import { Button, Result } from "antd";
-import { useNavigate } from "react-router-dom";
-
-export const NotFoundPage: React.FC = () => {
+import { Result } from "antd";
+import { PageHeader } from "../components/page-header";
+export function NotFoundPage() {
   const t = useTranslation();
-  const navigate = useNavigate();
-
   return (
-    <Result
-      status="404"
-      title="404"
-      subTitle={t("Aradığınız sayfa bulunamadı.")}
-      extra={
-        <Button type="primary" onClick={() => navigate("/teams")}>
-          {t("Ekiplere Dön")}
-        </Button>
-      }
-    />
+    <section>
+      <PageHeader title={t("Aradığınız sayfa bulunamadı.")} back="home" />
+      <Result status="404" title="404" />
+    </section>
   );
-};
+}

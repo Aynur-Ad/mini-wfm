@@ -1,6 +1,7 @@
 import { useTranslation } from "../i18n/language";
 import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { ReturnLink as Link } from "./return-link";
+import { usePageState } from "../navigation/use-page-state";
 import { Button, Popconfirm, Table, Tooltip, Typography, message } from "antd";
 import type { TableColumnsType } from "antd";
 import { PlusOutlined, UserDeleteOutlined } from "@ant-design/icons";
@@ -82,6 +83,7 @@ export function TeamMembersPanel({
   const t = useTranslation();
   const [modalOpen, setModalOpen] = useState(false);
   const [messageApi, contextHolder] = message.useMessage();
+  const [page, setPage] = usePageState(`team-members-${team.id}`, 1);
   const columns: TableColumnsType<TeamMember> = [
     {
       title: t("Sicil No"),
@@ -165,6 +167,11 @@ export function TeamMembersPanel({
         locale={{ emptyText: t("Bu ekibe henüz personel atanmamış") }}
         scroll={{ x: 650 }}
         pagination={{
+          current: Math.min(
+            page,
+            Math.max(1, Math.ceil(team.members.length / 10)),
+          ),
+          onChange: setPage,
           pageSize: 10,
           hideOnSinglePage: true,
           showSizeChanger: false,

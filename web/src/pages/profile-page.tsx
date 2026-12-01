@@ -1,3 +1,4 @@
+import { PageHeader } from "../components/page-header";
 import { Alert, Button, Card, Segmented, Spin, Tabs } from "antd";
 import {
   IdcardOutlined,
@@ -70,7 +71,8 @@ export function ProfilePage() {
       <Card
         title={
           <h2>
-            <SafetyCertificateOutlined aria-hidden="true" /> {t("Çalışma alanı yetkileri")}
+            <SafetyCertificateOutlined aria-hidden="true" />{" "}
+            {t("Çalışma alanı yetkileri")}
           </h2>
         }
       >
@@ -107,8 +109,16 @@ export function ProfilePage() {
             if ((v === "dark") !== dark) toggleTheme();
           }}
           options={[
-            { value: "light", label: t("Aydınlık"), icon: <SunOutlined aria-hidden="true" /> },
-            { value: "dark", label: t("Karanlık"), icon: <MoonOutlined aria-hidden="true" /> },
+            {
+              value: "light",
+              label: t("Aydınlık"),
+              icon: <SunOutlined aria-hidden="true" />,
+            },
+            {
+              value: "dark",
+              label: t("Karanlık"),
+              icon: <MoonOutlined aria-hidden="true" />,
+            },
           ]}
         />
       </div>
@@ -139,7 +149,8 @@ export function ProfilePage() {
       className="preference-card"
       title={
         <h2>
-          <SafetyCertificateOutlined aria-hidden="true" /> {t("Oturum yönetimi")}
+          <SafetyCertificateOutlined aria-hidden="true" />{" "}
+          {t("Oturum yönetimi")}
         </h2>
       }
     >
@@ -174,9 +185,7 @@ export function ProfilePage() {
   );
   return (
     <section className="account-page">
-      <header className="workspace-page-heading">
-        <h1>{t("Profil ve hesap")}</h1>
-      </header>
+      <PageHeader title={t("Profil ve hesap")} back="home" />
       <div className="identity-header">
         <span className="identity-monogram" aria-hidden>
           {Array.from(username)[0]?.toLocaleUpperCase(language)}
@@ -184,7 +193,8 @@ export function ProfilePage() {
         <div>
           <h2>{username}</h2>
           <span className="identity-role">
-            <SafetyCertificateOutlined aria-hidden="true" /> {t(roleLabels[role])}
+            <SafetyCertificateOutlined aria-hidden="true" />{" "}
+            {t(roleLabels[role])}
           </span>
         </div>
       </div>

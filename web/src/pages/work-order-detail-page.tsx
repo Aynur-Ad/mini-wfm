@@ -1,9 +1,10 @@
+import { PageHeader } from "../components/page-header";
+import { BackNavigation } from "../components/back-navigation";
 import { useTranslation } from "../i18n/language";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
-  Breadcrumb,
   Button,
   Descriptions,
   Form,
@@ -17,7 +18,7 @@ import {
 } from "antd";
 import { EditOutlined, ReloadOutlined } from "@ant-design/icons";
 import { isAxiosError } from "axios";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { apiErrorMessage } from "../api/http";
 import { useSession } from "../auth/use-session";
 import { TEAMS_QUERY_KEY } from "../hooks/query-keys";
@@ -62,7 +63,7 @@ function MissingOrder() {
     <Result
       status="404"
       title={t("İş emri bulunamadı")}
-      extra={<Link to="/work-orders">{t("İş emirlerine dön")}</Link>}
+      extra={<BackNavigation />}
     />
   );
 }
@@ -175,9 +176,12 @@ function OrderDetails({ id }: { id: number }) {
         status="error"
         title={t("İş emri yüklenemedi")}
         extra={
-          <Button onClick={() => void refresh()} loading={reloading}>
-            {t("Yenile")}
-          </Button>
+          <Space>
+            <BackNavigation />
+            <Button onClick={() => void refresh()} loading={reloading}>
+              {t("Yenile")}
+            </Button>
+          </Space>
         }
       />
     );
@@ -200,22 +204,23 @@ function OrderDetails({ id }: { id: number }) {
 
   return (
     <section className="order-detail" aria-labelledby="order-title">
-      <Breadcrumb
-        items={[
-          { title: <Link to="/work-orders">{t("İş Emirleri")}</Link> },
-          { title: order.code },
+      <PageHeader
+        title={order.title}
+        id="order-title"
+        className="detail-heading order-detail-heading"
+        back="smart"
+        crumbs={[
+          { label: t("İş Emirleri"), to: "/work-orders" },
+          { label: order.code },
         ]}
+        prefix={<div className="order-code">{order.code}</div>}
+        actions={
+          <Space wrap>
+            <PriorityTag priority={order.priority} />
+            <StatusTag status={order.status} />
+          </Space>
+        }
       />
-      <div className="workspace-page-heading detail-heading order-detail-heading">
-        <div>
-          <div className="order-code">{order.code}</div>
-          <h1 id="order-title">{order.title}</h1>
-        </div>
-        <Space wrap>
-          <PriorityTag priority={order.priority} />
-          <StatusTag status={order.status} />
-        </Space>
-      </div>
       {conflict && (
         <Alert
           className="order-conflict"
@@ -224,7 +229,7 @@ function OrderDetails({ id }: { id: number }) {
           title={conflict}
           action={
             <Button
-              icon={<ReloadOutlined />}
+              icon={<ReloadOutlined aria-hidden />}
               loading={reloading}
               onClick={() => void refresh()}
             >
@@ -257,7 +262,7 @@ function OrderDetails({ id }: { id: number }) {
       {canWriteOrders(role) && actions.length > 0 && (
         <Space wrap className="order-actions">
           <Button
-            icon={<EditOutlined />}
+            icon={<EditOutlined aria-hidden />}
             disabled={locked}
             onClick={() => setEditing(order)}
           >

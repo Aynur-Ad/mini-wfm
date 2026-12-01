@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { usePageState } from "../navigation/use-page-state";
 import type { TableColumnsType } from "antd";
 import { ColumnMenu } from "../components/column-menu";
 import { filterRecords, isFiltered } from "../utils/table-view";
@@ -11,11 +11,16 @@ export function useTableView<T>(
   searchKeys: string[],
 ) {
   const language = useLanguage();
-  const [filters, setFilters] = useState<Record<string, FieldFilter>>({});
-  const [sort, setSort] = useState<TableSort>();
-  const [search, changeSearch] = useState("");
-  const [page, setPage] = useState(1),
-    [size, setSize] = useState(10);
+  const [state, setState] = usePageState<{
+    filters: Record<string, FieldFilter>;
+    sort?: TableSort;
+    search: string;
+    page: number;
+    size: number;
+  }>("table", { filters: {}, search: "", page: 1, size: 10 });
+  const { filters, sort, search, page, size } = state;
+  const setPage = (value: number) =>
+    setState((old) => ({ ...old, page: value }));
   const rows = filterRecords(
     records,
     fields,
@@ -27,14 +32,20 @@ export function useTableView<T>(
   );
   const current = Math.min(page, Math.max(1, Math.ceil(rows.length / size)));
   function setFilter(key: string, value: FieldFilter) {
-    setFilters((old) => ({ ...old, [key]: value }));
-    setPage(1);
+    setState((old) => ({
+      ...old,
+      filters: { ...old.filters, [key]: value },
+      page: 1,
+    }));
   }
   function clear() {
-    setFilters({});
-    setSort(undefined);
-    changeSearch("");
-    setPage(1);
+    setState((old) => ({
+      ...old,
+      filters: {},
+      sort: undefined,
+      search: "",
+      page: 1,
+    }));
   }
   function decorate(columns: TableColumnsType<T>): TableColumnsType<T> {
     return columns.map((column) => {
@@ -72,14 +83,15 @@ export function useTableView<T>(
             sort={sort?.key === key ? sort.direction : undefined}
             onFilter={(value) => setFilter(key, value)}
             onSort={(direction) => {
-              setSort((old) =>
-                direction
+              setState((old) => ({
+                ...old,
+                sort: direction
                   ? { key, direction }
-                  : old?.key === key
+                  : old.sort?.key === key
                     ? undefined
-                    : old,
-              );
-              setPage(1);
+                    : old.sort,
+                page: 1,
+              }));
             }}
           />
         ),
@@ -96,8 +108,7 @@ export function useTableView<T>(
     decorate,
     active: Boolean(search || sort || Object.values(filters).some(isFiltered)),
     setSearch: (value: string) => {
-      changeSearch(value);
-      setPage(1);
+      setState((old) => ({ ...old, search: value, page: 1 }));
     },
     pagination: {
       current,
@@ -106,8 +117,11 @@ export function useTableView<T>(
       showSizeChanger: true,
       pageSizeOptions: [10, 20, 50, 100],
       onChange: (next: number, limit: number) => {
-        setPage(limit === size ? next : 1);
-        setSize(limit);
+        setState((old) => ({
+          ...old,
+          page: limit === old.size ? next : 1,
+          size: limit,
+        }));
       },
     },
   };

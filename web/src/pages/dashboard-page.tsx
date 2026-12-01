@@ -1,3 +1,4 @@
+import { PageHeader } from "../components/page-header";
 import { useQueries } from "@tanstack/react-query";
 import { Alert, Card, Progress, Spin } from "antd";
 import {
@@ -10,7 +11,7 @@ import {
   BarChartOutlined,
   ApartmentOutlined,
 } from "@ant-design/icons";
-import { Link } from "react-router-dom";
+import { ReturnLink as Link } from "../components/return-link";
 import dayjs from "dayjs";
 import { useLanguage, useTranslation } from "../i18n/language";
 import { useTeams } from "../hooks/use-teams";
@@ -102,15 +103,18 @@ export function DashboardPage() {
   const max = Math.max(1, ...daily.map((d) => d.value ?? 0));
   return (
     <section className="dashboard-page">
-      <header className="workspace-page-heading">
-        <h1>{t("Genel bakış")}</h1>
-        <time>
-          <CalendarOutlined aria-hidden />
-          {new Intl.DateTimeFormat(language, { dateStyle: "long" }).format(
-            new Date(),
-          )}
-        </time>
-      </header>
+      <PageHeader
+        title={t("Genel bakış")}
+        homePage
+        actions={
+          <time>
+            <CalendarOutlined aria-hidden />
+            {new Intl.DateTimeFormat(language, { dateStyle: "long" }).format(
+              new Date(),
+            )}
+          </time>
+        }
+      />
       {errors && (
         <Alert type="error" showIcon title={t("Bazı veriler yüklenemedi")} />
       )}

@@ -1,22 +1,12 @@
+import { PageHeader } from "../components/page-header";
+import { BackNavigation } from "../components/back-navigation";
 import { dateTimeFormat, useTranslation } from "../i18n/language";
 // web/src/pages/team-detail-page.tsx
 import { useSession } from "../auth/use-session";
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import {
-  Breadcrumb,
-  Button,
-  Descriptions,
-  Result,
-  Space,
-  Spin,
-  Tag,
-} from "antd";
-import {
-  ArrowLeftOutlined,
-  EditOutlined,
-  ReloadOutlined,
-} from "@ant-design/icons";
+import { useParams } from "react-router-dom";
+import { Button, Descriptions, Result, Space, Spin, Tag } from "antd";
+import { EditOutlined, ReloadOutlined } from "@ant-design/icons";
 import { isAxiosError } from "axios";
 import dayjs from "dayjs";
 import { TeamFormModal } from "../components/team-form-modal";
@@ -27,7 +17,6 @@ export function TeamDetailPage() {
   const t = useTranslation();
   const { canManagePeople } = useSession();
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
 
   const teamId = Number(id);
@@ -59,15 +48,7 @@ export function TeamDetailPage() {
         status="404"
         title={t("Ekip bulunamadı")}
         subTitle={t("Aradığınız ekip mevcut değil veya silinmiş olabilir.")}
-        extra={
-          <Button
-            type="primary"
-            icon={<ArrowLeftOutlined />}
-            onClick={() => navigate("/teams")}
-          >
-            {t("Listeye dön")}
-          </Button>
-        }
+        extra={<BackNavigation />}
       />
     );
   }
@@ -80,12 +61,10 @@ export function TeamDetailPage() {
         subTitle={t("Sunucu bağlantısını kontrol edip yeniden deneyin.")}
         extra={
           <Space>
-            <Button onClick={() => navigate("/teams")}>
-              {t("Listeye dön")}
-            </Button>
+            <BackNavigation />
             <Button
               type="primary"
-              icon={<ReloadOutlined />}
+              icon={<ReloadOutlined aria-hidden />}
               onClick={() => {
                 void refetch();
               }}
@@ -101,30 +80,24 @@ export function TeamDetailPage() {
 
   return (
     <section aria-labelledby="team-detail-title">
-      <Breadcrumb
-        style={{ marginBottom: 16 }}
-        items={[
-          {
-            title: <Link to="/teams">{t("Ekipler")}</Link>,
-          },
-          {
-            title: team.name,
-          },
-        ]}
+      <PageHeader
+        title={team.name}
+        id="team-detail-title"
+        className="detail-heading"
+        back="smart"
+        crumbs={[{ label: t("Ekipler"), to: "/teams" }, { label: team.name }]}
+        actions={
+          canManagePeople && (
+            <Button
+              type="primary"
+              icon={<EditOutlined aria-hidden />}
+              onClick={() => setIsEditModalOpen(true)}
+            >
+              {t("Düzenle")}
+            </Button>
+          )
+        }
       />
-
-      <header className="workspace-page-heading detail-heading">
-        <h1 id="team-detail-title">{team.name}</h1>
-        {canManagePeople && (
-          <Button
-            type="primary"
-            icon={<EditOutlined />}
-            onClick={() => setIsEditModalOpen(true)}
-          >
-            {t("Düzenle")}
-          </Button>
-        )}
-      </header>
 
       <Descriptions
         bordered

@@ -1,3 +1,6 @@
+import { PageHeader } from "../components/page-header";
+import { usePageState } from "../navigation/use-page-state";
+import type { Dayjs } from "dayjs";
 import { useState } from "react";
 import {
   Alert,
@@ -30,13 +33,27 @@ export function ShiftsPage() {
     lang = useLanguage(),
     client = useQueryClient(),
     { account } = useSession();
-  const [period, setPeriod] = useState<"day" | "week" | "month">("week");
-  const [week, setWeek] = useState(() => monday()),
-    [team, setTeam] = useState<number>(),
-    [person, setPerson] = useState<number>();
-  const [view, setView] = useState<"week" | "agenda">(() =>
-    window.matchMedia("(max-width: 680px)").matches ? "agenda" : "week",
-  );
+  const [calendar, setCalendar] = usePageState<{
+    period: "day" | "week" | "month";
+    week: Dayjs;
+    team?: number;
+    person?: number;
+    view: "week" | "agenda";
+  }>("calendar", {
+    period: "week",
+    week: monday(),
+    view: window.matchMedia("(max-width: 680px)").matches ? "agenda" : "week",
+  });
+  const { period, week, team, person, view } = calendar;
+  const setPeriod = (period: "day" | "week" | "month") =>
+    setCalendar((old) => ({ ...old, period }));
+  const setWeek = (week: Dayjs) => setCalendar((old) => ({ ...old, week }));
+  const setTeam = (team: number | undefined) =>
+    setCalendar((old) => ({ ...old, team }));
+  const setPerson = (person: number | undefined) =>
+    setCalendar((old) => ({ ...old, person }));
+  const setView = (view: "week" | "agenda") =>
+    setCalendar((old) => ({ ...old, view }));
   const [form, setForm] = useState<"person" | "rotation">();
   const [feedback, feedbackHolder] = message.useMessage();
   const start =
@@ -102,28 +119,30 @@ export function ShiftsPage() {
   return (
     <section>
       {feedbackHolder}
-      <header className="workspace-page-heading">
-        <h1>{t("Vardiya takvimi")}</h1>
-        {write && (
-          <Space wrap>
-            <Button
-              disabled={!canOpen}
-              icon={<CalendarOutlined />}
-              onClick={() => setForm("rotation")}
-            >
-              {t("Otomatik vardiya planı")}
-            </Button>
-            <Button
-              disabled={!canOpen}
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => setForm("person")}
-            >
-              {t("Vardiya ata")}
-            </Button>
-          </Space>
-        )}
-      </header>
+      <PageHeader
+        title={t("Vardiya takvimi")}
+        actions={
+          write && (
+            <Space wrap>
+              <Button
+                disabled={!canOpen}
+                icon={<CalendarOutlined />}
+                onClick={() => setForm("rotation")}
+              >
+                {t("Otomatik vardiya planı")}
+              </Button>
+              <Button
+                disabled={!canOpen}
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => setForm("person")}
+              >
+                {t("Vardiya ata")}
+              </Button>
+            </Space>
+          )
+        }
+      />
       <Card className="calendar-card">
         <div className="calendar-tools">
           <Space wrap>

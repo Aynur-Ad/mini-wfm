@@ -1,3 +1,4 @@
+import { PageHeader } from "../components/page-header";
 import {
   useWorkspaceTeams,
   useWorkspacePeople,
@@ -11,7 +12,7 @@ import { dateTimeFormat, useTranslation } from "../i18n/language";
 // web/src/pages/teams-page.tsx
 import { useSession } from "../auth/use-session";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { ReturnLink as Link } from "../components/return-link";
 import {
   Alert,
   Button,
@@ -215,19 +216,22 @@ export function TeamsPage() {
       className="workspace-list-page directory-page"
       aria-labelledby="team-list-title"
     >
-      <header className="workspace-page-heading">
-        <h1 id="team-list-title">{t("Ekipler")}</h1>
-        {canManagePeople && (
-          <Button
-            type="primary"
-            size="large"
-            icon={<PlusOutlined aria-hidden />}
-            onClick={handleOpenCreateModal}
-          >
-            {t("Yeni Ekip")}
-          </Button>
-        )}
-      </header>
+      <PageHeader
+        title={t("Ekipler")}
+        id="team-list-title"
+        actions={
+          canManagePeople && (
+            <Button
+              type="primary"
+              size="large"
+              icon={<PlusOutlined aria-hidden />}
+              onClick={handleOpenCreateModal}
+            >
+              {t("Yeni Ekip")}
+            </Button>
+          )
+        }
+      />
       <div
         className="workspace-filters directory-filters integrated-toolbar"
         role="group"
