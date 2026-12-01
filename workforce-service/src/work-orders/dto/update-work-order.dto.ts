@@ -6,4 +6,8 @@ export class UpdateWorkOrderDto {
   description?: string | null;
   priority?: WorkOrderPriority;
   dueAt?: string;
+  reasonCode?: string | null;
+  causeCode?: string | null;
+  rootCauseCode?: string | null;
+  resolutionCode?: string | null;
 }

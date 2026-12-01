@@ -1,3 +1,4 @@
+import { FAULT_CODE_VALUES } from '../fault-codes.js';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
@@ -78,4 +79,24 @@ describe('İş emri DTO', () => {
       );
     },
   );
+});
+describe('Arıza kodu doğrulaması', () => {
+  for (const [field, values] of Object.entries(FAULT_CODE_VALUES)) {
+    it.each(values)(
+      `${field}: %s oluşturma ve PATCH ile kaydedilir`,
+      async (value) => {
+        expect(await errors({ ...valid, [field]: value })).toEqual([]);
+        expect(await errors({ [field]: value }, true)).toEqual([]);
+      },
+    );
+    it(`${field} null ile temizlenir; bilinmeyen ve yanlış tipli kod reddedilir`, async () => {
+      expect(await errors({ [field]: null }, true)).toEqual([]);
+      for (const value of ['UNKNOWN', 42, [], {}, 'CZM-04'])
+        expect(
+          (await errors({ [field]: value }, true)).some(
+            (error) => error.property === field,
+          ),
+        ).toBe(true);
+    });
+  }
 });

@@ -1,3 +1,4 @@
+import type { FaultCodeSelection } from "./fault-codes";
 import type { MessageKey, Translator } from "../i18n/messages";
 import { dateTimeFormat } from "../i18n/language";
 import dayjs from "dayjs";
@@ -21,7 +22,7 @@ export const priorityLabels = {
 export type Status = keyof typeof statusLabels;
 export type Priority = keyof typeof priorityLabels;
 
-export interface WorkOrderInput {
+export interface WorkOrderInput extends FaultCodeSelection {
   title: string;
   description: string | null;
   priority: Priority;

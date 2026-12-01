@@ -1,3 +1,4 @@
+import { FAULT_CODE_VALUES } from './fault-codes.js';
 import { randomUUID } from 'node:crypto';
 import { WorkOrderEventsPublisher } from './events/work-order-events.publisher.js';
 import type { WorkOrderEvent } from './events/work-order-events.js';
@@ -34,6 +35,7 @@ export class WorkOrdersService {
   async create(dto: CreateWorkOrderDto): Promise<WorkOrder> {
     const actor = requestContext.getStore()?.actor;
     if (!actor) fail(401, 'İşlemi yapan kullanıcı bilgisi eksik');
+    this.checkFaultCodes(dto);
     const dueAt = new Date(dto.dueAt);
     this.checkDueAt(dueAt);
     return this.orders.manager.transaction(async (manager) => {
@@ -52,12 +54,14 @@ export class WorkOrdersService {
       // Bütün kullanıcı verileri parametredir, SQL metnine birleştirilmez.
       const inserted = await manager.query<WorkOrder[]>(
         `INSERT INTO "workforce"."work_order"
-           ("id", "code", "title", "description", "priority", "due_at", "created_by_id")
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+           ("id", "code", "title", "description", "priority", "due_at", "created_by_id", "reason_code", "cause_code", "root_cause_code", "resolution_code")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          RETURNING "id", "code", "title", "description", "priority", "status",
            "team_id" AS "teamId", "due_at" AS "dueAt", "version",
            "created_by_id" AS "createdById", "created_at" AS "createdAt",
-           "updated_at" AS "updatedAt"`,
+           "updated_at" AS "updatedAt",
+           "reason_code" AS "reasonCode", "cause_code" AS "causeCode",
+           "root_cause_code" AS "rootCauseCode", "resolution_code" AS "resolutionCode"`,
         [
           id,
           code,
@@ -66,6 +70,10 @@ export class WorkOrdersService {
           dto.priority ?? WorkOrderPriority.MEDIUM,
           dueAt,
           actor.id,
+          dto.reasonCode ?? null,
+          dto.causeCode ?? null,
+          dto.rootCauseCode ?? null,
+          dto.resolutionCode ?? null,
         ],
       );
       const order = repository.create(inserted[0]);
@@ -111,6 +119,10 @@ export class WorkOrdersService {
       .addSelect('wo.code', 'code')
       .addSelect('wo.title', 'title')
       .addSelect('wo.description', 'description')
+      .addSelect('wo.reasonCode', 'reasonCode')
+      .addSelect('wo.causeCode', 'causeCode')
+      .addSelect('wo.rootCauseCode', 'rootCauseCode')
+      .addSelect('wo.resolutionCode', 'resolutionCode')
       .addSelect('wo.priority', 'priority')
       .addSelect('wo.status', 'status')
       .addSelect('wo.teamId', 'teamId')
@@ -157,6 +169,10 @@ export class WorkOrdersService {
         code: string;
         title: string;
         description: string | null;
+        reasonCode: string | null;
+        causeCode: string | null;
+        rootCauseCode: string | null;
+        resolutionCode: string | null;
         priority: WorkOrderPriority;
         status: WorkOrderStatus;
         teamId: number | null;
@@ -193,6 +209,7 @@ export class WorkOrdersService {
   }
 
   async update(id: number, dto: UpdateWorkOrderDto): Promise<WorkOrder> {
+    this.checkFaultCodes(dto);
     return this.orders.manager.transaction(async (manager) => {
       const repository = manager.getRepository(WorkOrder);
       const order = await repository.findOne({ where: { id } });
@@ -206,7 +223,15 @@ export class WorkOrdersService {
       const changes: Partial<
         Pick<
           WorkOrder,
-          'title' | 'description' | 'priority' | 'dueAt' | 'overdueNotifiedAt'
+          | 'title'
+          | 'description'
+          | 'priority'
+          | 'dueAt'
+          | 'overdueNotifiedAt'
+          | 'reasonCode'
+          | 'causeCode'
+          | 'rootCauseCode'
+          | 'resolutionCode'
         >
       > = {};
       if (dto.dueAt !== undefined) {
@@ -219,6 +244,12 @@ export class WorkOrdersService {
       if (dto.title !== undefined) changes.title = dto.title;
       if (dto.description !== undefined) changes.description = dto.description;
       if (dto.priority !== undefined) changes.priority = dto.priority;
+      if (dto.reasonCode !== undefined) changes.reasonCode = dto.reasonCode;
+      if (dto.causeCode !== undefined) changes.causeCode = dto.causeCode;
+      if (dto.rootCauseCode !== undefined)
+        changes.rootCauseCode = dto.rootCauseCode;
+      if (dto.resolutionCode !== undefined)
+        changes.resolutionCode = dto.resolutionCode;
       // Durum/ekip/kod/oluşturan alanları buradan değişmez. version yalnız koşuldur.
       return this.updateIfVersionMatches(repository, id, dto.version, changes);
     });
@@ -244,6 +275,14 @@ export class WorkOrdersService {
         fail(
           409,
           `İş emri ${STATUS_LABELS[order.status]} durumundan ${STATUS_LABELS[dto.status] ?? dto.status} durumuna alınamaz`,
+        );
+      if (
+        dto.status === WorkOrderStatus.COMPLETED &&
+        (!order.rootCauseCode || !order.resolutionCode)
+      )
+        fail(
+          400,
+          'İş emrini tamamlamak için Kök Neden Kodu ve Çözüm Kodu seçilmelidir',
         );
       const reason = dto.reason?.trim() || null;
       if (rule.reasonRequired && !reason) fail(400, 'İptal nedeni zorunludur');
@@ -377,6 +416,10 @@ export class WorkOrdersService {
         | 'status'
         | 'teamId'
         | 'overdueNotifiedAt'
+        | 'reasonCode'
+        | 'causeCode'
+        | 'rootCauseCode'
+        | 'resolutionCode'
       >
     >,
     expectedStatus?: WorkOrderStatus,
@@ -400,6 +443,23 @@ export class WorkOrdersService {
     if (result.affected !== 1) this.versionConflict();
     // Transaction bitene kadar UPDATE satır kilidini tutar; kendi yeni sürümümüz okunur.
     return repository.findOneByOrFail({ id });
+  }
+
+  private checkFaultCodes(
+    dto: Partial<Record<keyof typeof FAULT_CODE_VALUES, unknown>>,
+  ): void {
+    for (const field of Object.keys(
+      FAULT_CODE_VALUES,
+    ) as (keyof typeof FAULT_CODE_VALUES)[]) {
+      const value = dto[field];
+      if (
+        value !== undefined &&
+        value !== null &&
+        (typeof value !== 'string' ||
+          !(FAULT_CODE_VALUES[field] as readonly string[]).includes(value))
+      )
+        fail(400, `Geçersiz arıza/çözüm kodu: ${field}`);
+    }
   }
 
   private checkDueAt(dueAt: Date): void {

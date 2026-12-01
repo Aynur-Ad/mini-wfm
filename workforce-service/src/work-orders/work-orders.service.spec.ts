@@ -1,3 +1,4 @@
+import type { CreateWorkOrderDto } from './dto/create-work-order.dto.js';
 import { WorkOrderStatusHistory } from './entities/work-order-status-history.entity.js';
 import type { Repository } from 'typeorm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -34,7 +35,7 @@ describe('WorkOrdersService', () => {
   };
   const history = { create: vi.fn(), save: vi.fn() };
   const query = vi.fn();
-  const create = (data = dto) =>
+  const create = (data: CreateWorkOrderDto = dto) =>
     requestContext.run({ correlationId: 'work-order-test', actor }, () =>
       service.create(data),
     );
@@ -80,6 +81,10 @@ describe('WorkOrdersService', () => {
           priority: params[4],
           dueAt: params[5],
           createdById: params[6],
+          reasonCode: params[7],
+          causeCode: params[8],
+          rootCauseCode: params[9],
+          resolutionCode: params[10],
           status: WorkOrderStatus.OPEN,
           teamId: null,
           version: 1,
@@ -152,9 +157,11 @@ describe('WorkOrdersService', () => {
     expect(result.code).toBe('IE-2099-00041');
     const [sql, params] = query.mock.calls[1];
     expect(sql).toContain(
-      '("id", "code", "title", "description", "priority", "due_at", "created_by_id")',
+      '("id", "code", "title", "description", "priority", "due_at", "created_by_id", "reason_code", "cause_code", "root_cause_code", "resolution_code")',
     );
-    expect(sql).toContain('VALUES ($1, $2, $3, $4, $5, $6, $7)');
+    expect(sql).toContain(
+      'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)',
+    );
     expect(sql).not.toContain('DEFAULT');
     expect(params).toEqual([
       41,
@@ -164,6 +171,10 @@ describe('WorkOrdersService', () => {
       WorkOrderPriority.MEDIUM,
       new Date(dto.dueAt),
       7,
+      null,
+      null,
+      null,
+      null,
     ]);
     expect(repository.save).not.toHaveBeenCalled();
     expect(query).toHaveBeenCalledTimes(2);
@@ -348,5 +359,37 @@ describe('WorkOrdersService', () => {
       dueAt: current.dueAt.toISOString(),
     });
     expect(changes).not.toHaveProperty('overdueNotifiedAt');
+  });
+  it('kodları oluşturur, kısmi güncellemede korur ve null ile temizler', async () => {
+    const codes = {
+      reasonCode: 'ARZ-01',
+      causeCode: 'SBP-04',
+      rootCauseCode: 'KNK-02',
+      resolutionCode: 'CZM-05',
+    };
+    expect(await create({ ...dto, ...codes })).toMatchObject(codes);
+    Object.assign(current, codes);
+    const updated = await service.update(1, {
+      id: 1,
+      version: 1,
+      title: 'Yeni',
+    });
+    expect(updated).toMatchObject(codes);
+    const cleared = await service.update(1, {
+      id: 1,
+      version: 2,
+      causeCode: null,
+    });
+    expect(cleared.causeCode).toBeNull();
+    expect(cleared.rootCauseCode).toBe('KNK-02');
+  });
+  it('TCP istemcisinden gönderilen bilinmeyen kodu da reddeder', async () => {
+    await expect(
+      create({ ...dto, reasonCode: 'CZM-01' }),
+    ).rejects.toMatchObject({ error: { statusCode: 400 } });
+    await expect(
+      service.update(1, { id: 1, version: 1, resolutionCode: 'CZM-04' }),
+    ).rejects.toMatchObject({ error: { statusCode: 400 } });
+    expect(mutation.execute).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,5 @@
 import {
+  Check,
   Column,
   CreateDateColumn,
   Entity,
@@ -17,6 +18,22 @@ import { WorkOrderPriority, WorkOrderStatus } from '../work-order.enums.js';
 
 @Entity({ schema: 'workforce', name: 'work_order' })
 @Unique('UQ_work_order_code', ['code'])
+@Check(
+  'CHK_work_order_reason_code',
+  "\"reason_code\" IN ('ARZ-01', 'ARZ-02', 'ARZ-03', 'ARZ-04')",
+)
+@Check(
+  'CHK_work_order_cause_code',
+  "\"cause_code\" IN ('SBP-01', 'SBP-02', 'SBP-03', 'SBP-04')",
+)
+@Check(
+  'CHK_work_order_root_cause_code',
+  "\"root_cause_code\" IN ('KNK-01', 'KNK-02', 'KNK-03', 'KNK-04')",
+)
+@Check(
+  'CHK_work_order_resolution_code',
+  "\"resolution_code\" IN ('CZM-01', 'CZM-02', 'CZM-03', 'CZM-05')",
+)
 export class WorkOrder {
   @PrimaryGeneratedColumn({ primaryKeyConstraintName: 'PK_work_order' })
   id: number;
@@ -46,6 +63,14 @@ export class WorkOrder {
     foreignKeyConstraintName: 'FK_work_order_team',
   })
   team: Relation<Team> | null;
+  @Column({ type: 'varchar', length: 6, nullable: true }) reasonCode:
+    string | null;
+  @Column({ type: 'varchar', length: 6, nullable: true }) causeCode:
+    string | null;
+  @Column({ type: 'varchar', length: 6, nullable: true }) rootCauseCode:
+    string | null;
+  @Column({ type: 'varchar', length: 6, nullable: true }) resolutionCode:
+    string | null;
   @Column({ type: 'timestamptz' }) dueAt: Date;
   @Column({ type: 'timestamptz', nullable: true })
   overdueNotifiedAt: Date | null;
