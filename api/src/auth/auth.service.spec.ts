@@ -34,7 +34,7 @@ describe('AuthService ve AuthController', () => {
     controller = module.get(AuthController);
   });
 
-  it('doğrulanmış hesaba 8 saatlik token verir; şifre/hash payload ve yanıtta yoktur', async () => {
+  it('doğrulanmış hesaba 15 dakikalık token verir; şifre/hash payload ve yanıtta yoktur', async () => {
     client.send.mockReturnValue(
       of({
         ...user,
@@ -44,7 +44,7 @@ describe('AuthService ve AuthController', () => {
         createdAt: 'private-date',
       }),
     );
-    const result = await controller.login(dto);
+    const result = await service.login(dto);
     expect(client.send).toHaveBeenCalledWith('validateCredentials', dto);
     expect(result.user).toEqual(user);
     expect(result.expiresIn).toBe(ACCESS_TOKEN_TTL_SECONDS);
@@ -59,7 +59,7 @@ describe('AuthService ve AuthController', () => {
       'role',
       'username',
     ]);
-    expect(Number(payload.exp) - Number(payload.iat)).toBe(28800);
+    expect(Number(payload.exp) - Number(payload.iat)).toBe(900);
     expect(JSON.stringify(result)).not.toMatch(
       /private-password|private-hash|private-date/,
     );
@@ -123,4 +123,22 @@ describe('LoginDto', () => {
     expect(value).not.toHaveProperty('actor');
     expect(value).not.toHaveProperty('user');
   });
+  it.each([true, false])(
+    'rememberMe=%s boolean olarak kabul edilir',
+    async (rememberMe) => {
+      expect(
+        await validate(plainToInstance(LoginDto, { ...dto, rememberMe })),
+      ).toEqual([]);
+    },
+  );
+  it.each(['true', 'false', 1, {}, []])(
+    'yanlış tipte rememberMe reddedilir: %j',
+    async (rememberMe) => {
+      expect(
+        (
+          await validate(plainToInstance(LoginDto, { ...dto, rememberMe }))
+        ).some((error) => error.property === 'rememberMe'),
+      ).toBe(true);
+    },
+  );
 });

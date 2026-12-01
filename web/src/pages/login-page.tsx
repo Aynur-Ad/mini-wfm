@@ -1,3 +1,4 @@
+import { withSessionLock } from "../auth/browser-session";
 import { LoginWelcomePanel } from "../components/login-welcome-panel";
 import { LanguageSelect } from "../i18n/language-select";
 import { useTranslation } from "../i18n/language";
@@ -28,6 +29,8 @@ interface Credentials {
 }
 interface LoginResponse {
   accessToken: string;
+  rememberMe?: boolean;
+  sessionExpiresAt?: string;
   user: Account;
 }
 
@@ -58,14 +61,19 @@ export function LoginPage() {
     setError("");
     setPending(true);
     try {
-      const { data } = await http.post<LoginResponse>(
-        "/auth/login",
-        credentials,
+      const { data } = await withSessionLock(() =>
+        http.post<LoginResponse>("/auth/login", {
+          ...credentials,
+          rememberMe: remember,
+        }),
       );
       await queryClient.cancelQueries();
       queryClient.clear();
       queryClient.setQueryData(accountKey(data.accessToken), data.user);
-      setAccessToken(data.accessToken, remember);
+      setAccessToken(data.accessToken, {
+        rememberMe: data.rememberMe ?? remember,
+        expiresAt: data.sessionExpiresAt,
+      });
     } catch (failure) {
       setError(
         apiErrorMessage(

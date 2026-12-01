@@ -1,8 +1,23 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsByteLength, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import {
+  IsByteLength,
+  IsNotEmpty,
+  IsString,
+  MaxLength,
+  IsOptional,
+  IsBoolean,
+} from 'class-validator';
 
 export class LoginDto {
+  @ApiPropertyOptional({
+    default: false,
+    description: '30 günlük kalıcı tarayıcı oturumu',
+  })
+  @IsOptional()
+  @IsBoolean()
+  rememberMe?: boolean;
+
   @ApiProperty({ description: 'Kayıtlı kullanıcı adı' })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,

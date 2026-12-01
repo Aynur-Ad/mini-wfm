@@ -1,3 +1,5 @@
+import { And, MoreThanOrEqual, LessThan } from 'typeorm';
+import type { FindOptionsWhere } from 'typeorm';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { RpcException } from '@nestjs/microservices';
@@ -7,6 +9,9 @@ import type { WorkOrderEvent } from './work-order-event.js';
 import { readEvent } from './event-validation.js';
 export interface NotificationQuery {
   workforceUserId: number;
+  type?: string;
+  from?: string;
+  to?: string;
   page?: number;
   limit?: number;
 }
@@ -85,8 +90,26 @@ export class NotificationsService {
         statusCode: 400,
         message: 'Personel ID, sayfa veya limit geçersiz',
       });
+    const from = query.from === undefined ? undefined : new Date(query.from),
+      to = query.to === undefined ? undefined : new Date(query.to);
+    if (
+      (query.type !== undefined &&
+        !['workOrderAssigned', 'workOrderOverdue'].includes(query.type)) ||
+      (from && !Number.isFinite(from.getTime())) ||
+      (to && !Number.isFinite(to.getTime())) ||
+      (from && to && from >= to)
+    )
+      throw new RpcException({
+        statusCode: 400,
+        message: 'Bildirim türü veya tarih aralığı geçersiz',
+      });
+    const where: FindOptionsWhere<Notification> = { workforceUserId };
+    if (query.type) where.type = query.type;
+    if (from && to) where.createdAt = And(MoreThanOrEqual(from), LessThan(to));
+    else if (from) where.createdAt = MoreThanOrEqual(from);
+    else if (to) where.createdAt = LessThan(to);
     const [data, total] = await this.repository.findAndCount({
-      where: { workforceUserId },
+      where,
       order: { createdAt: 'DESC', id: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,

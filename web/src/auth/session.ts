@@ -1,28 +1,34 @@
+// Access tokens stay in memory. Only the server's HttpOnly cookie persists a session.
 const tokenKey = "mini-wfm.access-token";
 const sessionChange = "mini-wfm:session-change";
-
-export function getAccessToken(): string | null {
-  return (
-    window.sessionStorage.getItem(tokenKey) ??
-    window.localStorage.getItem(tokenKey)
-  );
+export interface BrowserSessionInfo {
+  rememberMe: boolean;
+  expiresAt?: string;
 }
-
-export function setAccessToken(token: string | null, remember = true) {
+let info: BrowserSessionInfo | null = null;
+export function getBrowserSessionInfo() {
+  return info;
+}
+let accessToken: string | null = null;
+let revision = 0;
+export function getAccessToken() {
+  return accessToken;
+}
+export function sessionRevision() {
+  return revision;
+}
+export function setAccessToken(
+  token: string | null,
+  details?: BrowserSessionInfo,
+) {
   window.localStorage.removeItem(tokenKey);
   window.sessionStorage.removeItem(tokenKey);
-  if (token) {
-    const storage = remember ? window.localStorage : window.sessionStorage;
-    storage.setItem(tokenKey, token);
-  }
+  accessToken = token;
+  info = token ? (details ?? null) : null;
+  revision++;
   window.dispatchEvent(new Event(sessionChange));
 }
-
 export function subscribeToSession(listener: () => void) {
   window.addEventListener(sessionChange, listener);
-  window.addEventListener("storage", listener);
-  return () => {
-    window.removeEventListener(sessionChange, listener);
-    window.removeEventListener("storage", listener);
-  };
+  return () => window.removeEventListener(sessionChange, listener);
 }

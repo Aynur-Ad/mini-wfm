@@ -1,3 +1,5 @@
+import { NotificationsPage } from "./pages/notifications-page";
+import { ReportsPage } from "./pages/reports-page";
 import { NavigationProvider } from "./navigation/navigation-provider";
 import { DetailListLayout } from "./components/detail-list-layout";
 import { WorkOrdersPage } from "./pages/work-orders-page";
@@ -35,6 +37,8 @@ export const router = createBrowserRouter([
           },
           { path: "dashboard", element: <DashboardPage /> },
           { path: "profile", element: <ProfilePage /> },
+          { path: "notifications", element: <NotificationsPage /> },
+          { path: "reports", element: <ReportsPage /> },
           { path: "shifts", element: <ShiftsPage /> },
           {
             path: "teams",

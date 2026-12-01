@@ -117,4 +117,31 @@ describe('Bildirim kayıtları', () => {
       expect(s.transaction).not.toHaveBeenCalled();
     },
   );
+  it('tür ve tarih aralığını sayfalama öncesinde sunucuda filtreler', async () => {
+    const s = setup();
+    await s.service.findAll({
+      workforceUserId: 3,
+      type: 'workOrderOverdue',
+      from: '2026-12-01T00:00:00Z',
+      to: '2026-12-02T00:00:00Z',
+    });
+    expect(s.repository.findAndCount).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          workforceUserId: 3,
+          type: 'workOrderOverdue',
+          createdAt: expect.any(Object),
+        }),
+      }),
+    );
+  });
+  it.each([
+    { type: 'unknown' },
+    { from: 'invalid' },
+    { from: '2026-12-02', to: '2026-12-01' },
+  ])('geçersiz bildirim filtresi reddedilir: %j', async (filter) => {
+    await expect(
+      setup().service.findAll({ workforceUserId: 3, ...filter }),
+    ).rejects.toMatchObject({ error: { statusCode: 400 } });
+  });
 });

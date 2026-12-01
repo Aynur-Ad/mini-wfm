@@ -40,17 +40,16 @@ export class WorkOrder {
   @Column({ type: 'varchar', length: 20 }) code: string;
   @Column({ type: 'varchar', length: 200 }) title: string;
   @Column({ type: 'text', nullable: true }) description: string | null;
+  // Default enum names match the existing PostgreSQL types; do not repeat enumName.
   @Column({
     type: 'enum',
     enum: WorkOrderPriority,
-    enumName: 'work_order_priority_enum',
     default: WorkOrderPriority.MEDIUM,
   })
   priority: WorkOrderPriority;
   @Column({
     type: 'enum',
     enum: WorkOrderStatus,
-    enumName: 'work_order_status_enum',
     default: WorkOrderStatus.OPEN,
   })
   status: WorkOrderStatus;
