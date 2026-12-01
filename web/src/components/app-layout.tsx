@@ -1,3 +1,5 @@
+import { logoutSession } from "../auth/browser-session";
+import { message } from "antd";
 import { WorkspaceBrand } from "./workspace-brand";
 import { useState } from "react";
 import { Button, Dropdown, Layout } from "antd";
@@ -12,16 +14,25 @@ import {
   LogoutOutlined,
   ScheduleOutlined,
   MenuOutlined,
+  BellOutlined,
+  BarChartOutlined,
 } from "@ant-design/icons";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { LanguageSelect } from "../i18n/language-select";
 import { getLanguage, useTranslation } from "../i18n/language";
 import { roleLabels, useSession } from "../auth/use-session";
-import { setAccessToken } from "../auth/session";
 
 import { toggleTheme, useDarkMode } from "../theme";
 const groups = [
+  {
+    name: "İzleme ve analiz",
+    icon: <BarChartOutlined />,
+    pages: [
+      { path: "/notifications", label: "Bildirimler" },
+      { path: "/reports", label: "Raporlar" },
+    ],
+  },
   {
     name: "Planlama",
     icon: <CalendarOutlined />,
@@ -59,8 +70,13 @@ export function AppLayout() {
     setExpanded(false);
     setGroup("");
   }
-  function logout() {
-    setAccessToken(null);
+  async function logout() {
+    try {
+      await logoutSession();
+    } catch {
+      void message.error(t("Çıkış yapılamadı. Tekrar deneyin."));
+      return;
+    }
     queryClient.clear();
     void navigate("/login", { replace: true });
   }
@@ -179,6 +195,12 @@ export function AppLayout() {
                 title={t(dark ? "Aydınlık moda geç" : "Karanlık moda geç")}
                 icon={dark ? <SunOutlined /> : <MoonOutlined />}
                 onClick={toggleTheme}
+              />
+              <Button
+                aria-label={t("Bildirimler")}
+                title={t("Bildirimler")}
+                icon={<BellOutlined aria-hidden />}
+                onClick={() => void navigate("/notifications")}
               />
               <LanguageSelect />
               <Dropdown

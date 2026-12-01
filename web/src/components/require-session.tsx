@@ -1,8 +1,8 @@
 import { useTranslation } from "../i18n/language";
-import { Button, Result, Spin } from "antd";
+import { Button, Result, Spin, message } from "antd";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useSession } from "../auth/use-session";
-import { setAccessToken } from "../auth/session";
+import { logoutSession } from "../auth/browser-session";
 
 export function RequireSession() {
   const t = useTranslation();
@@ -36,7 +36,14 @@ export function RequireSession() {
           >
             {t("Yeniden dene")}
           </Button>,
-          <Button key="logout" onClick={() => setAccessToken(null)}>
+          <Button
+            key="logout"
+            onClick={() =>
+              void logoutSession().catch(() => {
+                void message.error(t("Çıkış yapılamadı. Tekrar deneyin."));
+              })
+            }
+          >
             {t("Çıkış")}
           </Button>,
         ]}

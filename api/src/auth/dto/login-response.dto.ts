@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { AccountRole } from '../../accounts/account-role.js';
 
 export class AuthUserDto {
@@ -8,9 +8,12 @@ export class AuthUserDto {
 }
 
 export class LoginResponseDto {
+  @ApiPropertyOptional() rememberMe?: boolean;
+  @ApiPropertyOptional({ format: 'date-time' }) sessionExpiresAt?: string;
+
   @ApiProperty({ description: 'Bearer token; loglara yazılmamalıdır' })
   accessToken: string;
-  @ApiProperty({ description: 'Geçerlilik süresi, saniye', example: 28800 })
+  @ApiProperty({ description: 'Geçerlilik süresi, saniye', example: 900 })
   expiresIn: number;
   @ApiProperty({ type: AuthUserDto }) user: AuthUserDto;
 }

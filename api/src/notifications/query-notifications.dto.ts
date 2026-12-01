@@ -1,7 +1,30 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, Min, Max } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  Min,
+  Max,
+  IsIn,
+  IsISO8601,
+  Matches,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 export class QueryNotificationsDto {
+  @ApiPropertyOptional({ enum: ['workOrderAssigned', 'workOrderOverdue'] })
+  @IsOptional()
+  @IsIn(['workOrderAssigned', 'workOrderOverdue'])
+  type?: string;
+  @ApiPropertyOptional({ format: 'date-time' })
+  @IsOptional()
+  @IsISO8601({ strict: true, strictSeparator: true })
+  @Matches(/T.*(?:Z|[+-]\d{2}:\d{2})$/)
+  from?: string;
+  @ApiPropertyOptional({ format: 'date-time' })
+  @IsOptional()
+  @IsISO8601({ strict: true, strictSeparator: true })
+  @Matches(/T.*(?:Z|[+-]\d{2}:\d{2})$/)
+  to?: string;
+
   @ApiProperty({ minimum: 1 })
   @Type(() => Number)
   @IsInt()

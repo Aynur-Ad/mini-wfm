@@ -59,7 +59,13 @@ describe("Giriş ve korumalı adres", () => {
       await screen.findByText("Kullanıcı adı veya şifre hatalı"),
     ).toBeTruthy();
     expect(getAccessToken()).toBeNull();
+    await user.click(screen.getByRole("checkbox", { name: "Beni hatırla" }));
     await user.click(screen.getByRole("button", { name: "Giriş yap" }));
+    expect(post).toHaveBeenLastCalledWith("/auth/login", {
+      username: "tester",
+      password: "test-pass",
+      rememberMe: true,
+    });
     expect(
       await screen.findByText("/teams/17?source=menu#members"),
     ).toBeTruthy();
@@ -67,6 +73,9 @@ describe("Giriş ve korumalı adres", () => {
   });
 
   it("Bearer başlığını ekler ve yetkisiz istekten sonra tokenı siler", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(null, { status: 401 }),
+    );
     setAccessToken("test-token");
     const response = http.get("/teams", {
       adapter: async (config) => {
@@ -97,5 +106,36 @@ describe("Giriş ve korumalı adres", () => {
     await expect(response).rejects.toThrow("403");
     expect(notify).toHaveBeenCalledWith("Bu işlem için yetkiniz yok");
     expect(getAccessToken()).toBe("viewer-token");
+  });
+  it("süresi dolan erişim tokenını yeniler ve asıl isteği bir kez tekrarlar", async () => {
+    setAccessToken("expired");
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({ accessToken: "renewed", rememberMe: true }),
+        { status: 200 },
+      ),
+    );
+    let calls = 0;
+    const response = await http.get("/teams", {
+      adapter: async (config) => {
+        calls++;
+        if (calls === 1) {
+          const error = new AxiosError("401", "ERR_BAD_REQUEST", config);
+          Object.assign(error, { response: { status: 401, data: {} } });
+          throw error;
+        }
+        expect(config.headers.get("Authorization")).toBe("Bearer renewed");
+        return {
+          data: { ok: true },
+          status: 200,
+          statusText: "OK",
+          headers: {},
+          config,
+        };
+      },
+    });
+    expect(response.data).toEqual({ ok: true });
+    expect(calls).toBe(2);
+    expect(getAccessToken()).toBe("renewed");
   });
 });

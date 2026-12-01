@@ -1,3 +1,4 @@
+import { AuthSession } from '../accounts/entities/auth-session.entity.js';
 /// <reference types="vite/client" />
 import { WorkOrderStatusHistory } from '../work-orders/entities/work-order-status-history.entity.js';
 import { WorkOrder } from '../work-orders/entities/work-order.entity.js';
@@ -55,6 +56,7 @@ export async function startPostgresTestDatabase(): Promise<PostgresTestDatabase>
       Team,
       WorkforceUser,
       Account,
+      AuthSession,
       Shift,
       WorkOrder,
       WorkOrderStatusHistory,

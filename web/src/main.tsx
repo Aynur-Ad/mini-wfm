@@ -1,3 +1,4 @@
+import { SessionBootstrap } from "./components/session-bootstrap";
 // web/src/main.tsx
 import React from "react";
 import ReactDOM from "react-dom/client";
@@ -70,7 +71,9 @@ export function App() {
           },
         }}
       >
-        <RouterProvider router={router} />
+        <SessionBootstrap>
+          <RouterProvider router={router} />
+        </SessionBootstrap>
       </ConfigProvider>
     </QueryClientProvider>
   );
