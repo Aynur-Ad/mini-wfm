@@ -1,4 +1,8 @@
-import { FAULT_CODE_VALUES } from './fault-codes.js';
+import {
+  faultCodeError,
+  faultCodeUpdateError,
+  type FaultSelection,
+} from './fault-codes.js';
 import { randomUUID } from 'node:crypto';
 import { WorkOrderEventsPublisher } from './events/work-order-events.publisher.js';
 import type { WorkOrderEvent } from './events/work-order-events.js';
@@ -54,14 +58,14 @@ export class WorkOrdersService {
       // Bütün kullanıcı verileri parametredir, SQL metnine birleştirilmez.
       const inserted = await manager.query<WorkOrder[]>(
         `INSERT INTO "workforce"."work_order"
-           ("id", "code", "title", "description", "priority", "due_at", "created_by_id", "reason_code", "cause_code", "root_cause_code", "resolution_code")
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+           ("id", "code", "title", "description", "priority", "due_at", "created_by_id", "reason_code", "cause_code", "root_cause_code", "resolution_code", "fault_code_version")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
          RETURNING "id", "code", "title", "description", "priority", "status",
            "team_id" AS "teamId", "due_at" AS "dueAt", "version",
            "created_by_id" AS "createdById", "created_at" AS "createdAt",
            "updated_at" AS "updatedAt",
            "reason_code" AS "reasonCode", "cause_code" AS "causeCode",
-           "root_cause_code" AS "rootCauseCode", "resolution_code" AS "resolutionCode"`,
+           "root_cause_code" AS "rootCauseCode", "resolution_code" AS "resolutionCode", "fault_code_version" AS "faultCodeVersion"`,
         [
           id,
           code,
@@ -74,6 +78,7 @@ export class WorkOrdersService {
           dto.causeCode ?? null,
           dto.rootCauseCode ?? null,
           dto.resolutionCode ?? null,
+          dto.faultCodeVersion ?? 'legacy-v1',
         ],
       );
       const order = repository.create(inserted[0]);
@@ -123,6 +128,7 @@ export class WorkOrdersService {
       .addSelect('wo.causeCode', 'causeCode')
       .addSelect('wo.rootCauseCode', 'rootCauseCode')
       .addSelect('wo.resolutionCode', 'resolutionCode')
+      .addSelect('wo.faultCodeVersion', 'faultCodeVersion')
       .addSelect('wo.priority', 'priority')
       .addSelect('wo.status', 'status')
       .addSelect('wo.teamId', 'teamId')
@@ -173,6 +179,7 @@ export class WorkOrdersService {
         causeCode: string | null;
         rootCauseCode: string | null;
         resolutionCode: string | null;
+        faultCodeVersion: string;
         priority: WorkOrderPriority;
         status: WorkOrderStatus;
         teamId: number | null;
@@ -209,7 +216,6 @@ export class WorkOrdersService {
   }
 
   async update(id: number, dto: UpdateWorkOrderDto): Promise<WorkOrder> {
-    this.checkFaultCodes(dto);
     return this.orders.manager.transaction(async (manager) => {
       const repository = manager.getRepository(WorkOrder);
       const order = await repository.findOne({ where: { id } });
@@ -220,6 +226,8 @@ export class WorkOrdersService {
         order.status === WorkOrderStatus.CANCELLED
       )
         fail(409, 'Kapanmış iş emri güncellenemez');
+      const codeError = faultCodeUpdateError(order, dto);
+      if (codeError) fail(400, codeError);
       const changes: Partial<
         Pick<
           WorkOrder,
@@ -232,6 +240,7 @@ export class WorkOrdersService {
           | 'causeCode'
           | 'rootCauseCode'
           | 'resolutionCode'
+          | 'faultCodeVersion'
         >
       > = {};
       if (dto.dueAt !== undefined) {
@@ -250,6 +259,8 @@ export class WorkOrdersService {
         changes.rootCauseCode = dto.rootCauseCode;
       if (dto.resolutionCode !== undefined)
         changes.resolutionCode = dto.resolutionCode;
+      if (dto.faultCodeVersion !== undefined)
+        changes.faultCodeVersion = dto.faultCodeVersion;
       // Durum/ekip/kod/oluşturan alanları buradan değişmez. version yalnız koşuldur.
       return this.updateIfVersionMatches(repository, id, dto.version, changes);
     });
@@ -284,6 +295,7 @@ export class WorkOrdersService {
           400,
           'İş emrini tamamlamak için Kök Neden Kodu ve Çözüm Kodu seçilmelidir',
         );
+      if (dto.status === WorkOrderStatus.COMPLETED) this.checkFaultCodes(order);
       const reason = dto.reason?.trim() || null;
       if (rule.reasonRequired && !reason) fail(400, 'İptal nedeni zorunludur');
       if (reason && Array.from(reason).length > 500)
@@ -420,6 +432,7 @@ export class WorkOrdersService {
         | 'causeCode'
         | 'rootCauseCode'
         | 'resolutionCode'
+        | 'faultCodeVersion'
       >
     >,
     expectedStatus?: WorkOrderStatus,
@@ -445,21 +458,9 @@ export class WorkOrdersService {
     return repository.findOneByOrFail({ id });
   }
 
-  private checkFaultCodes(
-    dto: Partial<Record<keyof typeof FAULT_CODE_VALUES, unknown>>,
-  ): void {
-    for (const field of Object.keys(
-      FAULT_CODE_VALUES,
-    ) as (keyof typeof FAULT_CODE_VALUES)[]) {
-      const value = dto[field];
-      if (
-        value !== undefined &&
-        value !== null &&
-        (typeof value !== 'string' ||
-          !(FAULT_CODE_VALUES[field] as readonly string[]).includes(value))
-      )
-        fail(400, `Geçersiz arıza/çözüm kodu: ${field}`);
-    }
+  private checkFaultCodes(dto: FaultSelection): void {
+    const error = faultCodeError(dto);
+    if (error) fail(400, error);
   }
 
   private checkDueAt(dueAt: Date): void {

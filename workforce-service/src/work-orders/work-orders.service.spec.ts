@@ -85,6 +85,7 @@ describe('WorkOrdersService', () => {
           causeCode: params[8],
           rootCauseCode: params[9],
           resolutionCode: params[10],
+          faultCodeVersion: params[11],
           status: WorkOrderStatus.OPEN,
           teamId: null,
           version: 1,
@@ -157,10 +158,10 @@ describe('WorkOrdersService', () => {
     expect(result.code).toBe('IE-2099-00041');
     const [sql, params] = query.mock.calls[1];
     expect(sql).toContain(
-      '("id", "code", "title", "description", "priority", "due_at", "created_by_id", "reason_code", "cause_code", "root_cause_code", "resolution_code")',
+      '("id", "code", "title", "description", "priority", "due_at", "created_by_id", "reason_code", "cause_code", "root_cause_code", "resolution_code", "fault_code_version")',
     );
     expect(sql).toContain(
-      'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)',
+      'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)',
     );
     expect(sql).not.toContain('DEFAULT');
     expect(params).toEqual([
@@ -175,6 +176,7 @@ describe('WorkOrdersService', () => {
       null,
       null,
       null,
+      'legacy-v1',
     ]);
     expect(repository.save).not.toHaveBeenCalled();
     expect(query).toHaveBeenCalledTimes(2);
@@ -389,6 +391,63 @@ describe('WorkOrdersService', () => {
     ).rejects.toMatchObject({ error: { statusCode: 400 } });
     await expect(
       service.update(1, { id: 1, version: 1, resolutionCode: 'CZM-04' }),
+    ).rejects.toMatchObject({ error: { statusCode: 400 } });
+    expect(mutation.execute).not.toHaveBeenCalled();
+  });
+  it('v2 zincirini kaydeder; üst kodu alt kodları temizlemeden değiştirmez', async () => {
+    const codes = {
+      faultCodeVersion: 'edas-v2' as const,
+      reasonCode: 'ARZ-01',
+      causeCode: 'SBP-01',
+      rootCauseCode: 'KNK-02',
+      resolutionCode: 'CZM-02',
+    };
+    expect(await create({ ...dto, ...codes })).toMatchObject(codes);
+    Object.assign(current, codes);
+    await expect(
+      service.update(1, { id: 1, version: 1, reasonCode: 'ARZ-02' }),
+    ).rejects.toMatchObject({ error: { statusCode: 400 } });
+    expect(mutation.execute).not.toHaveBeenCalled();
+    expect(
+      await service.update(1, {
+        id: 1,
+        version: 1,
+        reasonCode: 'ARZ-02',
+        causeCode: null,
+        rootCauseCode: null,
+        resolutionCode: null,
+      }),
+    ).toMatchObject({ reasonCode: 'ARZ-02', rootCauseCode: null });
+  });
+  it('v2 oluştururken ilişkisiz kodları reddeder', async () => {
+    await expect(
+      create({
+        ...dto,
+        faultCodeVersion: 'edas-v2',
+        reasonCode: 'ARZ-01',
+        causeCode: 'SBP-10',
+      }),
+    ).rejects.toMatchObject({ error: { statusCode: 400 } });
+    expect(query).not.toHaveBeenCalled();
+  });
+  it('v2 kapanışında kök ve çözüm bulunsa da hatalı zinciri reddeder', async () => {
+    Object.assign(current, {
+      status: WorkOrderStatus.IN_PROGRESS,
+      faultCodeVersion: 'edas-v2',
+      reasonCode: 'ARZ-01',
+      causeCode: 'SBP-01',
+      rootCauseCode: 'KNK-02',
+      resolutionCode: 'CZM-03',
+    });
+    await expect(
+      requestContext.run({ correlationId: 'close-codes', actor }, () =>
+        service.changeStatus(1, {
+          id: 1,
+          version: 1,
+          expectedStatus: WorkOrderStatus.IN_PROGRESS,
+          status: WorkOrderStatus.COMPLETED,
+        }),
+      ),
     ).rejects.toMatchObject({ error: { statusCode: 400 } });
     expect(mutation.execute).not.toHaveBeenCalled();
   });

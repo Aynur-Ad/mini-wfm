@@ -6,12 +6,14 @@ export const faultCodeFields = [
   { key: "resolutionCode", label: "Çözüm Kodu" },
 ] as const satisfies readonly { key: string; label: MessageKey }[];
 export type FaultCodeField = (typeof faultCodeFields)[number]["key"];
-export type FaultCodeSelection = Partial<Record<FaultCodeField, string | null>>;
+export type FaultCodeSelection = Partial<
+  Record<FaultCodeField, string | null>
+> & { faultCodeVersion?: "legacy-v1" | "edas-v2" };
 export interface FaultCodeOption {
   code: string;
   description: MessageKey;
 }
-// Project sample catalog; suggestions guide selection without restricting the other codes.
+// Historical labels must never be reinterpreted using the new catalog.
 export const faultCodeCatalog: Record<
   FaultCodeField,
   readonly FaultCodeOption[]
@@ -41,35 +43,6 @@ export const faultCodeCatalog: Record<
     { code: "CZM-05", description: "Kablo Eki ve İzolasyon Yenileme" },
   ],
 };
-const recommendations: Record<
-  string,
-  { causeCode: readonly string[]; rootCauseCode: readonly string[] }
-> = {
-  "ARZ-01": {
-    causeCode: ["SBP-01", "SBP-02", "SBP-03"],
-    rootCauseCode: ["KNK-02", "KNK-04"],
-  },
-  "ARZ-02": {
-    causeCode: ["SBP-04", "SBP-01"],
-    rootCauseCode: ["KNK-01", "KNK-03", "KNK-04"],
-  },
-  "ARZ-03": {
-    causeCode: ["SBP-04", "SBP-02"],
-    rootCauseCode: ["KNK-03", "KNK-01"],
-  },
-  "ARZ-04": {
-    causeCode: ["SBP-01", "SBP-03"],
-    rootCauseCode: ["KNK-02", "KNK-03"],
-  },
-};
-export function suggestedCodes(
-  field: FaultCodeField,
-  reason?: string | null,
-): readonly string[] {
-  return reason && (field === "causeCode" || field === "rootCauseCode")
-    ? (recommendations[reason]?.[field] ?? [])
-    : [];
-}
 export function needsCompletionCodes(order: FaultCodeSelection) {
   return !order.rootCauseCode || !order.resolutionCode;
 }
@@ -81,4 +54,14 @@ export function matchesFaultCode(search: string, label: string) {
       .replace(/[\u0300-\u036f]/g, "")
       .replace(/ı/g, "i");
   return normalize(label).includes(normalize(search));
+}
+
+export function cascadePatch(
+  field: FaultCodeField,
+  value: string | null,
+): FaultCodeSelection {
+  const index = faultCodeFields.findIndex((item) => item.key === field);
+  return Object.fromEntries(
+    faultCodeFields.slice(index).map((item, i) => [item.key, i ? null : value]),
+  );
 }

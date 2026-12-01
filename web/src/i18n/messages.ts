@@ -1,4 +1,15 @@
 const english = {
+  "Önce neden kodu seçiniz": "Select a reason code first",
+  "Önce sebep kodu seçiniz": "Select a cause code first",
+  "Önce kök neden kodu seçiniz": "Select a root cause code first",
+  "Eşleşen kod bulunamadı": "No matching codes",
+  "Kodlar yüklenemedi.": "Could not load codes.",
+  "Bu kayıt eski kod kataloğunu kullanıyor.":
+    "This order uses the previous catalog.",
+  "Mevcut kodların anlamı korunur. Yeni kataloğa geçiş tüm kod seçimlerini temizler.":
+    "Existing code meanings are preserved. Switching to the new catalog clears all code selections.",
+  "Yeni kataloğa geç": "Switch to new catalog",
+
   "Kalıcı oturum · En fazla 30 gün": "Persistent session · Up to 30 days",
   "Tarayıcı oturumu · En fazla 8 saat": "Browser session · Up to 8 hours",
   "Geciken iş emirleri": "Overdue work orders",

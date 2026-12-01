@@ -1,3 +1,4 @@
+import { faultCodeFields } from "./fault-codes";
 import { FaultCodeFields } from "./fault-code-fields";
 import { BackNavigation } from "../components/back-navigation";
 import { dateTimeFormat, useTranslation } from "../i18n/language";
@@ -48,8 +49,16 @@ export function OrderForm({
         disabled={pending}
         initialValues={
           order
-            ? { ...order, dueAt: dayjs(order.dueAt) }
-            : { priority: "MEDIUM" }
+            ? {
+                ...order,
+                dueAt: dayjs(order.dueAt),
+                faultCodeVersion:
+                  order.faultCodeVersion ??
+                  (faultCodeFields.some((field) => order[field.key])
+                    ? "legacy-v1"
+                    : "edas-v2"),
+              }
+            : { priority: "MEDIUM", faultCodeVersion: "edas-v2" }
         }
         onFinish={({
           title,
@@ -60,8 +69,10 @@ export function OrderForm({
           causeCode,
           rootCauseCode,
           resolutionCode,
+          faultCodeVersion,
         }) =>
           onSave({
+            faultCodeVersion,
             title: title.trim(),
             description: description?.trim() || null,
             priority,
@@ -118,7 +129,7 @@ export function OrderForm({
             />
           </Form.Item>
         </div>
-        <FaultCodeFields />
+        <FaultCodeFields disabled={pending} />
       </Form>
     </Modal>
   );

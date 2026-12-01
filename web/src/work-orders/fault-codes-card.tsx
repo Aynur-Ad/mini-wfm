@@ -1,10 +1,12 @@
 import { FileProtectOutlined } from "@ant-design/icons";
-import { useTranslation } from "../i18n/language";
+import { useLanguage, useTranslation } from "../i18n/language";
+import { failureCatalogV2 } from "../data/failure-catalog-v2";
 import { faultCodeCatalog, faultCodeFields } from "./fault-codes";
 import type { FaultCodeSelection } from "./fault-codes";
 import "./fault-codes.css";
 export function FaultCodesCard({ order }: { order: FaultCodeSelection }) {
   const t = useTranslation();
+  const language = useLanguage();
   return (
     <section className="fault-codes-card" aria-labelledby="fault-codes-title">
       <h2 id="fault-codes-title">
@@ -17,6 +19,22 @@ export function FaultCodesCard({ order }: { order: FaultCodeSelection }) {
             item = faultCodeCatalog[field.key].find(
               (item) => item.code === code,
             );
+          const modern =
+            order.faultCodeVersion === "edas-v2"
+              ? failureCatalogV2.find(
+                  (item) => item.field === field.key && item.id === code,
+                )
+              : undefined;
+          const description =
+            order.faultCodeVersion === "edas-v2"
+              ? modern
+                ? language === "en"
+                  ? modern.descriptionEn
+                  : modern.description
+                : t("Tanımsız kod")
+              : item
+                ? t(item.description)
+                : t("Tanımsız kod");
           return (
             <div className="fault-code-cell" key={field.key}>
               <dt>{t(field.label)}</dt>
@@ -24,9 +42,7 @@ export function FaultCodesCard({ order }: { order: FaultCodeSelection }) {
                 {code ? (
                   <>
                     <span className="fault-code-badge">{code}</span>
-                    <span>
-                      {item ? t(item.description) : t("Tanımsız kod")}
-                    </span>
+                    <span>{description}</span>
                   </>
                 ) : (
                   <span className="fault-code-empty">{t("Belirtilmedi")}</span>
