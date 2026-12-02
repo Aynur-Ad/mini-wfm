@@ -1,68 +1,86 @@
-import { describe, expect, it, vi, afterEach } from "vitest";
-import {
-  createFailureCodeService,
-  createMockFailureCodeTransport,
-} from "./failureCodeService";
+import { describe, expect, it, vi } from "vitest";
+import { createFailureCodeService } from "./failureCodeService";
 import { cascadePatch } from "../work-orders/fault-codes";
-afterEach(() => vi.useRealTimers());
-describe("Asenkron kod servisi", () => {
-  it("dört çağrı aynı adapter sözleşmesini kullanır", async () => {
-    const list = vi.fn().mockResolvedValue([]),
+const page = { data: [], total: 0, page: 1, limit: 40, revision: 1 };
+describe("Parçalı kod servisi", () => {
+  it("yalnız istenen dalı ve sayfayı taşır; tekrarı önbellekten karşılar", async () => {
+    const list = vi.fn().mockResolvedValue(page),
       service = createFailureCodeService({ list });
-    const signal = new AbortController().signal;
-    await service.getReasonCodes(signal);
-    await service.getCauseCodes("ARZ-01", signal);
-    await service.getRootCauseCodes("SBP-01", signal);
-    await service.getResolutionCodes("KNK-02", signal);
-    expect(list.mock.calls).toEqual([
-      ["reasonCode", undefined, signal],
-      ["causeCode", "ARZ-01", signal],
-      ["rootCauseCode", "SBP-01", signal],
-      ["resolutionCode", "KNK-02", signal],
+    await service.getReasons();
+    expect(list).toHaveBeenCalledTimes(1);
+    await service.getCausesByReason("ARZ-01", { page: 2, search: "kablo" });
+    await service.getCausesByReason("ARZ-01", { page: 2, search: "kablo" });
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(list.mock.calls[1]).toEqual([
+      "causeCode",
+      "ARZ-01",
+      { page: 2, search: "kablo" },
     ]);
+    await service.getCausesByReason("ARZ-02");
+    expect(list).toHaveBeenCalledTimes(3);
   });
-  it("loading süresince bekler ve yalnız üst kodun çocuklarını getirir", async () => {
-    vi.useFakeTimers();
-    const service = createFailureCodeService(
-      createMockFailureCodeTransport(180),
-    );
-    let done = false;
-    const request = service.getCauseCodes("ARZ-02").then((rows) => {
-      done = true;
-      return rows;
-    });
-    await vi.advanceTimersByTimeAsync(179);
-    expect(done).toBe(false);
-    await vi.advanceTimersByTimeAsync(1);
-    const rows = await request;
-    expect(rows).toHaveLength(4);
-    expect(rows.every((row) => row.parentId === "ARZ-02")).toBe(true);
+  it("çözüm güncellemesi diğer koleksiyon önbelleğini silmez", async () => {
+    const list = vi.fn().mockResolvedValue(page),
+      service = createFailureCodeService({ list });
+    await service.getReasons();
+    await service.getResolutionsByRootCause("KNK-02");
+    service.invalidate(["resolutionCode"]);
+    await service.getReasons();
+    await service.getResolutionsByRootCause("KNK-02");
+    expect(list).toHaveBeenCalledTimes(3);
   });
-  it("eski isteği iptal eder; iptal edilmiş sinyali de kabul etmez", async () => {
-    const transport = createMockFailureCodeTransport(500),
-      controller = new AbortController();
-    const request = transport.list("causeCode", "ARZ-01", controller.signal);
-    controller.abort();
-    await expect(request).rejects.toMatchObject({ name: "AbortError" });
-    await expect(
-      transport.list("reasonCode", undefined, controller.signal),
-    ).rejects.toMatchObject({ name: "AbortError" });
+  it("TTL dolunca yeniden yükler; iptal edilmiş istek önbellekten bile dönmez", async () => {
+    let now = 100;
+    const time = vi.spyOn(Date, "now").mockImplementation(() => now);
+    try {
+      const list = vi.fn().mockResolvedValue(page),
+        service = createFailureCodeService({ list }, 100);
+      await service.getReasons();
+      now += 101;
+      await service.getReasons();
+      expect(list).toHaveBeenCalledTimes(2);
+      const controller = new AbortController();
+      controller.abort();
+      await expect(
+        service.getReasons({ signal: controller.signal }),
+      ).rejects.toMatchObject({ name: "AbortError" });
+    } finally {
+      time.mockRestore();
+    }
   });
-  it("üst değişimi tüm alt seçimleri null yapar", () => {
-    expect(cascadePatch("reasonCode", "ARZ-03")).toEqual({
-      reasonCode: "ARZ-03",
-      causeCode: null,
-      rootCauseCode: null,
-      resolutionCode: null,
-    });
+  it("güncellemeden önce başlamış geç yanıtı önbelleğe koymaz", async () => {
+    let resolve!: (value: typeof page) => void;
+    const list = vi
+        .fn()
+        .mockImplementationOnce(
+          () =>
+            new Promise((r) => {
+              resolve = r;
+            }),
+        )
+        .mockResolvedValue(page),
+      service = createFailureCodeService({ list });
+    const old = service.getReasons();
+    service.invalidate();
+    resolve(page);
+    await old;
+    await service.getReasons();
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+  it("üst değişince bütün alt seçimleri temizler", () => {
     expect(cascadePatch("causeCode", null)).toEqual({
       causeCode: null,
       rootCauseCode: null,
       resolutionCode: null,
     });
-    expect(cascadePatch("rootCauseCode", "KNK-02")).toEqual({
-      rootCauseCode: "KNK-02",
-      resolutionCode: null,
-    });
+  });
+  it("Admin pasif listesi ve iş emri aktif listesi aynı önbellek girdisini paylaşmaz", async () => {
+    const list = vi.fn().mockResolvedValue(page),
+      service = createFailureCodeService({ list });
+    await service.getReasons({ includeInactive: true });
+    await service.getReasons({ includeInactive: false });
+    expect(list).toHaveBeenCalledTimes(2);
+    await service.getReasons({ includeInactive: true });
+    expect(list).toHaveBeenCalledTimes(2);
   });
 });

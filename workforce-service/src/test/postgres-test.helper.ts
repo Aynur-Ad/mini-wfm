@@ -1,4 +1,11 @@
-import { FailureCodeCatalog } from '../work-orders/entities/failure-code-catalog.entity.js';
+import {
+  WorkOrderReason,
+  WorkOrderCause,
+  WorkOrderRootCause,
+  WorkOrderResolution,
+} from '../work-orders/entities/work-order-codes.entity.js';
+import { defaultCatalog } from '../work-orders/catalog-model.js';
+import { CatalogFilter } from '../work-orders/entities/catalog-filter.entity.js';
 import { AuthSession } from '../accounts/entities/auth-session.entity.js';
 /// <reference types="vite/client" />
 import { WorkOrderStatusHistory } from '../work-orders/entities/work-order-status-history.entity.js';
@@ -60,7 +67,11 @@ export async function startPostgresTestDatabase(): Promise<PostgresTestDatabase>
       AuthSession,
       Shift,
       WorkOrder,
-      FailureCodeCatalog,
+      CatalogFilter,
+      WorkOrderReason,
+      WorkOrderCause,
+      WorkOrderRootCause,
+      WorkOrderResolution,
       WorkOrderStatusHistory,
     ],
     migrations: Object.values(migrationModules).flatMap(Object.values),
@@ -97,6 +108,27 @@ export async function startPostgresTestDatabase(): Promise<PostgresTestDatabase>
       await dataSource.query(
         `TRUNCATE TABLE ${names.join(', ')} RESTART IDENTITY CASCADE`,
       );
+      await dataSource.query(
+        'INSERT INTO workforce.catalog_filter (id,revision) VALUES (1,1)',
+      );
+      const definitions = {
+        reasonCode: ['work_order_reasons', null],
+        causeCode: ['work_order_causes', 'reason_id'],
+        rootCauseCode: ['work_order_root_causes', 'cause_id'],
+        resolutionCode: ['work_order_resolutions', 'root_cause_id'],
+      } as const;
+      for (const node of defaultCatalog().nodes) {
+        const [table, parent] = definitions[node.field];
+        await dataSource.query(
+          `INSERT INTO workforce.${table} (id,code,name,name_en,is_active${parent ? ',' + parent : ''}) VALUES ($1,$1,$2,$3,true${parent ? ',$4' : ''})`,
+          [
+            node.id,
+            node.description,
+            node.descriptionEn,
+            ...(parent ? [node.parentId] : []),
+          ],
+        );
+      }
       // Seed yönetici her testte aynı başlangıç durumunda olur; diğer hesaplar temizlenir.
       // id verilmez: sequence de INSERT ile doğru ilerler.
       await dataSource.getRepository(Account).insert({

@@ -1,5 +1,6 @@
 import { FileProtectOutlined } from "@ant-design/icons";
 import { useLanguage, useTranslation } from "../i18n/language";
+import { useCodeLookup } from "../catalog/use-code-options";
 import { useFailureCatalog } from "../catalog/use-failure-catalog";
 import { faultCodeCatalog, faultCodeFields } from "./fault-codes";
 import type { FaultCodeSelection } from "./fault-codes";
@@ -8,6 +9,11 @@ export function FaultCodesCard({ order }: { order: FaultCodeSelection }) {
   const t = useTranslation();
   const language = useLanguage();
   const catalog = useFailureCatalog();
+  useCodeLookup(
+    order.faultCodeVersion === "edas-v2"
+      ? faultCodeFields.flatMap(({ key }) => (order[key] ? [order[key]!] : []))
+      : [],
+  );
   return (
     <section className="fault-codes-card" aria-labelledby="fault-codes-title">
       <h2 id="fault-codes-title">

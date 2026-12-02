@@ -1,71 +1,175 @@
-import { useFailureCatalog } from "../catalog/use-failure-catalog";
+import { useState } from "react";
 import { Alert, Button, Form, Input, Select, Spin } from "antd";
 import { DownOutlined, SearchOutlined } from "@ant-design/icons";
-import { useQuery } from "@tanstack/react-query";
 import { useLanguage, useTranslation } from "../i18n/language";
-import {
-  getReasonCodes,
-  getCauseCodes,
-  getRootCauseCodes,
-  getResolutionCodes,
-} from "../services/failureCodeService";
+import { useCodeOptions, useCodeLookup } from "../catalog/use-code-options";
+import { useFailureCatalog } from "../catalog/use-failure-catalog";
 import {
   faultCodeCatalog,
   faultCodeFields,
-  matchesFaultCode,
   cascadePatch,
+  matchesFaultCode,
 } from "./fault-codes";
-import type { FaultCodeSelection } from "./fault-codes";
+import type { FaultCodeField, FaultCodeSelection } from "./fault-codes";
 import "./fault-codes.css";
-
-export function FaultCodeFields({ disabled = false }: { disabled?: boolean }) {
-  const catalog = useFailureCatalog();
-  const selection = Form.useWatch([], Form.useFormInstance()) as
-    Record<string, string | null> | undefined;
+function CodeSelect({
+  field,
+  index,
+  modern,
+  parent,
+  saved,
+  disabled,
+  autoLoad,
+  onCascade,
+}: {
+  field: (typeof faultCodeFields)[number];
+  index: number;
+  modern: boolean;
+  parent?: string | null;
+  saved?: string | null;
+  disabled: boolean;
+  autoLoad: boolean;
+  onCascade: (value: string | null) => void;
+}) {
   const t = useTranslation(),
     language = useLanguage(),
     form = Form.useFormInstance();
-  const version = Form.useWatch(
-    "faultCodeVersion",
-    form,
-  ) as FaultCodeSelection["faultCodeVersion"];
-  const reason = Form.useWatch("reasonCode", form) as string | null;
-  const cause = Form.useWatch("causeCode", form) as string | null;
-  const root = Form.useWatch("rootCauseCode", form) as string | null;
-  const modern = version === "edas-v2";
-  const queries = [
-    useQuery({
-      queryKey: ["failure-codes", "reasons"],
-      queryFn: ({ signal }) => getReasonCodes(signal),
-      enabled: modern,
-      staleTime: 300000,
-    }),
-    useQuery({
-      queryKey: ["failure-codes", "causes", reason],
-      queryFn: ({ signal }) => getCauseCodes(reason!, signal),
-      enabled: modern && !!reason,
-      staleTime: 300000,
-    }),
-    useQuery({
-      queryKey: ["failure-codes", "roots", cause],
-      queryFn: ({ signal }) => getRootCauseCodes(cause!, signal),
-      enabled: modern && !!cause,
-      staleTime: 300000,
-    }),
-    useQuery({
-      queryKey: ["failure-codes", "resolutions", root],
-      queryFn: ({ signal }) => getResolutionCodes(root!, signal),
-      enabled: modern && !!root,
-      staleTime: 300000,
-    }),
-  ];
-  const parents = [true, !!reason, !!cause, !!root];
+  const [search, setSearch] = useState("");
+  const [open, setOpen] = useState(false);
+  const query = useCodeOptions(
+    field.key,
+    parent,
+    search,
+    modern && (index === 0 || autoLoad || open),
+  );
+  const catalog = useFailureCatalog();
+  useCodeLookup(modern && saved ? [saved] : []);
+  const canSelect = index === 0 || !!parent;
+  const options: { value: string; label: string; disabled?: boolean }[] = modern
+    ? query.rows.map((node) => ({
+        value: node.code,
+        label: `${node.code} - ${language === "en" ? node.descriptionEn : node.description}`,
+      }))
+    : faultCodeCatalog[field.key].map((node) => ({
+        value: node.code,
+        label: `${node.code} - ${t(node.description)}`,
+      }));
+  if (modern && saved && !options.some((option) => option.value === saved)) {
+    const node = catalog.nodes.find(
+      (item) => item.field === field.key && item.code === saved,
+    );
+    if (node?.active)
+      options.unshift({
+        value: saved,
+        disabled: node ? !node.active : true,
+        label: node
+          ? `${node.code} - ${language === "en" ? node.descriptionEn : node.description}${!node.active ? ` (${t("Arşivlenmiş")})` : ""}`
+          : saved,
+      });
+  }
   const placeholders = [
     "Kod seçin",
     "Önce neden kodu seçiniz",
     "Önce sebep kodu seçiniz",
     "Önce kök neden kodu seçiniz",
   ] as const;
+  return (
+    <div>
+      <Form.Item name={field.key} label={t(field.label)}>
+        <Select<string>
+          allowClear
+          showSearch
+          virtual
+          listHeight={256}
+          disabled={disabled || !modern || !canSelect}
+          aria-busy={modern && query.isFetching}
+          loading={modern && query.isFetching}
+          placeholder={t(canSelect ? "Kod seçin" : placeholders[index])}
+          options={options}
+          labelRender={({ value, label }) => {
+            const stored = modern
+              ? catalog.nodes.find(
+                  (node) => node.field === field.key && node.id === value,
+                )
+              : undefined;
+            return stored
+              ? `${stored.code} - ${language === "en" ? stored.descriptionEn : stored.description}${stored.active ? "" : ` (${t("Pasif")})`}`
+              : (label ?? value);
+          }}
+          className="fault-code-select"
+          classNames={{ popup: { root: "fault-code-options" } }}
+          notFoundContent={
+            query.isFetching ? (
+              <Spin size="small" />
+            ) : (
+              t("Eşleşen kod bulunamadı")
+            )
+          }
+          suffixIcon={
+            <span className="fault-code-select-icons">
+              <SearchOutlined aria-hidden />
+              <DownOutlined aria-hidden />
+            </span>
+          }
+          filterOption={
+            modern
+              ? false
+              : (term, option) =>
+                  matchesFaultCode(term, String(option?.label ?? ""))
+          }
+          onSearch={setSearch}
+          onOpenChange={(open) => {
+            setOpen(open);
+            if (!open) setSearch("");
+          }}
+          onPopupScroll={(event) => {
+            const el = event.currentTarget;
+            if (
+              el.scrollHeight - el.scrollTop - el.clientHeight < 64 &&
+              query.hasNextPage &&
+              !query.isFetching
+            )
+              void query.fetchNextPage();
+          }}
+          onChange={(value) => {
+            setSearch("");
+            onCascade(value ?? null);
+            form.setFields(
+              Object.entries(cascadePatch(field.key, value ?? null)).map(
+                ([name, value]) => ({ name, value, errors: [] }),
+              ),
+            );
+          }}
+        />
+      </Form.Item>
+      {modern && query.isError && (
+        <div role="alert" className="fault-code-load-error">
+          {t("Kodlar yüklenemedi.")}{" "}
+          <Button type="link" onClick={() => void query.refetch()}>
+            {t("Tekrar dene")}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+export function FaultCodeFields({ disabled = false }: { disabled?: boolean }) {
+  const form = Form.useFormInstance(),
+    t = useTranslation();
+  const selection = Form.useWatch([], form) as
+    Record<FaultCodeField, string | null> | undefined;
+  const version = Form.useWatch(
+    "faultCodeVersion",
+    form,
+  ) as FaultCodeSelection["faultCodeVersion"];
+  const modern = version === "edas-v2";
+  const [activated, setActivated] = useState([true, false, false, false]);
+  const parents = [
+    undefined,
+    selection?.reasonCode,
+    selection?.causeCode,
+    selection?.rootCauseCode,
+  ];
   return (
     <section
       className="fault-code-form"
@@ -92,10 +196,7 @@ export function FaultCodeFields({ disabled = false }: { disabled?: boolean }) {
               onClick={() =>
                 form.setFieldsValue({
                   faultCodeVersion: "edas-v2",
-                  reasonCode: null,
-                  causeCode: null,
-                  rootCauseCode: null,
-                  resolutionCode: null,
+                  ...cascadePatch("reasonCode", null),
                 })
               }
             >
@@ -105,90 +206,25 @@ export function FaultCodeFields({ disabled = false }: { disabled?: boolean }) {
         />
       )}
       <div className="order-form-grid">
-        {faultCodeFields.map((field, index) => {
-          const query = queries[index];
-          const options: {
-            value: string;
-            label: string;
-            disabled?: boolean;
-          }[] = modern
-            ? (query.data ?? []).map((item) => ({
-                value: item.id,
-                label: `${item.code} - ${language === "en" ? item.descriptionEn : item.description}`,
-              }))
-            : faultCodeCatalog[field.key].map((item) => ({
-                value: item.code,
-                label: `${item.code} - ${t(item.description)}`,
-              }));
-          const saved = selection?.[field.key];
-          if (
-            modern &&
-            saved &&
-            !options.some((option) => option.value === saved)
-          ) {
-            const archived = catalog.nodes.find(
-              (node) => node.id === saved && node.field === field.key,
-            );
-            if (archived)
-              options.push({
-                disabled: true,
-                value: saved,
-                label: `${archived.code} - ${language === "en" ? archived.descriptionEn : archived.description} (${t("Arşivlenmiş")})`,
-              });
-          }
-          return (
-            <div key={field.key}>
-              <Form.Item name={field.key} label={t(field.label)}>
-                <Select<string>
-                  allowClear
-                  showSearch
-                  disabled={
-                    disabled || !modern || !parents[index] || query.isError
-                  }
-                  aria-busy={modern && query.isFetching}
-                  loading={modern && query.isFetching}
-                  placeholder={t(
-                    parents[index] ? "Kod seçin" : placeholders[index],
-                  )}
-                  options={options}
-                  className="fault-code-select"
-                  classNames={{ popup: { root: "fault-code-options" } }}
-                  notFoundContent={
-                    query.isFetching ? (
-                      <Spin size="small" />
-                    ) : (
-                      t("Eşleşen kod bulunamadı")
-                    )
-                  }
-                  suffixIcon={
-                    <span className="fault-code-select-icons">
-                      <SearchOutlined aria-hidden />
-                      <DownOutlined aria-hidden />
-                    </span>
-                  }
-                  filterOption={(search, option) =>
-                    matchesFaultCode(search, String(option?.label ?? ""))
-                  }
-                  onChange={(value) =>
-                    form.setFields(
-                      Object.entries(
-                        cascadePatch(field.key, value ?? null),
-                      ).map(([name, value]) => ({ name, value, errors: [] })),
-                    )
-                  }
-                />
-              </Form.Item>
-              {modern && query.isError && (
-                <div role="alert" className="fault-code-load-error">
-                  {t("Kodlar yüklenemedi.")}{" "}
-                  <Button type="link" onClick={() => void query.refetch()}>
-                    {t("Tekrar dene")}
-                  </Button>
-                </div>
-              )}
-            </div>
-          );
-        })}
+        {faultCodeFields.map((field, index) => (
+          <CodeSelect
+            key={`${field.key}-${parents[index] ?? "none"}`}
+            field={field}
+            index={index}
+            parent={parents[index]}
+            saved={selection?.[field.key]}
+            disabled={disabled}
+            modern={modern}
+            autoLoad={activated[index]}
+            onCascade={(value) =>
+              setActivated((old) =>
+                old.map((active, i) =>
+                  i === index + 1 ? !!value : i > index + 1 ? false : active,
+                ),
+              )
+            }
+          />
+        ))}
       </div>
     </section>
   );
