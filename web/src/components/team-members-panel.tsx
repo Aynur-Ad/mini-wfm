@@ -87,6 +87,7 @@ export function TeamMembersPanel({
   const columns: TableColumnsType<TeamMember> = [
     {
       title: t("Sicil No"),
+      width: 92,
       dataIndex: "registrationNumber",
       key: "registrationNumber",
       render: (value: string, person) => (
@@ -100,12 +101,14 @@ export function TeamMembersPanel({
     },
     {
       title: t("Telefon"),
+      width: 124,
       dataIndex: "phone",
       key: "phone",
       render: (phone: string | null) => formatPhone(phone),
     },
     {
       title: t("İşlemler"),
+      width: 104,
       key: "actions",
       render: (_value, person) => (
         <RemoveMemberButton
@@ -120,7 +123,7 @@ export function TeamMembersPanel({
   ];
 
   return (
-    <section aria-label={t("Ekip üyeleri")} style={{ marginTop: 32 }}>
+    <section aria-label={t("Ekip üyeleri")} style={{ marginTop: 24 }}>
       {contextHolder}
       <div
         style={{
@@ -165,7 +168,9 @@ export function TeamMembersPanel({
         }
         dataSource={team.members}
         locale={{ emptyText: t("Bu ekibe henüz personel atanmamış") }}
-        scroll={{ x: 650 }}
+        size="small"
+        className="team-members-table"
+        tableLayout="fixed"
         pagination={{
           current: Math.min(
             page,
