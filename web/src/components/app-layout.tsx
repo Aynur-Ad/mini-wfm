@@ -1,3 +1,4 @@
+import { CatalogSync } from "../catalog/catalog-sync";
 import { logoutSession } from "../auth/browser-session";
 import { message } from "antd";
 import { WorkspaceBrand } from "./workspace-brand";
@@ -5,6 +6,7 @@ import { useState } from "react";
 import { Button, Dropdown, Layout } from "antd";
 import {
   ApartmentOutlined,
+  SettingOutlined,
   DashboardOutlined,
   MoonOutlined,
   SunOutlined,
@@ -49,6 +51,13 @@ const groups = [
     pages: [
       { path: "/teams", label: "Ekipler" },
       { path: "/workforce-users", label: "Personeller" },
+    ],
+  },
+  {
+    name: "Ayarlar",
+    icon: <SettingOutlined />,
+    pages: [
+      { path: "/settings/failure-codes", label: "Arıza ve Çözüm Kodları" },
     ],
   },
 ] as const;
@@ -132,56 +141,58 @@ export function AppLayout() {
           <DashboardOutlined />
           {expanded && t("Genel bakış")}
         </Link>
-        {groups.map(({ name, icon, pages }) => {
-          const open = expanded && group === name;
-          return (
-            <div
-              key={name}
-              onPointerEnter={(e) => {
-                if (e.pointerType === "mouse") {
-                  setExpanded(true);
-                  setGroup(name);
-                }
-              }}
-            >
-              <button
-                className={
-                  pages.some((p) => active(p.path))
-                    ? "category active"
-                    : "category"
-                }
-                aria-label={t(name)}
-                aria-expanded={open}
-                onClick={() => {
-                  setExpanded(true);
-                  setGroup(name);
+        {groups
+          .filter((group) => group.name !== "Ayarlar" || user?.role === "ADMIN")
+          .map(({ name, icon, pages }) => {
+            const open = expanded && group === name;
+            return (
+              <div
+                key={name}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === "mouse") {
+                    setExpanded(true);
+                    setGroup(name);
+                  }
                 }}
               >
-                {icon}
-                {expanded && (
-                  <>
-                    <span>{t(name)}</span>
-                    <DownOutlined className="nav-chevron" />
-                  </>
+                <button
+                  className={
+                    pages.some((p) => active(p.path))
+                      ? "category active"
+                      : "category"
+                  }
+                  aria-label={t(name)}
+                  aria-expanded={open}
+                  onClick={() => {
+                    setExpanded(true);
+                    setGroup(name);
+                  }}
+                >
+                  {icon}
+                  {expanded && (
+                    <>
+                      <span>{t(name)}</span>
+                      <DownOutlined className="nav-chevron" />
+                    </>
+                  )}
+                </button>
+                {open && (
+                  <div className="nav-links">
+                    {pages.map((p) => (
+                      <Link
+                        key={p.path}
+                        to={p.path}
+                        onClick={closeMenu}
+                        aria-current={active(p.path) ? "page" : undefined}
+                      >
+                        {t(p.label)}
+                      </Link>
+                    ))}
+                  </div>
                 )}
-              </button>
-              {open && (
-                <div className="nav-links">
-                  {pages.map((p) => (
-                    <Link
-                      key={p.path}
-                      to={p.path}
-                      onClick={closeMenu}
-                      aria-current={active(p.path) ? "page" : undefined}
-                    >
-                      {t(p.label)}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-          );
-        })}
+              </div>
+            );
+          })}
       </nav>
       {expanded && (
         <div className="nav-shade" aria-hidden="true" onClick={closeMenu} />
@@ -245,7 +256,7 @@ export function AppLayout() {
           )}
         </Layout.Header>
         <Layout.Content className="workspace-content">
-          <Outlet />
+          <CatalogSync><Outlet /></CatalogSync>
         </Layout.Content>
       </Layout>
     </Layout>

@@ -1,3 +1,5 @@
+import type { FailureCatalogService } from './failure-catalog.service.js';
+import { defaultCatalog, applyCatalogAction } from './catalog-model.js';
 import type { CreateWorkOrderDto } from './dto/create-work-order.dto.js';
 import { WorkOrderStatusHistory } from './entities/work-order-status-history.entity.js';
 import type { Repository } from 'typeorm';
@@ -450,5 +452,39 @@ describe('WorkOrdersService', () => {
       ),
     ).rejects.toMatchObject({ error: { statusCode: 400 } });
     expect(mutation.execute).not.toHaveBeenCalled();
+  });
+  it('yeni yönetilen zinciri katalog kilidi altında doğrular ve kaydeder', async () => {
+    let snapshot = defaultCatalog();
+    const fields = [
+        'reasonCode',
+        'causeCode',
+        'rootCauseCode',
+        'resolutionCode',
+      ] as const,
+      codes = ['ARZ-99', 'SBP-99', 'KNK-99', 'CZM-99'];
+    for (const [index, field] of fields.entries())
+      snapshot = applyCatalogAction(snapshot, {
+        kind: 'add',
+        field,
+        parentId: index ? codes[index - 1] : null,
+        code: codes[index],
+        description: 'Özel kod',
+      });
+    const catalog = { snapshot: vi.fn().mockResolvedValue(snapshot) };
+    service = new WorkOrdersService(
+      repository as unknown as Repository<WorkOrder>,
+      undefined,
+      catalog as unknown as FailureCatalogService,
+    );
+    const created = await create({
+      ...dto,
+      faultCodeVersion: 'edas-v2',
+      reasonCode: 'ARZ-99',
+      causeCode: 'SBP-99',
+      rootCauseCode: 'KNK-99',
+      resolutionCode: 'CZM-99',
+    });
+    expect(created.resolutionCode).toBe('CZM-99');
+    expect(catalog.snapshot.mock.calls[0][1]).toBe(true);
   });
 });

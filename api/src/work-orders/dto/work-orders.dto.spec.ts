@@ -91,7 +91,7 @@ describe('Arıza kodu doğrulaması', () => {
     );
     it(`${field} null ile temizlenir; bilinmeyen ve yanlış tipli kod reddedilir`, async () => {
       expect(await errors({ [field]: null }, true)).toEqual([]);
-      for (const value of ['UNKNOWN', 42, [], {}, 'CZM-99'])
+      for (const value of ['UNKNOWN', 42, [], {}, 'CZM-!'])
         expect(
           (await errors({ [field]: value }, true)).some(
             (error) => error.property === field,

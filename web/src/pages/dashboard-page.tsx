@@ -1,3 +1,4 @@
+import { DashboardFailureAnalysis } from "../analytics/failure-analysis-section";
 import { PageHeader } from "../components/page-header";
 import { useQueries } from "@tanstack/react-query";
 import { Alert, Card, Progress, Spin } from "antd";
@@ -282,6 +283,7 @@ export function DashboardPage() {
           </div>
         </Card>
       </div>
+      <DashboardFailureAnalysis />
     </section>
   );
 }

@@ -24,7 +24,16 @@ export const LEGACY_VALUES = {
   resolutionCode: ['CZM-01', 'CZM-02', 'CZM-03', 'CZM-05'],
 };
 export const CODE_FIELDS = Object.keys(LEGACY_VALUES) as FaultCodeField[];
-export function faultCodeError(selection: FaultSelection): string | null {
+export function faultCodeError(
+  selection: FaultSelection,
+  nodes: readonly {
+    id: string;
+    field: string;
+    parentId: string | null;
+    active?: boolean;
+  }[] = failureCatalogV2,
+  current?: FaultSelection,
+): string | null {
   const version =
     selection.faultCodeVersion === undefined
       ? 'legacy-v1'
@@ -39,11 +48,15 @@ export function faultCodeError(selection: FaultSelection): string | null {
       if (!LEGACY_VALUES[field].includes(value))
         return `Geçersiz arıza/çözüm kodu: ${field}`;
     } else {
-      const item = failureCatalogV2.find(
+      const item = nodes.find(
         (item) => item.field === field && item.id === value,
       );
       const parent = index ? selection[CODE_FIELDS[index - 1]] : null;
-      if (!item || item.parentId !== parent)
+      if (
+        !item ||
+        item.parentId !== parent ||
+        (item.active === false && current?.[field] !== value)
+      )
         return `Kod hiyerarşisi geçersiz: ${field}`;
     }
   }
@@ -52,6 +65,12 @@ export function faultCodeError(selection: FaultSelection): string | null {
 export function faultCodeUpdateError(
   current: FaultSelection,
   patch: FaultSelection,
+  nodes?: readonly {
+    id: string;
+    field: string;
+    parentId: string | null;
+    active?: boolean;
+  }[],
 ): string | null {
   const oldVersion = current.faultCodeVersion ?? 'legacy-v1';
   const version =
@@ -71,13 +90,17 @@ export function faultCodeUpdateError(
     )
   )
     return 'Kodları değiştirmek için yeni kataloğa geçiniz';
-  return faultCodeError({
-    ...current,
-    ...Object.fromEntries(
-      Object.entries(patch).filter(([, value]) => value !== undefined),
-    ),
-    faultCodeVersion: version,
-  });
+  return faultCodeError(
+    {
+      ...current,
+      ...Object.fromEntries(
+        Object.entries(patch).filter(([, value]) => value !== undefined),
+      ),
+      faultCodeVersion: version,
+    },
+    nodes,
+    current,
+  );
 }
 // Named checks keep generated migrations limited to this feature.
 export function faultCodeCheck(field: FaultCodeField, column: string): string {
@@ -98,4 +121,18 @@ export function findFailureCodes(field: FaultCodeField, parentId?: string) {
   return failureCatalogV2.filter(
     (item) => item.field === field && (!index || item.parentId === parentId),
   );
+}
+
+export function managedFaultCodeCheck(
+  field: FaultCodeField,
+  column: string,
+): string {
+  const prefix = {
+    reasonCode: 'ARZ',
+    causeCode: 'SBP',
+    rootCauseCode: 'KNK',
+    resolutionCode: 'CZM',
+  }[field];
+  const legacy = LEGACY_VALUES[field].map((value) => `'${value}'`).join(', ');
+  return `(("fault_code_version" = 'legacy-v1' AND "${column}" IN (${legacy})) OR ("fault_code_version" = 'edas-v2' AND "${column}" ~ '^${prefix}-[A-Z0-9]{2}$'))`;
 }
