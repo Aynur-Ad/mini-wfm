@@ -1,6 +1,8 @@
+import { FailureAnalysisSection } from "../analytics/failure-analysis-section";
 import { useQuery } from "@tanstack/react-query";
 import {
   Alert,
+  Tabs,
   Button,
   Card,
   DatePicker,
@@ -37,7 +39,7 @@ import {
 import { statusLabels } from "../work-orders/work-orders";
 import type { Status } from "../work-orders/work-orders";
 import "./operations.css";
-export function ReportsPage() {
+function TeamReportContent() {
   const t = useTranslation(),
     language = useLanguage();
   const [filters, setFilters] = usePageState<{
@@ -152,36 +154,34 @@ export function ReportsPage() {
   }
   return (
     <section className="operations-page reports-page">
-      <PageHeader
-        title={t("Raporlar")}
-        actions={
-          <Space wrap>
-            <Button
-              icon={<ReloadOutlined aria-hidden />}
-              loading={report.isFetching}
-              disabled={!valid}
-              onClick={() => void report.refetch()}
-            >
-              {t("Yenile")}
-            </Button>
-            <Button
-              icon={<PrinterOutlined aria-hidden />}
-              disabled={!report.isSuccess || !rows.length}
-              onClick={() => window.print()}
-            >
-              {t("Yazdır")}
-            </Button>
-            <Button
-              type="primary"
-              icon={<DownloadOutlined aria-hidden />}
-              disabled={!valid || !report.isSuccess || !rows.length}
-              onClick={exportReport}
-            >
-              {t("CSV indir")}
-            </Button>
-          </Space>
-        }
-      />
+      <div className="failure-report-actions">
+        {" "}
+        <Space wrap>
+          <Button
+            icon={<ReloadOutlined aria-hidden />}
+            loading={report.isFetching}
+            disabled={!valid}
+            onClick={() => void report.refetch()}
+          >
+            {t("Yenile")}
+          </Button>
+          <Button
+            icon={<PrinterOutlined aria-hidden />}
+            disabled={!report.isSuccess || !rows.length}
+            onClick={() => window.print()}
+          >
+            {t("Yazdır")}
+          </Button>
+          <Button
+            type="primary"
+            icon={<DownloadOutlined aria-hidden />}
+            disabled={!valid || !report.isSuccess || !rows.length}
+            onClick={exportReport}
+          >
+            {t("CSV indir")}
+          </Button>
+        </Space>
+      </div>
       <div className="operations-intro">
         <span className="operations-emblem">
           <BarChartOutlined aria-hidden />
@@ -409,6 +409,35 @@ export function ReportsPage() {
           </>
         )
       )}
+    </section>
+  );
+}
+
+export function ReportsPage() {
+  const t = useTranslation();
+  const [tab, setTab] = usePageState<string>(
+    "reports-tab",
+    window.location.hash === "#failure-analysis" ? "failures" : "teams",
+  );
+  return (
+    <section className="operations-page reports-page">
+      <PageHeader title={t("Raporlar")} />
+      <Tabs
+        activeKey={tab}
+        onChange={setTab}
+        items={[
+          {
+            key: "teams",
+            label: t("Ekip Performansı"),
+            children: <TeamReportContent />,
+          },
+          {
+            key: "failures",
+            label: t("Arıza ve Kök Neden Analizi"),
+            children: <FailureAnalysisSection />,
+          },
+        ]}
+      />
     </section>
   );
 }

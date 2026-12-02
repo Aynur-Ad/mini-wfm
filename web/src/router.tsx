@@ -1,3 +1,4 @@
+import { FailureCodeAdminPage } from "./pages/failure-code-admin-page";
 import { NotificationsPage } from "./pages/notifications-page";
 import { ReportsPage } from "./pages/reports-page";
 import { NavigationProvider } from "./navigation/navigation-provider";
@@ -36,6 +37,7 @@ export const router = createBrowserRouter([
             element: <Navigate to="/dashboard" replace />,
           },
           { path: "dashboard", element: <DashboardPage /> },
+          { path: "settings/failure-codes", element: <FailureCodeAdminPage /> },
           { path: "profile", element: <ProfilePage /> },
           { path: "notifications", element: <NotificationsPage /> },
           { path: "reports", element: <ReportsPage /> },

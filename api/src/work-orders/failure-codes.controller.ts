@@ -1,4 +1,5 @@
-import { Controller, Get, Inject, Query } from '@nestjs/common';
+import { CatalogMutationDto } from './catalog-mutation.dto.js';
+import { Body, Controller, Get, Inject, Post, Query } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -11,7 +12,7 @@ import { Roles } from '../common/decorators/roles.decorator.js';
 import { WorkforceClient } from '../common/clients/workforce-client.js';
 import { AccountRole } from '../accounts/account-role.js';
 class ParentCodeQuery {
-  @IsString() @Matches(/^(ARZ|SBP|KNK)-\d{2}$/) parentId: string;
+  @IsString() @Matches(/^(ARZ|SBP|KNK)-[A-Z0-9]{2}$/) parentId: string;
 }
 @ApiTags('Failure Codes')
 @ApiBearerAuth('access-token')
@@ -47,5 +48,22 @@ export class FailureCodesController {
   @ApiQuery({ name: 'parentId', example: 'KNK-02' })
   resolutions(@Query() query: ParentCodeQuery) {
     return this.find('resolutionCode', query.parentId);
+  }
+  @Get('catalog')
+  @ApiOperation({ summary: 'Güncel katalog ve tarihsel kod açıklamaları' })
+  catalog() {
+    return this.workforce.send('findFailureCatalog', {}).pipe(timeout(10000));
+  }
+  @Post('catalog/actions')
+  @Roles(AccountRole.ADMIN)
+  @ApiOperation({
+    summary:
+      'Yalnız Admin: ekle, düzenle, alt ağacı arşivle veya varsayılanlara sıfırla',
+  })
+  mutate(@Body() dto: CatalogMutationDto) {
+    const { expectedRevision, ...action } = dto;
+    return this.workforce
+      .send('mutateFailureCatalog', { action, expectedRevision })
+      .pipe(timeout(10000));
   }
 }

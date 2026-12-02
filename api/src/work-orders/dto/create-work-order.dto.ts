@@ -1,4 +1,4 @@
-import { FAULT_CODE_VALUES, FAULT_CODE_VERSIONS } from '../fault-codes.js';
+import { FAULT_CODE_VERSIONS } from '../fault-codes.js';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
@@ -50,26 +50,36 @@ export class CreateWorkOrderDto {
   @ValidateIf((_object, value: unknown) => value !== undefined)
   @IsIn(FAULT_CODE_VERSIONS)
   faultCodeVersion?: 'legacy-v1' | 'edas-v2';
-  @ApiPropertyOptional({ enum: FAULT_CODE_VALUES.reasonCode, nullable: true })
+  @ApiPropertyOptional({
+    type: String,
+    pattern: '^ARZ-[A-Z0-9]{2}$',
+    nullable: true,
+  })
   @IsOptional()
-  @IsIn(FAULT_CODE_VALUES.reasonCode)
+  @Matches(/^ARZ-[A-Z0-9]{2}$/)
   reasonCode?: string | null;
-  @ApiPropertyOptional({ enum: FAULT_CODE_VALUES.causeCode, nullable: true })
+  @ApiPropertyOptional({
+    type: String,
+    pattern: '^SBP-[A-Z0-9]{2}$',
+    nullable: true,
+  })
   @IsOptional()
-  @IsIn(FAULT_CODE_VALUES.causeCode)
+  @Matches(/^SBP-[A-Z0-9]{2}$/)
   causeCode?: string | null;
   @ApiPropertyOptional({
-    enum: FAULT_CODE_VALUES.rootCauseCode,
+    type: String,
+    pattern: '^KNK-[A-Z0-9]{2}$',
     nullable: true,
   })
   @IsOptional()
-  @IsIn(FAULT_CODE_VALUES.rootCauseCode)
+  @Matches(/^KNK-[A-Z0-9]{2}$/)
   rootCauseCode?: string | null;
   @ApiPropertyOptional({
-    enum: FAULT_CODE_VALUES.resolutionCode,
+    type: String,
+    pattern: '^CZM-[A-Z0-9]{2}$',
     nullable: true,
   })
   @IsOptional()
-  @IsIn(FAULT_CODE_VALUES.resolutionCode)
+  @Matches(/^CZM-[A-Z0-9]{2}$/)
   resolutionCode?: string | null;
 }

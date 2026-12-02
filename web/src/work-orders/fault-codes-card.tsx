@@ -1,12 +1,13 @@
 import { FileProtectOutlined } from "@ant-design/icons";
 import { useLanguage, useTranslation } from "../i18n/language";
-import { failureCatalogV2 } from "../data/failure-catalog-v2";
+import { useFailureCatalog } from "../catalog/use-failure-catalog";
 import { faultCodeCatalog, faultCodeFields } from "./fault-codes";
 import type { FaultCodeSelection } from "./fault-codes";
 import "./fault-codes.css";
 export function FaultCodesCard({ order }: { order: FaultCodeSelection }) {
   const t = useTranslation();
   const language = useLanguage();
+  const catalog = useFailureCatalog();
   return (
     <section className="fault-codes-card" aria-labelledby="fault-codes-title">
       <h2 id="fault-codes-title">
@@ -21,7 +22,7 @@ export function FaultCodesCard({ order }: { order: FaultCodeSelection }) {
             );
           const modern =
             order.faultCodeVersion === "edas-v2"
-              ? failureCatalogV2.find(
+              ? catalog.nodes.find(
                   (item) => item.field === field.key && item.id === code,
                 )
               : undefined;

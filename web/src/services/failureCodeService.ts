@@ -1,5 +1,5 @@
 import { http } from "../api/http";
-import { failureCatalogV2 } from "../data/failure-catalog-v2";
+import { getCatalogStore } from "../catalog/failure-catalog-store";
 import type { FaultCodeField } from "../work-orders/fault-codes";
 
 export interface FailureCode {
@@ -43,9 +43,11 @@ export function createMockFailureCodeTransport(
         }, delay);
         signal?.addEventListener("abort", abort, { once: true });
       });
-      return failureCatalogV2
-        .filter(
+      return getCatalogStore()
+        .getSnapshot()
+        .nodes.filter(
           (item) =>
+            item.active &&
             item.field === field &&
             (field === "reasonCode" || item.parentId === parentId),
         )
@@ -81,8 +83,4 @@ export const {
   getCauseCodes,
   getRootCauseCodes,
   getResolutionCodes,
-} = createFailureCodeService(
-  import.meta.env.VITE_FAILURE_CODE_SOURCE === "http"
-    ? httpFailureCodeTransport
-    : createMockFailureCodeTransport(),
-);
+} = createFailureCodeService(createMockFailureCodeTransport());
