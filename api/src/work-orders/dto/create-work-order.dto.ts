@@ -1,8 +1,11 @@
 import { FAULT_CODE_VERSIONS } from '../fault-codes.js';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
+import { PointDto } from '../../common/geo/point.dto.js';
+import { Type, Transform } from 'class-transformer';
 import {
   IsEnum,
+  IsObject,
+  ValidateNested,
   IsIn,
   IsISO8601,
   IsNotEmpty,
@@ -14,6 +17,23 @@ import {
 } from 'class-validator';
 import { WorkOrderPriority } from '../work-order.enums.js';
 export class CreateWorkOrderDto {
+  @ApiPropertyOptional({
+    type: PointDto,
+    nullable: true,
+    description: 'Türkiye içinde konum; null ile kaldırılır',
+  })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => PointDto)
+  location?: PointDto | null;
+
+  @ApiPropertyOptional({ type: String, maxLength: 300, nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  address?: string | null;
+
   @ApiProperty({ maxLength: 200 })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,

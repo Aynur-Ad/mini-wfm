@@ -1,6 +1,10 @@
+import { PointDto } from '../../common/geo/point.dto.js';
 import { ApiProperty } from '@nestjs/swagger';
 import { WorkOrderPriority, WorkOrderStatus } from '../work-order.enums.js';
 export class WorkOrderResponseDto {
+  @ApiProperty({ type: PointDto, nullable: true }) location: PointDto | null;
+  @ApiProperty({ type: String, nullable: true, maxLength: 300 }) address:
+    string | null;
   @ApiProperty() id: number;
   @ApiProperty({ example: 'IE-2026-00001' }) code: string;
   @ApiProperty() title: string;

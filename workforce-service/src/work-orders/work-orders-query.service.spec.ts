@@ -43,7 +43,7 @@ describe('İş emri liste sorgusu', () => {
     ]);
     const result = await service.findAll({ page: 2, limit: 5 });
     expect(result).toEqual({
-      data: [{ id: 1, isOverdue: true, team: null }],
+      data: [{ id: 1, isOverdue: true, team: null, location: null }],
       total: 14,
       page: 2,
       limit: 5,
@@ -52,6 +52,21 @@ describe('İş emri liste sorgusu', () => {
     expect(query.limit).toHaveBeenCalledWith(5);
     expect(query.orderBy).toHaveBeenCalledWith('wo.createdAt', 'DESC');
     expect(query.addOrderBy).toHaveBeenCalledWith('wo.id', 'DESC');
+  });
+  it('ham GeoJSON değerini API koordinatına dönüştürür', async () => {
+    const { service, query } = setup();
+    query.getRawMany.mockResolvedValue([
+      {
+        id: 1,
+        location: { type: 'Point', coordinates: [28.9857, 41.037] },
+        joinedTeamId: null,
+        teamName: null,
+      },
+    ]);
+    expect((await service.findAll()).data[0].location).toEqual({
+      lat: 41.037,
+      lng: 28.9857,
+    });
   });
   it('ekip özetini yalnız ID ve adla döndürür', async () => {
     const { service, query } = setup();

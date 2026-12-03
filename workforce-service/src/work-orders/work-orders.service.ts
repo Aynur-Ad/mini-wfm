@@ -1,3 +1,8 @@
+import {
+  normalizePoint,
+  pointTransformer,
+} from '../common/geo/point.transformer.js';
+import type { Point, GeoPoint } from '../common/geo/point.transformer.js';
 import { FailureCatalogService } from './failure-catalog.service.js';
 import type { EntityManager } from 'typeorm';
 import {
@@ -44,6 +49,7 @@ export class WorkOrdersService {
     if (!actor) fail(401, 'İşlemi yapan kullanıcı bilgisi eksik');
     const dueAt = new Date(dto.dueAt);
     this.checkDueAt(dueAt);
+    const location = this.locationValue(dto.location);
     return this.orders.manager.transaction(async (manager) => {
       await this.checkFaultCodes(dto, manager);
       // SERIAL migration sırasında sahipli sequence üretir. Aynı sequence değerini
@@ -59,16 +65,19 @@ export class WorkOrdersService {
       // Bu TypeORM sürümünde save(), generated ID'yi INSERT'ten çıkarır.
       // Ayırdığımız ID'yi açıkça yaz; default nextval ikinci kez çalışmasın.
       // Bütün kullanıcı verileri parametredir, SQL metnine birleştirilmez.
-      const inserted = await manager.query<WorkOrder[]>(
+      const inserted = await manager.query<
+        (Omit<WorkOrder, 'location'> & { location: GeoPoint | null })[]
+      >(
         `INSERT INTO "workforce"."work_order"
-           ("id", "code", "title", "description", "priority", "due_at", "created_by_id", "reason_code", "cause_code", "root_cause_code", "resolution_code", "fault_code_version")
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+           ("id", "code", "title", "description", "priority", "due_at", "created_by_id", "reason_code", "cause_code", "root_cause_code", "resolution_code", "fault_code_version", "location", "address")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, ST_SetSRID(ST_GeomFromGeoJSON($13::text),4326)::geography, $14)
          RETURNING "id", "code", "title", "description", "priority", "status",
            "team_id" AS "teamId", "due_at" AS "dueAt", "version",
            "created_by_id" AS "createdById", "created_at" AS "createdAt",
            "updated_at" AS "updatedAt",
            "reason_code" AS "reasonCode", "cause_code" AS "causeCode",
-           "root_cause_code" AS "rootCauseCode", "resolution_code" AS "resolutionCode", "fault_code_version" AS "faultCodeVersion"`,
+           "root_cause_code" AS "rootCauseCode", "resolution_code" AS "resolutionCode", "fault_code_version" AS "faultCodeVersion",
+           ST_AsGeoJSON("location")::json AS "location", "address"`,
         [
           id,
           code,
@@ -82,9 +91,16 @@ export class WorkOrdersService {
           dto.rootCauseCode ?? null,
           dto.resolutionCode ?? null,
           dto.faultCodeVersion ?? 'legacy-v1',
+          location == null
+            ? null
+            : JSON.stringify(pointTransformer.to(location)),
+          dto.address ?? null,
         ],
       );
-      const order = repository.create(inserted[0]);
+      const order = repository.create({
+        ...inserted[0],
+        location: pointTransformer.from(inserted[0].location),
+      });
       const history = manager.getRepository(WorkOrderStatusHistory);
       await history.save(
         history.create({
@@ -127,6 +143,8 @@ export class WorkOrdersService {
       .addSelect('wo.code', 'code')
       .addSelect('wo.title', 'title')
       .addSelect('wo.description', 'description')
+      .addSelect('ST_AsGeoJSON(wo.location)::json', 'location')
+      .addSelect('wo.address', 'address')
       .addSelect('wo.reasonCode', 'reasonCode')
       .addSelect('wo.causeCode', 'causeCode')
       .addSelect('wo.rootCauseCode', 'rootCauseCode')
@@ -178,6 +196,8 @@ export class WorkOrdersService {
         code: string;
         title: string;
         description: string | null;
+        location: GeoPoint | null;
+        address: string | null;
         reasonCode: string | null;
         causeCode: string | null;
         rootCauseCode: string | null;
@@ -198,8 +218,15 @@ export class WorkOrdersService {
       }>();
     return {
       data: rows.map(
-        ({ joinedTeamId, teamName, priority_rank: _rank, ...order }) => ({
+        ({
+          joinedTeamId,
+          teamName,
+          priority_rank: _rank,
+          location,
+          ...order
+        }) => ({
           ...order,
+          location: pointTransformer.from(location),
           team:
             joinedTeamId === null
               ? null
@@ -263,6 +290,8 @@ export class WorkOrdersService {
           | 'rootCauseCode'
           | 'resolutionCode'
           | 'faultCodeVersion'
+          | 'location'
+          | 'address'
         >
       > = {};
       if (dto.dueAt !== undefined) {
@@ -272,6 +301,9 @@ export class WorkOrdersService {
         if (dueAt.getTime() > order.dueAt.getTime())
           changes.overdueNotifiedAt = null;
       }
+      if (dto.location !== undefined)
+        changes.location = this.locationValue(dto.location);
+      if (dto.address !== undefined) changes.address = dto.address;
       if (dto.title !== undefined) changes.title = dto.title;
       if (dto.description !== undefined) changes.description = dto.description;
       if (dto.priority !== undefined) changes.priority = dto.priority;
@@ -456,6 +488,8 @@ export class WorkOrdersService {
         | 'rootCauseCode'
         | 'resolutionCode'
         | 'faultCodeVersion'
+        | 'location'
+        | 'address'
       >
     >,
     expectedStatus?: WorkOrderStatus,
@@ -489,6 +523,15 @@ export class WorkOrdersService {
     const nodes = await this.catalog?.selectionNodes(dto, manager);
     const error = faultCodeError(dto, nodes, current);
     if (error) fail(400, error);
+  }
+
+  private locationValue(value: Point | null | undefined): Point | null {
+    if (value == null) return null;
+    try {
+      return normalizePoint(value);
+    } catch {
+      return fail(400, 'Konum Türkiye sınırları dışında');
+    }
   }
 
   private checkDueAt(dueAt: Date): void {

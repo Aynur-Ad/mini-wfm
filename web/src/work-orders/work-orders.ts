@@ -23,6 +23,8 @@ export type Status = keyof typeof statusLabels;
 export type Priority = keyof typeof priorityLabels;
 
 export interface WorkOrderInput extends FaultCodeSelection {
+  location?: { lat: number; lng: number } | null;
+  address?: string | null;
   title: string;
   description: string | null;
   priority: Priority;

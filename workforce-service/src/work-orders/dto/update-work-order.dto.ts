@@ -1,5 +1,8 @@
+import type { Point } from '../../common/geo/point.transformer.js';
 import type { WorkOrderPriority } from '../work-order.enums.js';
 export class UpdateWorkOrderDto {
+  location?: Point | null;
+  address?: string | null;
   id: number;
   version: number;
   title?: string;

@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgis/postgis:16-3.7-alpine
     restart: always
     environment:
       POSTGRES_DB: mini_wfm
