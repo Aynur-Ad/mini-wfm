@@ -88,6 +88,9 @@ describe('WorkOrdersService', () => {
           rootCauseCode: params[9],
           resolutionCode: params[10],
           faultCodeVersion: params[11],
+          location:
+            params[12] == null ? null : JSON.parse(params[12] as string),
+          address: params[13],
           status: WorkOrderStatus.OPEN,
           teamId: null,
           version: 1,
@@ -130,6 +133,49 @@ describe('WorkOrdersService', () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  it('konumu altı ondalığa yuvarlar; SQL parametresi GeoJSON sırasındadır', async () => {
+    const result = await create({
+      ...dto,
+      location: { lat: 41.12345678, lng: 29 },
+      address: 'Taksim',
+    });
+    expect(result).toMatchObject({
+      location: { lat: 41.123457, lng: 29 },
+      address: 'Taksim',
+    });
+    const params = query.mock.calls.find(([sql]) =>
+      String(sql).startsWith('INSERT'),
+    )?.[1];
+    expect(JSON.parse(params?.[12] as string)).toEqual({
+      type: 'Point',
+      coordinates: [29, 41.123457],
+    });
+  });
+  it('konum PATCH atlandığında korunur; null ile temizlenir ve version artar', async () => {
+    current.location = { lat: 41.037, lng: 28.9857 };
+    current.address = 'Taksim';
+    await service.update(1, { id: 1, version: 1, title: 'Yeni başlık' });
+    expect(changes).not.toHaveProperty('location');
+    expect(current.location).toEqual({ lat: 41.037, lng: 28.9857 });
+    await service.update(1, {
+      id: 1,
+      version: 2,
+      location: null,
+      address: null,
+    });
+    expect(current).toMatchObject({
+      location: null,
+      address: null,
+      version: 3,
+    });
+  });
+  it('ters koordinatı hiçbir kayıt yazmadan reddeder', async () => {
+    await expect(
+      create({ ...dto, location: { lat: 28.9857, lng: 41.037 } }),
+    ).rejects.toMatchObject({ error: { statusCode: 400 } });
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it('sequence ile ID/kod üretir; güvenli varsayılanlar ve actor kullanılır', async () => {
     const result = await create(
       Object.assign({}, dto, {
@@ -160,10 +206,10 @@ describe('WorkOrdersService', () => {
     expect(result.code).toBe('IE-2099-00041');
     const [sql, params] = query.mock.calls[1];
     expect(sql).toContain(
-      '("id", "code", "title", "description", "priority", "due_at", "created_by_id", "reason_code", "cause_code", "root_cause_code", "resolution_code", "fault_code_version")',
+      '("id", "code", "title", "description", "priority", "due_at", "created_by_id", "reason_code", "cause_code", "root_cause_code", "resolution_code", "fault_code_version", "location", "address")',
     );
     expect(sql).toContain(
-      'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)',
+      'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, ST_SetSRID(ST_GeomFromGeoJSON($13::text),4326)::geography, $14)',
     );
     expect(sql).not.toContain('DEFAULT');
     expect(params).toEqual([
@@ -179,6 +225,8 @@ describe('WorkOrdersService', () => {
       null,
       null,
       'legacy-v1',
+      null,
+      null,
     ]);
     expect(repository.save).not.toHaveBeenCalled();
     expect(query).toHaveBeenCalledTimes(2);
