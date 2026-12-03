@@ -1,4 +1,12 @@
 import { TeamSuggestionsDto } from './dto/team-suggestions.dto.js';
+import {
+  QueryWorkOrderMapDto,
+  QueryNearbyWorkOrdersDto,
+} from './dto/query-work-order-map.dto.js';
+import {
+  WorkOrderMapDto,
+  NearbyWorkOrdersDto,
+} from './dto/work-order-map.dto.js';
 import { QueryWorkOrdersDto } from './dto/query-work-orders.dto.js';
 import { WorkOrderListDto } from './dto/work-order-list.dto.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
@@ -65,6 +73,28 @@ export class WorkOrdersController {
   @ApiOkResponse({ type: WorkOrderListDto })
   findAll(@Query() dto: QueryWorkOrdersDto) {
     return this.orders.findAll(dto);
+  }
+  @Get('map')
+  @Roles(AccountRole.ADMIN, AccountRole.PLANNER, AccountRole.VIEWER)
+  @ApiOperation({
+    summary: 'Harita alanındaki konumlu iş emirlerini getirir',
+    description:
+      'En fazla 2.000 kayıt; fazlasında truncated=true. bbox önce boylam sırasındadır. Filtreler AND, çoklu status kendi içinde OR. overdue=false ek filtre uygulamaz.',
+  })
+  @ApiOkResponse({ type: WorkOrderMapDto })
+  map(@Query() dto: QueryWorkOrderMapDto) {
+    return this.orders.map(dto);
+  }
+  @Get('nearby')
+  @Roles(AccountRole.ADMIN, AccountRole.PLANNER, AccountRole.VIEWER)
+  @ApiOperation({
+    summary: 'Bir noktaya yakın kapanmamış iş emirlerini getirir',
+    description:
+      'OPEN, ASSIGNED ve IN_PROGRESS durumları; mesafeye göre artan sırada en fazla 50 kayıt. radius metre cinsinden, varsayılan 5.000 ve en fazla 50.000.',
+  })
+  @ApiOkResponse({ type: NearbyWorkOrdersDto })
+  nearby(@Query() dto: QueryNearbyWorkOrdersDto) {
+    return this.orders.nearby(dto);
   }
   @Get(':id')
   @Roles(AccountRole.ADMIN, AccountRole.PLANNER, AccountRole.VIEWER)

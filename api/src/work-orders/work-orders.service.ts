@@ -1,4 +1,12 @@
 import type { TeamSuggestionsDto } from './dto/team-suggestions.dto.js';
+import type {
+  QueryWorkOrderMapDto,
+  QueryNearbyWorkOrdersDto,
+} from './dto/query-work-order-map.dto.js';
+import type {
+  WorkOrderMapDto,
+  NearbyWorkOrdersDto,
+} from './dto/work-order-map.dto.js';
 import type { QueryWorkOrdersDto } from './dto/query-work-orders.dto.js';
 import type { WorkOrderListDto } from './dto/work-order-list.dto.js';
 import { ForbiddenException } from '@nestjs/common';
@@ -23,6 +31,12 @@ export class WorkOrdersService {
   }
   findAll(dto: QueryWorkOrdersDto) {
     return this.client.send<WorkOrderListDto>('findAllWorkOrders', dto);
+  }
+  map(dto: QueryWorkOrderMapDto) {
+    return this.client.send<WorkOrderMapDto>('findWorkOrdersMap', dto);
+  }
+  nearby(dto: QueryNearbyWorkOrdersDto) {
+    return this.client.send<NearbyWorkOrdersDto>('findNearbyWorkOrders', dto);
   }
   suggestions(id: number) {
     return this.client.send<TeamSuggestionsDto>(

@@ -1,4 +1,6 @@
 import { CatalogFilter } from './entities/catalog-filter.entity.js';
+import { WorkOrderMapService } from './work-order-map.service.js';
+import { WorkOrderMapController } from './work-order-map.controller.js';
 import { FailureCatalogService } from './failure-catalog.service.js';
 import { FailureCodesController } from './failure-codes.controller.js';
 import { OverdueWorkOrdersService } from './overdue-work-orders.service.js';
@@ -20,11 +22,13 @@ import { WorkOrdersService } from './work-orders.service.js';
     ]),
   ],
   controllers: [
+    WorkOrderMapController,
     FailureCodesController,
     WorkOrdersController,
     TeamSuggestionsController,
   ],
   providers: [
+    WorkOrderMapService,
     FailureCatalogService,
     OverdueWorkOrdersService,
     WorkOrdersService,
