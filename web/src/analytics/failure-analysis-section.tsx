@@ -54,8 +54,8 @@ function useAnalysis(filters: FailureFilters) {
 }
 export function DashboardFailureAnalysis() {
   const t = useTranslation(),
-    label = useCodeLabel(),
-    report = useAnalysis({});
+    report = useAnalysis({}),
+    label = useCodeLabel(report.data);
   const [selected, setSelected] = useState<Distribution | null>(null),
     [root, setRoot] = useState<Distribution | null>(null);
   if (report.isError)
@@ -147,7 +147,6 @@ export function DashboardFailureAnalysis() {
 export function FailureAnalysisSection() {
   const t = useTranslation(),
     language = useLanguage(),
-    label = useCodeLabel(),
     teams = useWorkspaceTeams();
   const [filters, setFilters] = usePageState<FailureFilters>(
     "failure-analysis",
@@ -157,7 +156,8 @@ export function FailureAnalysisSection() {
     },
   );
   const report = useAnalysis(filters),
-    all = useAnalysis({});
+    all = useAnalysis({}),
+    label = useCodeLabel([...(report.data ?? []), ...(all.data ?? [])]);
   const [focus, setFocus] = useState<{
     field: "rootCauseCode" | "resolutionCode";
     key: string;

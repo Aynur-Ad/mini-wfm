@@ -1,7 +1,12 @@
 import 'reflect-metadata';
 import { firstValueFrom, of, throwError } from 'rxjs';
 import { describe, it, expect, vi } from 'vitest';
-import { FailureCodesController } from './failure-codes.controller.js';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
+import {
+  FailureCodesController,
+  ParentCodeQuery,
+} from './failure-codes.controller.js';
 import type { WorkforceClient } from '../common/clients/workforce-client.js';
 import { ROLES_KEY } from '../common/decorators/roles.decorator.js';
 import { AccountRole } from '../accounts/account-role.js';
@@ -16,11 +21,52 @@ describe('FailureCodesController', () => {
     await firstValueFrom(controller.roots({ parentId: 'SBP-01' }));
     await firstValueFrom(controller.resolutions({ parentId: 'KNK-02' }));
     expect(send.mock.calls).toEqual([
-      ['findFailureCodes', { field: 'reasonCode', parentId: undefined }],
-      ['findFailureCodes', { field: 'causeCode', parentId: 'ARZ-01' }],
-      ['findFailureCodes', { field: 'rootCauseCode', parentId: 'SBP-01' }],
-      ['findFailureCodes', { field: 'resolutionCode', parentId: 'KNK-02' }],
+      ['listWorkOrderCodes', { field: 'reasonCode', parentId: undefined }],
+      [
+        'listWorkOrderCodes',
+        {
+          field: 'causeCode',
+          parentId: 'ARZ-01',
+          options: { search: undefined, page: undefined, limit: undefined },
+        },
+      ],
+      [
+        'listWorkOrderCodes',
+        {
+          field: 'rootCauseCode',
+          parentId: 'SBP-01',
+          options: { search: undefined, page: undefined, limit: undefined },
+        },
+      ],
+      [
+        'listWorkOrderCodes',
+        {
+          field: 'resolutionCode',
+          parentId: 'KNK-02',
+          options: { search: undefined, page: undefined, limit: undefined },
+        },
+      ],
     ]);
+  });
+  it('sayfa, limit ve arama DTO üzerinden doğrulanır', () => {
+    const query = plainToInstance(ParentCodeQuery, {
+      parentId: 'ARZ-01',
+      page: '2',
+      limit: '40',
+      search: 'Kablo',
+    });
+    expect(validateSync(query)).toHaveLength(0);
+    expect(query.page).toBe(2);
+    expect(
+      validateSync(
+        plainToInstance(ParentCodeQuery, { parentId: 'ARZ-01', limit: 101 }),
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateSync(
+        plainToInstance(ParentCodeQuery, { parentId: 'ARZ-01', page: 0 }),
+      ).length,
+    ).toBeGreaterThan(0);
   });
   it('okuma yetkisi üç oturum rolüne açıktır ve servis hatası gizlenmez', async () => {
     expect(Reflect.getMetadata(ROLES_KEY, FailureCodesController)).toEqual([
@@ -33,5 +79,41 @@ describe('FailureCodesController', () => {
       send: () => throwError(() => error),
     } as unknown as WorkforceClient);
     await expect(firstValueFrom(controller.reasons())).rejects.toBe(error);
+  });
+  it('mapping aramasını yalnız aktif kayıt sorgusuna iletir', async () => {
+    const send = vi.fn().mockReturnValue(of([])),
+      controller = new FailureCodesController({
+        send,
+      } as unknown as WorkforceClient);
+    await firstValueFrom(
+      controller.byMappingCode({ mappingCode: 'OMS_01', field: 'causeCode' }),
+    );
+    expect(send).toHaveBeenCalledWith('findActiveCodeByMappingCode', {
+      mappingCode: 'OMS_01',
+      field: 'causeCode',
+    });
+  });
+  it('dört PATCH ucu doğru koleksiyonu ve yalnız izinli alanları taşır', async () => {
+    const send = vi.fn().mockReturnValue(of({})),
+      controller = new FailureCodesController({
+        send,
+      } as unknown as WorkforceClient);
+    const body = {
+      expectedRevision: 1,
+      mapping_code: 'OMS_01',
+      is_active: false,
+      name: 'Yeni',
+    };
+    await firstValueFrom(controller.updateReason('ARZ-01', body));
+    await firstValueFrom(controller.updateCause('SBP-01', body));
+    await firstValueFrom(controller.updateRootCause('KNK-01', body));
+    await firstValueFrom(controller.updateResolution('CZM-01', body));
+    expect(
+      send.mock.calls.map(([, args]) => (args as { field: string }).field),
+    ).toEqual(['reasonCode', 'causeCode', 'rootCauseCode', 'resolutionCode']);
+    expect(send.mock.calls[0][1]).toMatchObject({
+      expectedRevision: 1,
+      patch: { name: 'Yeni', mappingCode: 'OMS_01', isActive: false },
+    });
   });
 });

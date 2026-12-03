@@ -11,6 +11,7 @@ import {
   Space,
   Spin,
   Tag,
+  Switch,
   Tooltip,
   message,
 } from "antd";
@@ -29,13 +30,10 @@ import { useSession } from "../auth/use-session";
 import { PageHeader } from "../components/page-header";
 import { useLanguage, useTranslation } from "../i18n/language";
 import { useFailureCatalog } from "../catalog/use-failure-catalog";
-import {
-  descendants,
-  getCatalogStore,
-  mutateCatalog,
-} from "../catalog/failure-catalog-store";
-import type { CatalogNode } from "../catalog/failure-catalog-store";
-import { faultCodeFields, matchesFaultCode } from "../work-orders/fault-codes";
+import { useCodeOptions } from "../catalog/use-code-options";
+import { mutateCatalog, exportCatalog } from "../services/failureCodeService";
+import type { CatalogNode, CatalogAction } from "../catalog/catalog-model";
+import { faultCodeFields } from "../work-orders/fault-codes";
 import { apiErrorMessage } from "../api/http";
 import "./failure-code-admin.css";
 const prefixes = ["ARZ", "SBP", "KNK", "CZM"];
@@ -46,6 +44,7 @@ const columnTitles = [
   "Çözüm Kodları",
 ] as const;
 interface Editor {
+  revision?: number;
   index: number;
   node?: CatalogNode;
   parentId: string | null;
@@ -66,74 +65,363 @@ export function FailureCodeAdminPage() {
     return <Alert type="warning" showIcon title={t("Yetkisiz erişim")} />;
   return <CatalogManager />;
 }
-function CatalogManager() {
+function CatalogColumn({
+  index,
+  parent,
+  chosen,
+  pending,
+  select,
+  edit,
+  remove,
+  toggle,
+}: {
+  index: number;
+  parent: CatalogNode | null;
+  chosen: CatalogNode | null;
+  pending: boolean;
+  select: (node: CatalogNode) => void;
+  edit: (value: Editor) => void;
+  remove: (id: string) => Promise<void>;
+  toggle: (node: CatalogNode, active: boolean) => Promise<void>;
+}) {
   const t = useTranslation(),
     language = useLanguage(),
-    { account } = useSession(),
+    [search, setSearch] = useState(""),
+    [scrollTop, setScrollTop] = useState(0);
+  const enabled = index === 0 || !!parent;
+  const query = useCodeOptions(
+    faultCodeFields[index].key,
+    parent?.id,
+    search,
+    enabled,
+    true,
+  );
+  const start = Math.max(0, Math.floor(scrollTop / 160) - 3),
+    visible = query.rows.slice(start, start + 14);
+  return (
+    <section
+      className={"catalog-column" + (!enabled ? " inactive" : "")}
+      aria-labelledby={`catalog-column-${index}`}
+    >
+      <header>
+        <div>
+          <span className="catalog-step">{index + 1}</span>
+          <h3 id={`catalog-column-${index}`}>
+            {t(columnTitles[index])} <small>({prefixes[index]})</small>
+          </h3>
+        </div>
+        <Button
+          size="small"
+          type="text"
+          icon={<PlusOutlined aria-hidden />}
+          disabled={!enabled || pending}
+          onClick={() => edit({ index, parentId: parent?.id ?? null })}
+        >
+          {t("Ekle")}
+        </Button>
+      </header>
+      <div className="catalog-parent">
+        {parent ? (
+          <Tag>
+            {t("Bağlı")}: {parent.code}
+          </Tag>
+        ) : (
+          <span>
+            {t(index === 0 ? "Ana kategoriler" : "Üst kod seçilmedi")}
+          </span>
+        )}
+        <span>{query.total}</span>
+      </div>
+      <Input.Search
+        allowClear
+        disabled={!enabled}
+        placeholder={t("Kod veya açıklama ara")}
+        aria-label={`${t(faultCodeFields[index].label)} ${t("Ara")}`}
+        value={search}
+        onChange={(event) => {
+          setSearch(event.target.value);
+          setScrollTop(0);
+        }}
+      />
+      <div
+        className="catalog-node-list catalog-virtual-list"
+        key={`${parent?.id}-${search}`}
+        onScroll={(event) => {
+          const el = event.currentTarget;
+          setScrollTop(el.scrollTop);
+          if (
+            el.scrollHeight - el.scrollTop - el.clientHeight < 160 &&
+            query.hasNextPage &&
+            !query.isFetching
+          )
+            void query.fetchNextPage();
+        }}
+        aria-busy={query.isFetching}
+      >
+        {!enabled ? (
+          <div className="catalog-column-empty">
+            <LockOutlined aria-hidden />
+            <p>{t("Soldaki sütundan bir kayıt seçiniz")}</p>
+          </div>
+        ) : query.isError ? (
+          <Alert
+            type="error"
+            title={t("Kodlar yüklenemedi.")}
+            action={
+              <Button onClick={() => void query.refetch()}>
+                {t("Tekrar dene")}
+              </Button>
+            }
+          />
+        ) : query.isPending ? (
+          <div className="catalog-column-empty">
+            <Spin />
+          </div>
+        ) : !query.rows.length ? (
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description={t("Kayıt bulunamadı")}
+          />
+        ) : (
+          <>
+            <div
+              style={{ height: query.rows.length * 160, position: "relative" }}
+              role="list"
+              aria-label={t(columnTitles[index])}
+            >
+              {visible.map((node, offset) => (
+                <div
+                  role="listitem"
+                  key={node.id}
+                  style={{
+                    position: "absolute",
+                    top: (start + offset) * 160,
+                    left: 0,
+                    right: 0,
+                    height: 151,
+                  }}
+                  className={
+                    "catalog-node" +
+                    (chosen?.id === node.id ? " selected" : "") +
+                    (!node.active ? " is-inactive" : "")
+                  }
+                >
+                  <div className="catalog-node-main">
+                    <button
+                      className="catalog-node-select"
+                      aria-pressed={chosen?.id === node.id}
+                      onClick={() => select(node)}
+                    >
+                      <span className="catalog-node-code">
+                        {node.code} {!node.active && <Tag>{t("Pasif")}</Tag>}
+                      </span>
+                      <span className="catalog-node-description">
+                        {language === "en"
+                          ? node.descriptionEn
+                          : node.description}
+                      </span>
+                      {index < 3 && (
+                        <span className="catalog-node-children">
+                          {t("Alt kod")}
+                          <RightOutlined aria-hidden />
+                        </span>
+                      )}
+                    </button>
+                    <div className="catalog-mapping">
+                      {node.mappingCode && (
+                        <div className="catalog-mapping-row">
+                          <span title={node.mappingCode}>
+                            Map: {node.mappingCode}
+                          </span>
+                          <Tooltip title={t("Mapping Kodunu Kopyala")}>
+                            <Button
+                              type="text"
+                              size="small"
+                              aria-label={`${node.code} ${t("Mapping Kodunu Kopyala")}`}
+                              icon={<CopyOutlined aria-hidden />}
+                              onClick={async () => {
+                                try {
+                                  await navigator.clipboard.writeText(
+                                    node.mappingCode!,
+                                  );
+                                  void message.success(
+                                    t("Mapping kodu kopyalandı"),
+                                  );
+                                } catch {
+                                  void message.error(
+                                    t("Mapping kodu kopyalanamadı"),
+                                  );
+                                }
+                              }}
+                            />
+                          </Tooltip>
+                        </div>
+                      )}
+                      <small
+                        title={
+                          node.updatedBy
+                            ? `${t("Son Güncelleyen")}: ${node.updatedBy}`
+                            : undefined
+                        }
+                      >
+                        {t("Güncelleme")}:{" "}
+                        {node.updatedAt &&
+                        Number.isFinite(Date.parse(node.updatedAt))
+                          ? new Date(node.updatedAt).toLocaleString(
+                              language === "en" ? "en-GB" : "tr-TR",
+                              {
+                                day: "2-digit",
+                                month: "2-digit",
+                                year: "numeric",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              },
+                            )
+                          : "—"}
+                      </small>
+                    </div>
+                  </div>
+                  <div className="catalog-node-actions">
+                    <Switch
+                      size="small"
+                      checked={node.active}
+                      disabled={pending}
+                      aria-label={`${node.code} ${t("Aktif Durum")}`}
+                      onChange={(active) => {
+                        if (!active && index < 3)
+                          Modal.confirm({
+                            title: t("Kod pasife alınsın mı?"),
+                            content: t(
+                              "Bağlı alt kodlar da pasife alınır. Yeniden aktifleştirme alt kodları otomatik açmaz.",
+                            ),
+                            okText: t("Pasife Al"),
+                            cancelText: t("Vazgeç"),
+                            onOk: () => toggle(node, active),
+                          });
+                        else void toggle(node, active);
+                      }}
+                    />
+                    <Tooltip title={t("Düzenle")}>
+                      <Button
+                        type="text"
+                        size="small"
+                        disabled={pending}
+                        aria-label={`${node.code} ${t("Düzenle")}`}
+                        icon={<EditOutlined aria-hidden />}
+                        onClick={() =>
+                          edit({ index, node, parentId: node.parentId })
+                        }
+                      />
+                    </Tooltip>
+                    <Popconfirm
+                      title={t("Kod silinsin mi?")}
+                      description={t(
+                        "Kod ve bağlı alt kodlar seçimlerden kaldırılır; geçmiş kayıtlar korunur.",
+                      )}
+                      okText={t("Sil")}
+                      cancelText={t("Vazgeç")}
+                      onConfirm={() => remove(node.id)}
+                    >
+                      <Button
+                        type="text"
+                        size="small"
+                        danger
+                        disabled={pending}
+                        aria-label={`${node.code} ${t("Sil")}`}
+                        icon={<DeleteOutlined aria-hidden />}
+                      />
+                    </Popconfirm>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {query.hasNextPage && (
+              <Button
+                block
+                type="text"
+                loading={query.isFetchingNextPage}
+                onClick={() => void query.fetchNextPage()}
+              >
+                {t("Daha fazla yükle")}
+              </Button>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+function CatalogManager() {
+  const t = useTranslation(),
     catalog = useFailureCatalog();
-  const [selected, setSelected] = useState<(string | null)[]>([
-      null,
-      null,
-      null,
-      null,
-    ]),
-    [search, setSearch] = useState(["", "", "", ""]),
-    [editor, setEditor] = useState<Editor | null>(null),
+  const [selected, setSelected] = useState<(CatalogNode | null)[]>([
+    null,
+    null,
+    null,
+    null,
+  ]);
+  const [editor, setEditor] = useState<Editor | null>(null),
     [pending, setPending] = useState(false),
     [error, setError] = useState<string | null>(null),
     [form] = Form.useForm();
-  const active = catalog.nodes.filter((node) => node.active);
-  const chain = selected.map((id, index) =>
-    active.find(
-      (node) => node.id === id && node.field === faultCodeFields[index].key,
-    ),
-  );
-  const canSelect = (index: number) =>
-    index === 0 || chain.slice(0, index).every(Boolean);
-  async function apply(action: Parameters<typeof mutateCatalog>[0]) {
+  async function apply(action: CatalogAction, revision?: number) {
     setPending(true);
     setError(null);
     try {
-      await mutateCatalog(action, account.data!.role);
+      const result = await mutateCatalog(action, revision);
       void message.success(t("Katalog güncellendi"));
-      return true;
+      return result;
     } catch (reason) {
-      setError(
-        apiErrorMessage(
-          reason,
-          reason instanceof Error ? reason.message : t("İşlem başarısız"),
-        ),
+      const text = apiErrorMessage(
+        reason,
+        reason instanceof Error ? reason.message : t("İşlem başarısız"),
       );
-      return false;
+      setError(text);
+      if (
+        (action.kind === "add" || action.kind === "edit") &&
+        editor &&
+        text.toLowerCase().includes("mapping")
+      )
+        form.setFields([{ name: "mappingCode", errors: [text] }]);
+      return null;
     } finally {
       setPending(false);
     }
   }
-  function download() {
-    const blob = new Blob(
-        [
-          JSON.stringify(
-            { exportedAt: new Date().toISOString(), ...catalog },
-            null,
-            2,
-          ),
-        ],
-        { type: "application/json" },
-      ),
-      url = URL.createObjectURL(blob),
-      a = document.createElement("a");
-    a.href = url;
-    a.download = "Ekipera-Ariza-Kod-Katalogu.json";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
   function openEditor(value: Editor) {
-    setEditor(value);
+    setEditor({ ...value, revision: catalog.revision });
     form.setFieldsValue({
       code: value.node?.code ?? `${prefixes[value.index]}-`,
+      mappingCode: value.node?.mappingCode ?? "",
+      isActive:
+        value.node?.active ??
+        (value.index ? (selected[value.index - 1]?.active ?? true) : true),
       description: value.node?.description ?? "",
       descriptionEn: value.node?.descriptionEn ?? "",
     });
+  }
+  async function exportJson(copy: boolean) {
+    setPending(true);
+    try {
+      const json = JSON.stringify(await exportCatalog(), null, 2);
+      if (copy) {
+        await navigator.clipboard.writeText(json);
+        void message.success(t("JSON kopyalandı"));
+      } else {
+        const url = URL.createObjectURL(
+            new Blob([json], { type: "application/json" }),
+          ),
+          a = document.createElement("a");
+        a.href = url;
+        a.download = "Ekipera-Ariza-Kod-Katalogu.json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    } catch (reason) {
+      setError(apiErrorMessage(reason, t("İşlem başarısız")));
+    } finally {
+      setPending(false);
+    }
   }
   return (
     <section className="catalog-admin-page">
@@ -168,26 +456,17 @@ function CatalogManager() {
               </Button>
             </Popconfirm>
             <Button
+              disabled={pending}
               icon={<CopyOutlined aria-hidden />}
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(
-                    JSON.stringify(catalog, null, 2),
-                  );
-                  void message.success(t("JSON kopyalandı"));
-                } catch {
-                  void message.error(
-                    t("Kopyalanamadı. JSON indirebilirsiniz."),
-                  );
-                }
-              }}
+              onClick={() => void exportJson(true)}
             >
               {t("JSON Kopyala")}
             </Button>
             <Button
+              disabled={pending}
               type="primary"
               icon={<DownloadOutlined aria-hidden />}
-              onClick={download}
+              onClick={() => void exportJson(false)}
             >
               {t("JSON İndir")}
             </Button>
@@ -195,20 +474,18 @@ function CatalogManager() {
         }
       />
       <div className="catalog-intro">
-        <div>
-          <p>
-            {t(
-              "Soldan sağa ilerleyin. Her sütun, seçtiğiniz üst koda bağlı kayıtları gösterir.",
-            )}
-          </p>
-        </div>
+        <p>
+          {t(
+            "Soldan sağa ilerleyin. Her sütun, seçtiğiniz üst koda bağlı kayıtları gösterir.",
+          )}
+        </p>
         <div className="catalog-total">
           <CheckCircleOutlined aria-hidden />
-          <strong>{active.length}</strong>
-          <span>{t("Aktif kod")}</span>
+          <strong>{catalog.revision || "—"}</strong>
+          <span>{t("Katalog Sürümü")}</span>
         </div>
       </div>
-      {getCatalogStore().hasStorageError() && (
+      {catalog.storageError && (
         <Alert
           type="warning"
           showIcon
@@ -231,191 +508,50 @@ function CatalogManager() {
         className="catalog-columns"
         aria-label={t("Hiyerarşik kod yönetimi")}
       >
-        {faultCodeFields.map((field, index) => {
-          const parent = index ? chain[index - 1] : null,
-            enabled = canSelect(index),
-            nodes = enabled
-              ? active.filter(
-                  (node) =>
-                    node.field === field.key &&
-                    node.parentId === (parent?.id ?? null),
-                )
-              : [];
-          const visible = nodes.filter((node) =>
-            matchesFaultCode(
-              search[index],
-              node.code +
-                " " +
-                (language === "en" ? node.descriptionEn : node.description),
-            ),
-          );
-          return (
-            <section
-              className={"catalog-column" + (!enabled ? " inactive" : "")}
-              key={field.key}
-              aria-labelledby={`catalog-column-${index}`}
-            >
-              <header>
-                <div>
-                  <span className="catalog-step">{index + 1}</span>
-                  <h3 id={`catalog-column-${index}`}>
-                    {t(columnTitles[index])} <small>({prefixes[index]})</small>
-                  </h3>
-                </div>
-                <Button
-                  size="small"
-                  type="text"
-                  icon={<PlusOutlined aria-hidden />}
-                  disabled={!enabled || pending}
-                  onClick={() =>
-                    openEditor({ index, parentId: parent?.id ?? null })
-                  }
-                >
-                  {t("Ekle")}
-                </Button>
-              </header>
-              <div className="catalog-parent">
-                {parent ? (
-                  <Tag>
-                    {t("Bağlı")}: {parent.code}
-                  </Tag>
-                ) : index === 0 ? (
-                  <span>{t("Ana kategoriler")}</span>
-                ) : (
-                  <span>{t("Üst kod seçilmedi")}</span>
-                )}
-                <span>{nodes.length}</span>
-              </div>
-              <Input.Search
-                allowClear
-                disabled={!enabled}
-                placeholder={t("Kod veya açıklama ara")}
-                aria-label={`${t(field.label)} ${t("Ara")}`}
-                value={search[index]}
-                onChange={(event) =>
-                  setSearch((old) =>
-                    old.map((value, i) =>
-                      i === index ? event.target.value : value,
-                    ),
-                  )
-                }
-              />
-              <div className="catalog-node-list">
-                {!enabled ? (
-                  <div className="catalog-column-empty">
-                    <LockOutlined aria-hidden />
-                    <p>{t("Soldaki sütundan bir kayıt seçiniz")}</p>
-                  </div>
-                ) : !visible.length ? (
-                  <Empty
-                    image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description={t("Kayıt bulunamadı")}
-                  />
-                ) : (
-                  visible.map((node) => {
-                    const chosen = chain[index]?.id === node.id,
-                      children = active.filter(
-                        (child) => child.parentId === node.id,
-                      ).length,
-                      dependent =
-                        descendants(catalog.nodes, node.id).filter(
-                          (id) =>
-                            catalog.nodes.find((x) => x.id === id)?.active,
-                        ).length - 1;
-                    return (
-                      <div
-                        key={node.id}
-                        className={"catalog-node" + (chosen ? " selected" : "")}
-                      >
-                        <button
-                          className="catalog-node-select"
-                          aria-pressed={chosen}
-                          onClick={() => {
-                            setSelected((old) =>
-                              old.map((value, i) =>
-                                i < index
-                                  ? value
-                                  : i === index
-                                    ? node.id
-                                    : null,
-                              ),
-                            );
-                            setSearch((old) =>
-                              old.map((value, i) => (i > index ? "" : value)),
-                            );
-                          }}
-                        >
-                          <span className="catalog-node-code">{node.code}</span>
-                          <span className="catalog-node-description">
-                            {language === "en"
-                              ? node.descriptionEn
-                              : node.description}
-                          </span>
-                          {index < 3 && (
-                            <span className="catalog-node-children">
-                              {children} {t("Alt kod")}
-                              <RightOutlined aria-hidden />
-                            </span>
-                          )}
-                        </button>
-                        <div className="catalog-node-actions">
-                          <Tooltip title={t("Düzenle")}>
-                            <Button
-                              type="text"
-                              size="small"
-                              aria-label={`${node.code} ${t("Düzenle")}`}
-                              disabled={pending}
-                              icon={<EditOutlined aria-hidden />}
-                              onClick={() =>
-                                openEditor({
-                                  index,
-                                  node,
-                                  parentId: node.parentId,
-                                })
-                              }
-                            />
-                          </Tooltip>
-                          <Popconfirm
-                            title={t("Kod silinsin mi?")}
-                            description={
-                              dependent
-                                ? t(
-                                    "{n} bağlı alt kod da seçimlerden kaldırılacak.",
-                                    { n: dependent },
-                                  )
-                                : t(
-                                    "Kod seçimlerden kaldırılır; geçmiş kayıtlar korunur.",
-                                  )
-                            }
-                            okText={t("Sil")}
-                            cancelText={t("Vazgeç")}
-                            onConfirm={async () => {
-                              if (await apply({ kind: "delete", id: node.id }))
-                                setSelected((old) =>
-                                  old.map((value, i) =>
-                                    i >= index ? null : value,
-                                  ),
-                                );
-                            }}
-                          >
-                            <Button
-                              type="text"
-                              size="small"
-                              danger
-                              disabled={pending}
-                              aria-label={`${node.code} ${t("Sil")}`}
-                              icon={<DeleteOutlined aria-hidden />}
-                            />
-                          </Popconfirm>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </section>
-          );
-        })}
+        {faultCodeFields.map((field, index) => (
+          <CatalogColumn
+            key={`${field.key}-${selected[index - 1]?.id ?? "none"}`}
+            index={index}
+            parent={selected[index - 1] ?? null}
+            chosen={selected[index]}
+            pending={pending}
+            edit={openEditor}
+            select={(node) =>
+              setSelected((old) =>
+                old.map((value, i) =>
+                  i < index ? value : i === index ? node : null,
+                ),
+              )
+            }
+            toggle={async (node, active) => {
+              const result = await apply({
+                kind: "edit",
+                id: node.id,
+                isActive: active,
+              });
+              if (result?.node)
+                setSelected((old) =>
+                  old[index]?.id !== node.id
+                    ? old
+                    : old.map((value, i) =>
+                        i < index
+                          ? value
+                          : i === index
+                            ? value?.id === node.id
+                              ? result.node!
+                              : value
+                            : null,
+                      ),
+                );
+            }}
+            remove={async (id) => {
+              if (await apply({ kind: "delete", id }))
+                setSelected((old) =>
+                  old.map((value, i) => (i >= index ? null : value)),
+                );
+            }}
+          />
+        ))}
       </div>
       <Modal
         open={!!editor}
@@ -423,6 +559,9 @@ function CatalogManager() {
         okText={t("Kaydet")}
         cancelText={t("Vazgeç")}
         confirmLoading={pending}
+        closable={!pending}
+        keyboard={!pending}
+        mask={{ closable: !pending }}
         onCancel={() => !pending && setEditor(null)}
         onOk={() => form.submit()}
         destroyOnHidden
@@ -435,6 +574,8 @@ function CatalogManager() {
             code: string;
             description: string;
             descriptionEn?: string;
+            mappingCode?: string | null;
+            isActive?: boolean;
           }) => {
             if (!editor) return;
             const result = await apply(
@@ -446,15 +587,16 @@ function CatalogManager() {
                     parentId: editor.parentId,
                     ...values,
                   },
+              editor.revision,
             );
-            if (result) {
+            if (result?.node) {
               setSelected((old) =>
                 old.map((value, i) =>
-                  i === editor.index
-                    ? values.code.trim().toUpperCase()
-                    : i > editor.index
-                      ? null
-                      : value,
+                  i < editor.index
+                    ? value
+                    : i === editor.index
+                      ? result.node!
+                      : null,
                 ),
               );
               setEditor(null);
@@ -480,6 +622,32 @@ function CatalogManager() {
             }
           >
             <Input maxLength={6} />
+          </Form.Item>
+          <Form.Item
+            name="mappingCode"
+            label={t("Mapping Kodu")}
+            rules={[{ max: 100 }]}
+          >
+            <Input
+              maxLength={100}
+              placeholder="OMS_ARZ_01"
+              className="mapping-input"
+              onBlur={() =>
+                form.setFieldValue(
+                  "mappingCode",
+                  String(form.getFieldValue("mappingCode") ?? "")
+                    .trim()
+                    .toUpperCase(),
+                )
+              }
+            />
+          </Form.Item>
+          <Form.Item
+            name="isActive"
+            label={t("Aktif Durum")}
+            valuePropName="checked"
+          >
+            <Switch />
           </Form.Item>
           <Form.Item
             name="description"

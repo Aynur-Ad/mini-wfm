@@ -1,4 +1,4 @@
-import { FailureCodeCatalog } from './entities/failure-code-catalog.entity.js';
+import { CatalogFilter } from './entities/catalog-filter.entity.js';
 import { FailureCatalogService } from './failure-catalog.service.js';
 import { FailureCodesController } from './failure-codes.controller.js';
 import { OverdueWorkOrdersService } from './overdue-work-orders.service.js';
@@ -16,7 +16,7 @@ import { WorkOrdersService } from './work-orders.service.js';
     TypeOrmModule.forFeature([
       WorkOrder,
       WorkOrderStatusHistory,
-      FailureCodeCatalog,
+      CatalogFilter,
     ]),
   ],
   controllers: [

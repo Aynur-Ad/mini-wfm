@@ -232,7 +232,22 @@ export class WorkOrdersService {
       const codeError = faultCodeUpdateError(
         order,
         dto,
-        (await this.catalog?.snapshot(manager, true))?.nodes,
+        await this.catalog?.selectionNodes(
+          Object.fromEntries(
+            (
+              [
+                'reasonCode',
+                'causeCode',
+                'rootCauseCode',
+                'resolutionCode',
+              ] as const
+            ).map((field) => [
+              field,
+              dto[field] === undefined ? order[field] : dto[field],
+            ]),
+          ),
+          manager,
+        ),
       );
       if (codeError) fail(400, codeError);
       const changes: Partial<
@@ -471,7 +486,7 @@ export class WorkOrdersService {
     manager: EntityManager,
     current?: FaultSelection,
   ): Promise<void> {
-    const nodes = (await this.catalog?.snapshot(manager, true))?.nodes;
+    const nodes = await this.catalog?.selectionNodes(dto, manager);
     const error = faultCodeError(dto, nodes, current);
     if (error) fail(400, error);
   }
