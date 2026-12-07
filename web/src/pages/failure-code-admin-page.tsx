@@ -17,6 +17,7 @@ import {
 } from "antd";
 import {
   CheckCircleOutlined,
+  ClearOutlined,
   CopyOutlined,
   DeleteOutlined,
   DownloadOutlined,
@@ -71,6 +72,7 @@ function CatalogColumn({
   chosen,
   pending,
   select,
+  clear,
   edit,
   remove,
   toggle,
@@ -80,6 +82,7 @@ function CatalogColumn({
   chosen: CatalogNode | null;
   pending: boolean;
   select: (node: CatalogNode) => void;
+  clear: () => void;
   edit: (value: Editor) => void;
   remove: (id: string) => Promise<void>;
   toggle: (node: CatalogNode, active: boolean) => Promise<void>;
@@ -110,15 +113,33 @@ function CatalogColumn({
             {t(columnTitles[index])} <small>({prefixes[index]})</small>
           </h3>
         </div>
-        <Button
-          size="small"
-          type="text"
-          icon={<PlusOutlined aria-hidden />}
-          disabled={!enabled || pending}
-          onClick={() => edit({ index, parentId: parent?.id ?? null })}
-        >
-          {t("Ekle")}
-        </Button>
+        <Space size={2}>
+          {chosen && (
+            <Tooltip title={t("Seçimi temizle")}>
+              <Button
+                size="small"
+                type="text"
+                disabled={pending}
+                aria-label={`${t(columnTitles[index])} ${t("Seçimi temizle")}`}
+                icon={<ClearOutlined aria-hidden />}
+                onClick={() => {
+                  setSearch("");
+                  setScrollTop(0);
+                  clear();
+                }}
+              />
+            </Tooltip>
+          )}
+          <Button
+            size="small"
+            type="text"
+            icon={<PlusOutlined aria-hidden />}
+            disabled={!enabled || pending}
+            onClick={() => edit({ index, parentId: parent?.id ?? null })}
+          >
+            {t("Ekle")}
+          </Button>
+        </Space>
       </header>
       <div className="catalog-parent">
         {parent ? (
@@ -360,6 +381,13 @@ function CatalogManager() {
     null,
     null,
   ]);
+  const [selectionRevision, setSelectionRevision] = useState(0);
+  const clearAll = () => {
+    setSelected([null, null, null, null]);
+    setSelectionRevision((value) => value + 1);
+  };
+  const clearFrom = (index: number) =>
+    setSelected((old) => old.map((value, i) => (i < index ? value : null)));
   const [editor, setEditor] = useState<Editor | null>(null),
     [pending, setPending] = useState(false),
     [error, setError] = useState<string | null>(null),
@@ -439,6 +467,15 @@ function CatalogManager() {
             >
               {t("Sadece Yönetici (Admin)")}
             </Tag>
+            {selected.some(Boolean) && (
+              <Button
+                disabled={pending}
+                icon={<ClearOutlined aria-hidden />}
+                onClick={clearAll}
+              >
+                {t("Seçimi temizle")}
+              </Button>
+            )}
             <Popconfirm
               title={t("Varsayılan kataloğa dönülsün mü?")}
               description={t(
@@ -510,16 +547,21 @@ function CatalogManager() {
       >
         {faultCodeFields.map((field, index) => (
           <CatalogColumn
-            key={`${field.key}-${selected[index - 1]?.id ?? "none"}`}
+            key={`${selectionRevision}-${field.key}-${selected[index - 1]?.id ?? "none"}`}
             index={index}
             parent={selected[index - 1] ?? null}
             chosen={selected[index]}
             pending={pending}
             edit={openEditor}
+            clear={() => clearFrom(index)}
             select={(node) =>
               setSelected((old) =>
                 old.map((value, i) =>
-                  i < index ? value : i === index ? node : null,
+                  i < index
+                    ? value
+                    : i === index && old[index]?.id !== node.id
+                      ? node
+                      : null,
                 ),
               )
             }

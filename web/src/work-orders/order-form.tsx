@@ -1,3 +1,4 @@
+import { PriorityLabel } from "./order-ui";
 import { faultCodeFields } from "./fault-codes";
 import { FaultCodeFields } from "./fault-code-fields";
 import { BackNavigation } from "../components/back-navigation";
@@ -103,7 +104,14 @@ export function OrderForm({
             label={t("Öncelik")}
             rules={[{ required: true }]}
           >
-            <Select options={priorityOptions(t)} />
+            <Select
+              optionFilterProp="searchLabel"
+              options={priorityOptions(t).map((option) => ({
+                ...option,
+                searchLabel: option.label,
+                label: <PriorityLabel priority={option.value} />,
+              }))}
+            />
           </Form.Item>
           <Form.Item
             name="dueAt"

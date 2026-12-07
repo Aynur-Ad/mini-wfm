@@ -27,7 +27,7 @@ import { useReturnNavigate } from "../navigation/use-smart-navigation";
 import { useSession } from "../auth/use-session";
 import { createWorkOrder, ordersKey } from "../work-orders/work-orders.api";
 import { OrderForm } from "../work-orders/order-form";
-import { PriorityTag, StatusTag } from "../work-orders/order-ui";
+import { PriorityLabel, PriorityTag, StatusTag } from "../work-orders/order-ui";
 import {
   canWriteOrders,
   displayDate,
@@ -239,7 +239,12 @@ export function WorkOrdersPage() {
             placeholder={t(
               table.filters.priority?.values?.length === 0 ? "Hiçbiri" : "Tümü",
             )}
-            options={priorityOptions(t)}
+            optionFilterProp="searchLabel"
+            options={priorityOptions(t).map((option) => ({
+              ...option,
+              searchLabel: option.label,
+              label: <PriorityLabel priority={option.value} />,
+            }))}
             value={table.filters.priority?.values ?? []}
             onChange={(values) => setChoices("priority", values)}
           />

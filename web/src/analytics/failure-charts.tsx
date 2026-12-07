@@ -23,9 +23,13 @@ export function CountBars({
   return (
     <div className="failure-count-bars">
       {items.map((item, index) => (
-        <Tooltip key={item.key} title={label(item)}>
+        <Tooltip
+          key={item.key}
+          title={item.key === "other" ? t("Diğer") : label(item)}
+        >
           <button
             type="button"
+            disabled={!onSelect}
             className={selected === item.key ? "selected" : ""}
             onClick={() => onSelect?.(item)}
             aria-pressed={selected === item.key}
@@ -37,7 +41,7 @@ export function CountBars({
             }
           >
             <span className="failure-bar-heading">
-              <span>{label(item)}</span>
+              <span>{item.key === "other" ? t("Diğer") : label(item)}</span>
               <strong>
                 {item.count.toLocaleString(language)}{" "}
                 <small>
@@ -116,10 +120,13 @@ export function FailureDonut({
       </div>
       <div className="failure-donut-legend">
         {segments.map((item, index) => (
-          <Tooltip title={label(item)} key={item.key}>
+          <Tooltip
+            title={item.key === "other" ? t("Diğer") : label(item)}
+            key={item.key}
+          >
             <button
               type="button"
-              disabled={item.key === "other"}
+              disabled={!onSelect}
               aria-pressed={selected === item.key}
               onClick={() => onSelect?.(item)}
             >
@@ -128,7 +135,7 @@ export function FailureDonut({
                   background: analysisColors[index % analysisColors.length],
                 }}
               />
-              <span>{label(item)}</span>
+              <span>{item.key === "other" ? t("Diğer") : label(item)}</span>
               <strong>
                 {item.count}
                 <small>{((100 * item.count) / total).toFixed(1)}%</small>

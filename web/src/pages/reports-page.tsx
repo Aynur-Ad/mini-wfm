@@ -22,6 +22,7 @@ import {
   ClockCircleOutlined,
   ScheduleOutlined,
   ReloadOutlined,
+  ClearOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { PageHeader } from "../components/page-header";
@@ -234,6 +235,17 @@ function TeamReportContent() {
             />
           </div>
           <Space className="report-quick" wrap>
+            <Button
+              icon={<ClearOutlined aria-hidden />}
+              onClick={() =>
+                setFilters({
+                  from: monday().toISOString(),
+                  to: monday().add(7, "day").toISOString(),
+                })
+              }
+            >
+              {t("Filtreleri temizle")}
+            </Button>
             <Button onClick={() => quick("today")}>{t("Bugün")}</Button>
             <Button onClick={() => quick("week")}>{t("Bu hafta")}</Button>
             <Button onClick={() => quick("month")}>{t("Bu ay")}</Button>

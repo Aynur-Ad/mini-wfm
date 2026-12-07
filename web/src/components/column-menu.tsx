@@ -53,7 +53,7 @@ interface Props {
   disabled?: boolean;
   sortable?: boolean;
   kind?: "text" | "select" | "date" | "number";
-  options?: { value: string; label: string }[];
+  options?: { value: string; label: string; icon?: string }[];
   filter?: FieldFilter;
   onFilter: (filter: FieldFilter) => void;
   sort?: TableSort["direction"];
@@ -217,7 +217,21 @@ export function ColumnMenu({
                             )
                           }
                         >
-                          {option.label}
+                          {option.icon ? (
+                            <span className="priority-label">
+                              <img
+                                src={option.icon}
+                                width={20}
+                                height={20}
+                                alt=""
+                                aria-hidden="true"
+                                draggable={false}
+                              />
+                              <span>{option.label}</span>
+                            </span>
+                          ) : (
+                            option.label
+                          )}
                         </Checkbox>
                       ))}
                       {!visible.length && <p>{t("Seçenek bulunamadı")}</p>}

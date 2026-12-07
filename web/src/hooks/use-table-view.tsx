@@ -65,7 +65,11 @@ export function useTableView<T>(
       const options =
         field.kind === "select"
           ? [...presentValues]
-              .map((value) => ({ value, label: labels.get(value) ?? value }))
+              .map((value) => ({
+                value,
+                label: labels.get(value) ?? value,
+                icon: field.optionIcon?.(value),
+              }))
               .sort((a, b) =>
                 a.label.localeCompare(b.label, language, { numeric: true }),
               )
