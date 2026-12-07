@@ -1,3 +1,5 @@
+import { GeoModule } from './geo/geo.module.js';
+import { RedisModule } from './common/redis/redis.module.js';
 import { FailureCodesController } from './work-orders/failure-codes.controller.js';
 import { ReportsController } from './reports/reports.controller.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
@@ -35,6 +37,8 @@ import { WorkforceUsersController } from './workforce_users/workforce_users.cont
 @Module({
   // bu modülün ihtiyaç duyduğu diğer alt modülleri ekleyen dizi.
   imports: [
+    RedisModule,
+    GeoModule,
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',

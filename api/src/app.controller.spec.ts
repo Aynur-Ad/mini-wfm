@@ -17,9 +17,15 @@ describe('AppController', () => {
     controller = module.get(AppController);
   });
 
-  it('health isteğini service metoduna aktarır ve pong yanıtını döndürür', async () => {
-    service.getHealth.mockReturnValue(of('pong'));
-    expect(await firstValueFrom(controller.getHealth())).toBe('pong');
+  it('health isteğini service metoduna aktarır ve durumları döndürür', async () => {
+    service.getHealth.mockReturnValue(
+      of({ status: 'ok', workforce: 'up', redis: 'up' }),
+    );
+    expect(await firstValueFrom(controller.getHealth())).toEqual({
+      status: 'ok',
+      workforce: 'up',
+      redis: 'up',
+    });
     expect(service.getHealth).toHaveBeenCalledTimes(1);
   });
 

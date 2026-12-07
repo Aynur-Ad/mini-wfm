@@ -199,3 +199,19 @@ describe('Gecikme kontrolü cron ayarı', () => {
     },
   );
 });
+
+describe('Redis adresi', () => {
+  it('varsayılan adresi kullanır', () => {
+    expect(validateEnvironment(valid).REDIS_URL).toBe('redis://127.0.0.1:6379');
+  });
+  it.each([
+    'http://localhost:6379',
+    'redis://',
+    'redis://localhost/not-a-db',
+    'redis://localhost?password=secret',
+  ])('geçersiz adresi değerini sızdırmadan reddeder: %s', (REDIS_URL) => {
+    expect(() => validateEnvironment({ ...valid, REDIS_URL })).toThrow(
+      'REDIS_URL',
+    );
+  });
+});

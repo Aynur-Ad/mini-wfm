@@ -5,6 +5,7 @@ import {
   normalizeUsername,
 } from '../accounts/password-policy.js';
 export interface Environment {
+  REDIS_URL: string;
   OVERDUE_CHECK_CRON: string;
   TIMEZONE_OFFSET_MINUTES: number;
   MIN_REST_HOURS: number;
@@ -33,6 +34,7 @@ type Setting = {
 
 // Her uygulama yalnızca kendi ihtiyaç duyduğu ayarları tanımlar.
 const schema: Record<keyof Environment, Setting> = {
+  REDIS_URL: { type: 'string', default: 'redis://127.0.0.1:6379' },
   OVERDUE_CHECK_CRON: { type: 'string', default: '0 */15 * * * *' },
   TIMEZONE_OFFSET_MINUTES: {
     type: 'integer',
@@ -172,6 +174,24 @@ export function validateEnvironment(
       errors.push('OVERDUE_CHECK_CRON: geçerli bir cron ifadesi olmalıdır.');
     }
   }
+  if (typeof result.REDIS_URL === 'string') {
+    try {
+      const url = new URL(result.REDIS_URL);
+      if (
+        !['redis:', 'rediss:'].includes(url.protocol) ||
+        !url.hostname ||
+        url.search ||
+        url.hash ||
+        (url.pathname && url.pathname !== '/' && !/^\/\d+$/.test(url.pathname))
+      )
+        throw new Error();
+    } catch {
+      errors.push(
+        'REDIS_URL: geçerli bir redis:// veya rediss:// adresi olmalıdır.',
+      );
+    }
+  }
+
   if (errors.length > 0) {
     // Değerleri yazdırma: hata mesajında şifreler görünmemeli.
     throw new Error(`Ortam ayarları geçersiz:\n${errors.join('\n')}`);

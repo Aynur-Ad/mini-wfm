@@ -92,3 +92,39 @@ describe('JWT imza anahtarı', () => {
     }
   });
 });
+
+describe('Redis adresi', () => {
+  it('varsayılan adresi kullanır', () => {
+    expect(validateEnvironment(valid).REDIS_URL).toBe('redis://127.0.0.1:6379');
+  });
+  it.each([
+    'http://localhost:6379',
+    'redis://',
+    'redis://localhost/not-a-db',
+    'redis://localhost?password=secret',
+  ])('geçersiz adresi değerini sızdırmadan reddeder: %s', (REDIS_URL) => {
+    expect(() => validateEnvironment({ ...valid, REDIS_URL })).toThrow(
+      'REDIS_URL',
+    );
+  });
+});
+
+describe('Nominatim ayarları', () => {
+  it.each([
+    'file:///tmp/search',
+    'https://user:secret@example.com/search',
+    'not-a-url',
+  ])('geçersiz sağlayıcı URL reddedilir: %s', (NOMINATIM_URL) => {
+    expect(() => validateEnvironment({ ...valid, NOMINATIM_URL })).toThrow(
+      'NOMINATIM_URL',
+    );
+  });
+  it('header enjeksiyonu reddedilir', () => {
+    expect(() =>
+      validateEnvironment({
+        ...valid,
+        NOMINATIM_USER_AGENT: 'Ekipera\r\nX-Test: 1',
+      }),
+    ).toThrow('NOMINATIM_USER_AGENT');
+  });
+});
