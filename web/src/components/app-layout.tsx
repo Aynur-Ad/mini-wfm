@@ -43,7 +43,10 @@ const groups = [
   {
     name: "İş yönetimi",
     icon: <ScheduleOutlined />,
-    pages: [{ path: "/work-orders", label: "İş Emirleri" }],
+    pages: [
+      { path: "/work-orders", label: "İş Emirleri" },
+      { path: "/map", label: "Harita" },
+    ],
   },
   {
     name: "Organizasyon",
@@ -67,6 +70,7 @@ export function AppLayout() {
   const dark = useDarkMode();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const isMapPage = pathname === "/map" || pathname === "/map/";
   const queryClient = useQueryClient();
   const { account } = useSession();
   const user = account.data;
@@ -91,7 +95,11 @@ export function AppLayout() {
   }
 
   return (
-    <Layout className="workspace-layout">
+    <Layout
+      className={
+        isMapPage ? "workspace-layout workspace-layout-map" : "workspace-layout"
+      }
+    >
       <nav
         aria-label={t("Ana menü")}
         className={expanded ? "side-nav expanded" : "side-nav"}
@@ -255,8 +263,16 @@ export function AppLayout() {
             </div>
           )}
         </Layout.Header>
-        <Layout.Content className="workspace-content">
-          <CatalogSync><Outlet /></CatalogSync>
+        <Layout.Content
+          className={
+            isMapPage
+              ? "workspace-content workspace-map-content"
+              : "workspace-content"
+          }
+        >
+          <CatalogSync>
+            <Outlet />
+          </CatalogSync>
         </Layout.Content>
       </Layout>
     </Layout>

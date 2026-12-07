@@ -1,0 +1,70 @@
+.workspace-layout.workspace-layout-map {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.workspace-content.workspace-map-content {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  min-height: 0;
+  align-self: stretch;
+  display: flex;
+}
+.work-order-map-page {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.work-order-map-canvas {
+  height: 100%;
+  width: 100%;
+  z-index: 0;
+  font-family: inherit;
+}
+.map-information {
+  position: absolute;
+  top: 16px;
+  left: 64px;
+  width: min(410px, calc(100% - 150px));
+  z-index: 1;
+  padding: 14px;
+  background: var(--surface);
+  color: var(--strong);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 4px 18px #0d3b3826;
+}
+.map-information-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.map-information h1 {
+  margin: 0;
+  font-size: 18px;
+}
+.map-information p {
+  margin: 0;
+}
+.map-load-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.map-home-control {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 1000;
+}
+.work-order-map-canvas .leaflet-control-attribution {
+  background: #fffffff0;
+  color: #243746;
+}
+.work-order-map-canvas .leaflet-control-attribution a {
+  color: #134e4a;
+}
