@@ -1,3 +1,5 @@
+import { OrderLocationFields } from "./order-location-fields";
+import { apiErrorMessage } from "../api/http";
 import { PriorityLabel } from "./order-ui";
 import { faultCodeFields } from "./fault-codes";
 import { FaultCodeFields } from "./fault-code-fields";
@@ -19,7 +21,7 @@ export function OrderForm({
 }: {
   order?: WorkOrder;
   pending: boolean;
-  onSave: (input: WorkOrderInput) => void;
+  onSave: (input: WorkOrderInput) => void | Promise<unknown>;
   onClose: () => void;
 }) {
   const t = useTranslation();
@@ -61,7 +63,7 @@ export function OrderForm({
               }
             : { priority: "MEDIUM", faultCodeVersion: "edas-v2" }
         }
-        onFinish={({
+        onFinish={async ({
           title,
           description,
           priority,
@@ -71,19 +73,37 @@ export function OrderForm({
           rootCauseCode,
           resolutionCode,
           faultCodeVersion,
-        }) =>
-          onSave({
-            faultCodeVersion,
-            title: title.trim(),
-            description: description?.trim() || null,
-            priority,
-            dueAt: dueAt.toISOString(),
-            reasonCode: reasonCode ?? null,
-            causeCode: causeCode ?? null,
-            rootCauseCode: rootCauseCode ?? null,
-            resolutionCode: resolutionCode ?? null,
-          })
-        }
+          location,
+          address,
+        }) => {
+          try {
+            await onSave({
+              faultCodeVersion,
+              location: location ?? null,
+              address: address?.trim() || null,
+              title: title.trim(),
+              description: description?.trim() || null,
+              priority,
+              dueAt: dueAt.toISOString(),
+              reasonCode: reasonCode ?? null,
+              causeCode: causeCode ?? null,
+              rootCauseCode: rootCauseCode ?? null,
+              resolutionCode: resolutionCode ?? null,
+            });
+          } catch (error) {
+            if (
+              apiErrorMessage(error, "").includes(
+                "Konum Türkiye sınırları dışında",
+              )
+            )
+              form.setFields([
+                {
+                  name: "location",
+                  errors: [t("Konum Türkiye sınırları dışında")],
+                },
+              ]);
+          }
+        }}
       >
         <Form.Item
           name="title"
@@ -137,6 +157,7 @@ export function OrderForm({
             />
           </Form.Item>
         </div>
+        <OrderLocationFields disabled={pending} />
         <FaultCodeFields disabled={pending} />
       </Form>
     </Modal>

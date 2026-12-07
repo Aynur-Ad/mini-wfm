@@ -98,6 +98,8 @@ describe("İş emri detayı", () => {
     expect(mock.update).toHaveBeenCalledWith(1, 1, {
       faultCodeVersion: "edas-v2",
       title: "Düzenlenen başlık",
+      location: null,
+      address: null,
       description: order.description,
       priority: "HIGH",
       reasonCode: null,

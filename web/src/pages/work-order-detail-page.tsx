@@ -336,7 +336,7 @@ function OrderDetails({ id }: { id: number }) {
         <OrderForm
           order={editing}
           pending={edit.isPending}
-          onSave={(input) => edit.mutate({ original: editing, input })}
+          onSave={(input) => edit.mutateAsync({ original: editing, input })}
           onClose={() => setEditing(undefined)}
         />
       )}
