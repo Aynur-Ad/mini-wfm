@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router-dom";
 import {
   act,
   fireEvent,
@@ -10,15 +11,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MapPage } from "./map-page";
 import { getWorkOrderMap } from "../../api/work-order-map";
 
+vi.mock("../../hooks/use-workspace-records", () => ({
+  useWorkspaceTeams: () => ({ data: [], isPending: false, isError: false }),
+}));
+
 vi.mock("../../api/work-order-map", () => ({ getWorkOrderMap: vi.fn() }));
 const getMap = vi.mocked(getWorkOrderMap);
 let client: QueryClient;
 
-function setup() {
+function setup(entry = "/map") {
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MapPage />
+      <MemoryRouter initialEntries={[entry]}>
+        <MapPage />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -125,6 +132,49 @@ describe("map page with Leaflet", () => {
       ).toBeTruthy(),
     );
     expect(view.container.querySelector(".leaflet-container")).toBe(canvas);
+    view.unmount();
+  });
+  it("applies a shared filter to the API and pins, then clears it without remounting the map", async () => {
+    const high = {
+      id: 1,
+      code: "IE-HIGH",
+      title: "Acil bakım",
+      priority: "HIGH" as const,
+      status: "OPEN" as const,
+      teamId: null,
+      dueAt: "2020-01-01T00:00:00Z",
+      isOverdue: true,
+      address: null,
+      location: { lat: 41.0082, lng: 28.9784 },
+    };
+    const low = {
+      ...high,
+      id: 2,
+      code: "IE-LOW",
+      priority: "LOW" as const,
+      isOverdue: false,
+      location: { lat: 41.04, lng: 29.05 },
+    };
+    getMap.mockImplementation(async (_bbox, _signal, filters) => ({
+      items: filters?.priority === "HIGH" ? [high] : [high, low],
+      truncated: false,
+    }));
+    const view = setup("/map?priority=HIGH&overdue=true");
+    const canvas = view.container.querySelector(".leaflet-container");
+    await screen.findByRole("button", { name: "IE-HIGH · Yüksek · Gecikmiş" });
+    expect(getMap.mock.calls[0][2]).toEqual({
+      priority: "HIGH",
+      overdue: true,
+    });
+    expect(screen.queryByRole("button", { name: "IE-LOW · Düşük" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Filtreleri sıfırla" }));
+    await screen.findByRole("button", { name: "IE-LOW · Düşük" });
+    expect(getMap.mock.calls[1][2]).toEqual({});
+    expect(view.container.querySelector(".leaflet-container")).toBe(canvas);
+    expect(
+      screen.getByRole("complementary", { name: "Harita açıklaması" }),
+    ).toBeTruthy();
+    expect(screen.getByText("Kırmızı halka: gecikmiş iş emri")).toBeTruthy();
     view.unmount();
   });
 });

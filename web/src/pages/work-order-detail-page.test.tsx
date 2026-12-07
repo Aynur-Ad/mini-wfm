@@ -181,4 +181,29 @@ describe("İş emri detayı", () => {
     expect(screen.getByText("KNK-02")).toBeTruthy();
     expect(screen.getByText("CZM-05")).toBeTruthy();
   });
+  it("shows a small map only for an order with a location, preserving the detail and history", async () => {
+    mock.get.mockResolvedValue({
+      ...order,
+      location: { lat: 41.037, lng: 28.9857 },
+      address: "Taksim, İstanbul",
+    });
+    renderOrder();
+    const region = await screen.findByRole("region", { name: "Konum" });
+    expect(within(region).getByText("Taksim, İstanbul")).toBeTruthy();
+    expect(within(region).getByText(/41.037000/)).toBeTruthy();
+    expect(
+      await within(region).findByRole("button", { name: order.code }),
+    ).toBeTruthy();
+    expect(
+      within(region).getByRole("link", { name: "OpenStreetMap" }),
+    ).toBeTruthy();
+    expect(screen.getByText("İş emri oluşturuldu")).toBeTruthy();
+    expect(mock.update).not.toHaveBeenCalled();
+    expect(mock.change).not.toHaveBeenCalled();
+  });
+  it("does not add a map section to an order without a location", async () => {
+    renderOrder();
+    await screen.findByText("İş emri oluşturuldu");
+    expect(screen.queryByRole("region", { name: "Konum" })).toBeNull();
+  });
 });

@@ -5,9 +5,11 @@ import {
   MapContainer,
   TileLayer,
   useMapEvents,
+  useMap,
 } from "react-leaflet";
 import type { MapBounds } from "./map-bounds";
 import "leaflet/dist/leaflet.css";
+import "./base-map.css";
 
 import { ISTANBUL_CENTER, ISTANBUL_ZOOM } from "./map-config";
 
@@ -42,25 +44,39 @@ function ViewportEvents({
       ]);
     };
     publish();
+  }, [map, onBounds]);
+  return null;
+}
+
+function MapResize() {
+  const map = useMap();
+  useEffect(() => {
     const observer = new ResizeObserver(() => map.invalidateSize());
     observer.observe(map.getContainer());
     return () => observer.disconnect();
-  }, [map, onBounds]);
+  }, [map]);
   return null;
 }
 
 export function BaseMap({
   onBounds,
   children,
+  center = ISTANBUL_CENTER,
+  zoom = ISTANBUL_ZOOM,
+  scrollWheelZoom = true,
 }: {
-  onBounds: (bounds: MapBounds | null) => void;
+  onBounds?: (bounds: MapBounds | null) => void;
   children?: ReactNode;
+  center?: [number, number];
+  zoom?: number;
+  scrollWheelZoom?: boolean;
 }) {
   return (
     <MapContainer
       className="work-order-map-canvas"
-      center={ISTANBUL_CENTER}
-      zoom={ISTANBUL_ZOOM}
+      center={center}
+      zoom={zoom}
+      scrollWheelZoom={scrollWheelZoom}
       minZoom={5}
       maxZoom={19}
       attributionControl={false}
@@ -71,7 +87,8 @@ export function BaseMap({
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         maxZoom={19}
       />
-      <ViewportEvents onBounds={onBounds} />
+      <MapResize />
+      {onBounds && <ViewportEvents onBounds={onBounds} />}
       {children}
     </MapContainer>
   );

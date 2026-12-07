@@ -1,3 +1,8 @@
+import { MapFilters } from "./map-filters";
+import { useMapFilters } from "../../hooks/use-map-filters";
+import { useWorkspaceTeams } from "../../hooks/use-workspace-records";
+import { WorkOrderLayer } from "../../components/map/work-order-layer";
+import { MapLegend } from "../../components/map/map-legend";
 import { useState } from "react";
 import { Alert, Button, Spin } from "antd";
 import { useMap } from "react-leaflet";
@@ -31,7 +36,9 @@ function IstanbulControl() {
 export function MapPage() {
   const t = useTranslation();
   const [bounds, setBounds] = useState<MapBounds | null>(null);
-  const query = useWorkOrderMap(bounds);
+  const { filters, setFilters, resetFilters } = useMapFilters();
+  const teams = useWorkspaceTeams();
+  const query = useWorkOrderMap(bounds, filters);
   const tooMany =
     query.area.kind === "too-large" || query.data?.truncated === true;
   const waiting =
@@ -40,8 +47,13 @@ export function MapPage() {
     <section className="work-order-map-page" aria-label={t("Harita")}>
       <BaseMap onBounds={setBounds}>
         <IstanbulControl />
+        <WorkOrderLayer
+          items={query.layerData?.items ?? []}
+          teams={teams.data ?? []}
+        />
       </BaseMap>
-      <div className="map-information" aria-live="polite">
+      <MapLegend />
+      <div className="map-information">
         <div className="map-information-heading">
           <h1>
             <EnvironmentOutlined aria-hidden /> {t("Harita")}
@@ -55,40 +67,61 @@ export function MapPage() {
             {t("Yenile")}
           </Button>
         </div>
-        {tooMany ? (
+        <MapFilters
+          filters={filters}
+          teams={teams.data ?? []}
+          loading={teams.isPending}
+          onChange={setFilters}
+          onReset={resetFilters}
+        />
+        {teams.isError && (
           <Alert
             type="warning"
             showIcon
-            title={t("Bu alanda çok fazla iş emri var, yakınlaştırın")}
+            title={t("Ekipler yüklenemedi")}
+            action={
+              <Button size="small" onClick={() => void teams.refetch()}>
+                {t("Yenile")}
+              </Button>
+            }
           />
-        ) : query.area.kind === "outside" ? (
-          <Alert
-            type="info"
-            showIcon
-            title={t(
-              "İş emirleri yalnızca Türkiye sınırları içinde sorgulanabilir.",
-            )}
-          />
-        ) : query.isError && !query.isDebouncing ? (
-          <Alert
-            type="error"
-            showIcon
-            title={t("Harita verileri yüklenemedi")}
-            description={apiErrorMessage(query.error)}
-          />
-        ) : waiting ? (
-          <div className="map-load-status" role="status">
-            <Spin size="small" /> {t("Görünen alan yükleniyor…")}
-          </div>
-        ) : query.data ? (
-          <p role="status">
-            {query.data.items.length === 0
-              ? t("Bu alanda konumlu iş emri bulunamadı.")
-              : t("Görünen alanda {count} konumlu iş emri", {
-                  count: query.data.items.length,
-                })}
-          </p>
-        ) : null}
+        )}
+        <div aria-live="polite">
+          {tooMany ? (
+            <Alert
+              type="warning"
+              showIcon
+              title={t("Bu alanda çok fazla iş emri var, yakınlaştırın")}
+            />
+          ) : query.area.kind === "outside" ? (
+            <Alert
+              type="info"
+              showIcon
+              title={t(
+                "İş emirleri yalnızca Türkiye sınırları içinde sorgulanabilir.",
+              )}
+            />
+          ) : query.isError && !query.isDebouncing ? (
+            <Alert
+              type="error"
+              showIcon
+              title={t("Harita verileri yüklenemedi")}
+              description={apiErrorMessage(query.error)}
+            />
+          ) : waiting ? (
+            <div className="map-load-status" role="status">
+              <Spin size="small" /> {t("Görünen alan yükleniyor…")}
+            </div>
+          ) : query.data ? (
+            <p role="status">
+              {query.data.items.length === 0
+                ? t("Bu alanda konumlu iş emri bulunamadı.")
+                : t("Görünen alanda {count} konumlu iş emri", {
+                    count: query.data.items.length,
+                  })}
+            </p>
+          ) : null}
+        </div>
       </div>
     </section>
   );

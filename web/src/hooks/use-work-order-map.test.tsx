@@ -3,7 +3,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getWorkOrderMap } from "../api/work-order-map";
-import type { WorkOrderMapResponse } from "../api/work-order-map";
+import type {
+  WorkOrderMapFilters,
+  WorkOrderMapResponse,
+} from "../api/work-order-map";
 import { useWorkOrderMap } from "./use-work-order-map";
 import type { MapBounds } from "../components/map/map-bounds";
 
@@ -21,10 +24,19 @@ function setup(bounds: MapBounds | null = first) {
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
   const hook = renderHook(
-    ({ area }: { area: MapBounds | null }) => useWorkOrderMap(area),
+    ({
+      area,
+      filters,
+    }: {
+      area: MapBounds | null;
+      filters?: WorkOrderMapFilters;
+    }) => useWorkOrderMap(area, filters),
     {
       wrapper,
-      initialProps: { area: bounds },
+      initialProps: { area: bounds } as {
+        area: MapBounds | null;
+        filters?: WorkOrderMapFilters;
+      },
     },
   );
   return { ...hook, client };
@@ -128,6 +140,41 @@ describe("viewport queries", () => {
       await hook.result.current.refetch();
     });
     expect(getMap).toHaveBeenCalledTimes(3);
+    hook.unmount();
+    hook.client.clear();
+  });
+  it("separates filtered results, reuses filter caches and retains pins while moving", async () => {
+    const high = { items: [], truncated: true };
+    getMap
+      .mockResolvedValueOnce(empty)
+      .mockResolvedValueOnce(high)
+      .mockResolvedValue(empty);
+    const hook = setup();
+    await waitFor(() => expect(hook.result.current.data).toEqual(empty));
+    hook.rerender({
+      area: first,
+      filters: { priority: "HIGH", status: ["ASSIGNED", "OPEN"] },
+    });
+    await waitFor(() => expect(hook.result.current.data).toEqual(high));
+    expect(getMap.mock.calls[1][2]).toEqual({
+      priority: "HIGH",
+      status: ["OPEN", "ASSIGNED"],
+    });
+    hook.rerender({ area: first, filters: { priority: "LOW" } });
+    await waitFor(() => expect(hook.result.current.data).toEqual(empty));
+    expect(getMap).toHaveBeenCalledTimes(3);
+    hook.rerender({
+      area: first,
+      filters: { priority: "HIGH", status: ["OPEN", "ASSIGNED"] },
+    });
+    await waitFor(() => expect(hook.result.current.data).toEqual(high));
+    expect(getMap).toHaveBeenCalledTimes(3);
+    hook.rerender({
+      area: null,
+      filters: { priority: "HIGH", status: ["OPEN", "ASSIGNED"] },
+    });
+    expect(hook.result.current.data).toBeUndefined();
+    expect(hook.result.current.layerData).toEqual(high);
     hook.unmount();
     hook.client.clear();
   });
