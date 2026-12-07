@@ -166,6 +166,13 @@ describe("map page with Leaflet", () => {
       priority: "HIGH",
       overdue: true,
     });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Harita filtrelerini daralt" }),
+    );
+    expect(screen.getByText("Görünen alanda 1 konumlu iş emri")).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Harita filtrelerini genişlet" }),
+    );
     expect(screen.queryByRole("button", { name: "IE-LOW · Düşük" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Filtreleri sıfırla" }));
     await screen.findByRole("button", { name: "IE-LOW · Düşük" });
@@ -175,6 +182,42 @@ describe("map page with Leaflet", () => {
       screen.getByRole("complementary", { name: "Harita açıklaması" }),
     ).toBeTruthy();
     expect(screen.getByText("Kırmızı halka: gecikmiş iş emri")).toBeTruthy();
+    view.unmount();
+  });
+  it("collapses filters without a request, retains their values and clears them while collapsed", async () => {
+    getMap.mockResolvedValue({ items: [], truncated: false });
+    const view = setup("/map?priority=HIGH&overdue=true");
+    await screen.findByText("Bu alanda konumlu iş emri bulunamadı.");
+    const canvas = view.container.querySelector(".leaflet-container");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Harita filtrelerini daralt" }),
+    );
+    expect(
+      screen.queryByRole("group", { name: "Harita filtreleri" }),
+    ).toBeNull();
+    expect(
+      screen.getByText("Bu alanda konumlu iş emri bulunamadı."),
+    ).toBeTruthy();
+    expect(getMap).toHaveBeenCalledTimes(1);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Harita filtrelerini genişlet" }),
+    );
+    expect(
+      (
+        screen.getByRole("checkbox", {
+          name: "Yalnızca gecikenler",
+        }) as HTMLInputElement
+      ).checked,
+    ).toBe(true);
+    expect(getMap).toHaveBeenCalledTimes(1);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Harita filtrelerini daralt" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Temizle" }));
+    await waitFor(() => expect(getMap).toHaveBeenCalledTimes(2));
+    expect(getMap.mock.calls[1][2]).toEqual({});
+    expect(screen.queryByRole("button", { name: "Temizle" })).toBeNull();
+    expect(view.container.querySelector(".leaflet-container")).toBe(canvas);
     view.unmount();
   });
 });

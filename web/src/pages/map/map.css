@@ -89,3 +89,18 @@
   grid-column: 1 / -1;
   justify-self: start;
 }
+
+.map-information-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.map-information [hidden] {
+  display: none;
+}
+.map-information.is-collapsed {
+  width: min(410px, calc(100% - 150px));
+}
+.map-information.is-collapsed .map-information-heading {
+  margin-bottom: 8px;
+}

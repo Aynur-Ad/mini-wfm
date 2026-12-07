@@ -1,3 +1,4 @@
+import { clusterIcon } from "./cluster-icon";
 import type { ReactNode } from "react";
 import {
   createElementObject,
@@ -18,15 +19,7 @@ const ClusterLayer = createLayerComponent<
     animate: false,
     zoomToBoundsOnClick: true,
     spiderfyOnMaxZoom: true,
-    iconCreateFunction: (cluster) => {
-      const count = document.createElement("span");
-      count.textContent = String(cluster.getChildCount());
-      return L.divIcon({
-        html: count,
-        className: "work-order-cluster",
-        iconSize: [44, 44],
-      });
-    },
+    iconCreateFunction: (cluster) => clusterIcon(cluster.getChildCount()),
   });
   return createElementObject(
     group,

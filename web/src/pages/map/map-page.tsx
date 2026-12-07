@@ -3,10 +3,15 @@ import { useMapFilters } from "../../hooks/use-map-filters";
 import { useWorkspaceTeams } from "../../hooks/use-workspace-records";
 import { WorkOrderLayer } from "../../components/map/work-order-layer";
 import { MapLegend } from "../../components/map/map-legend";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Alert, Button, Spin } from "antd";
 import { useMap } from "react-leaflet";
-import { EnvironmentOutlined, ReloadOutlined } from "@ant-design/icons";
+import {
+  EnvironmentOutlined,
+  ReloadOutlined,
+  UpOutlined,
+  DownOutlined,
+} from "@ant-design/icons";
 import { BaseMap } from "../../components/map/base-map";
 import {
   ISTANBUL_CENTER,
@@ -36,6 +41,8 @@ function IstanbulControl() {
 export function MapPage() {
   const t = useTranslation();
   const [bounds, setBounds] = useState<MapBounds | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  const filterId = useId();
   const { filters, setFilters, resetFilters } = useMapFilters();
   const teams = useWorkspaceTeams();
   const query = useWorkOrderMap(bounds, filters);
@@ -53,27 +60,63 @@ export function MapPage() {
         />
       </BaseMap>
       <MapLegend />
-      <div className="map-information">
+      <div
+        className={
+          collapsed ? "map-information is-collapsed" : "map-information"
+        }
+      >
         <div className="map-information-heading">
           <h1>
             <EnvironmentOutlined aria-hidden /> {t("Harita")}
           </h1>
-          <Button
-            size="small"
-            icon={<ReloadOutlined aria-hidden />}
-            disabled={query.area.kind !== "ready" || waiting}
-            onClick={() => void query.refetch()}
-          >
-            {t("Yenile")}
-          </Button>
+          <div className="map-information-actions">
+            <Button
+              size="small"
+              icon={<ReloadOutlined aria-hidden />}
+              disabled={query.area.kind !== "ready" || waiting}
+              onClick={() => void query.refetch()}
+            >
+              {t("Yenile")}
+            </Button>
+            {collapsed && Object.keys(filters).length > 0 && (
+              <Button size="small" onClick={resetFilters}>
+                {t("Temizle")}
+              </Button>
+            )}
+            <Button
+              size="small"
+              icon={
+                collapsed ? (
+                  <DownOutlined aria-hidden />
+                ) : (
+                  <UpOutlined aria-hidden />
+                )
+              }
+              aria-label={t(
+                collapsed
+                  ? "Harita filtrelerini genişlet"
+                  : "Harita filtrelerini daralt",
+              )}
+              title={t(
+                collapsed
+                  ? "Harita filtrelerini genişlet"
+                  : "Harita filtrelerini daralt",
+              )}
+              aria-expanded={!collapsed}
+              aria-controls={filterId}
+              onClick={() => setCollapsed((value) => !value)}
+            />
+          </div>
         </div>
-        <MapFilters
-          filters={filters}
-          teams={teams.data ?? []}
-          loading={teams.isPending}
-          onChange={setFilters}
-          onReset={resetFilters}
-        />
+        <div id={filterId} hidden={collapsed}>
+          <MapFilters
+            filters={filters}
+            teams={teams.data ?? []}
+            loading={teams.isPending}
+            onChange={setFilters}
+            onReset={resetFilters}
+          />
+        </div>
         {teams.isError && (
           <Alert
             type="warning"

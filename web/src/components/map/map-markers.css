@@ -24,16 +24,40 @@
     0 0 0 3px #d92d20,
     0 3px 8px #102d4c40;
 }
-.work-order-cluster {
-  display: grid;
-  place-items: center;
-  border: 5px solid #a7d9d1;
+.work-order-map-canvas .leaflet-marker-icon.work-order-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 2px solid #fff;
   border-radius: 50%;
-  background: #134e4a;
-  color: white;
+  background: #135d54;
+  color: #fff;
   font-size: 14px;
   font-weight: 700;
-  box-shadow: 0 2px 8px #102d4c30;
+  line-height: 1;
+  text-align: center;
+  box-shadow:
+    0 2px 7px #153e4133,
+    0 0 0 3px #135d541c;
+}
+.work-order-map-canvas .work-order-cluster.cluster-small {
+  background: #2d7c6e;
+  font-size: 13px;
+}
+.work-order-map-canvas .work-order-cluster.cluster-large {
+  background: #0f4c45;
+  font-size: 15px;
+}
+.work-order-cluster .work-order-cluster-count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  line-height: 1;
 }
 .work-order-map-popup {
   min-width: 210px;

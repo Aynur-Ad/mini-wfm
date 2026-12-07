@@ -11,3 +11,12 @@
 .work-order-map-canvas .leaflet-control-attribution a {
   color: #134e4a;
 }
+
+/* Su, yeşil alan ve yol renkleri korunur; filtre yalnızca altlık katmanındadır. */
+.work-order-map-canvas .corporate-map-tiles {
+  filter: saturate(0.9) brightness(1.015) contrast(1.035);
+  opacity: 1;
+}
+.work-order-map-canvas {
+  background: #e9f2f3;
+}

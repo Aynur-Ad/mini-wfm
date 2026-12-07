@@ -1,4 +1,7 @@
 const english = {
+  Temizle: "Clear",
+  "Harita filtrelerini daralt": "Collapse map filters",
+  "Harita filtrelerini genişlet": "Expand map filters",
   "İş emri konumu": "Work order location",
   Boylam: "Longitude",
   Enlem: "Latitude",
