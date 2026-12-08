@@ -3,4 +3,5 @@ export class QueryTeamsDto {
   limit?: number;
   search?: string;
   isActive?: boolean;
+  hasActiveMembers?: boolean;
 }

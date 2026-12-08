@@ -113,6 +113,29 @@ describe('TeamsService', () => {
   });
 
   describe('findAll', () => {
+    it.each([true, false])(
+      'aktif üye filtresini sayfalama ve toplam sorgusuna uygular: %s',
+      async (hasActiveMembers) => {
+        mockTeamRepository.findAndCount.mockResolvedValue([[], 0]);
+        await service.findAll({
+          isActive: true,
+          hasActiveMembers,
+          page: 2,
+          limit: 5,
+        });
+        const [options] = mockTeamRepository.findAndCount.mock.calls[0];
+        expect(options.where.isActive).toBe(true);
+        expect(options.where.id.getSql('team.id')).toContain(
+          `${hasActiveMembers ? '' : 'NOT '}EXISTS`,
+        );
+        expect(options.where.id.getSql('team.id')).toContain(
+          'member.team_id = team.id AND member.is_active = TRUE',
+        );
+        expect(options.skip).toBe(5);
+        expect(options.take).toBe(5);
+      },
+    );
+
     it('varsayılan sayfalama değerleriyle ekipleri en yeniden eskiye sıralı döner', async () => {
       mockTeamRepository.findAndCount.mockResolvedValue([[mockTeam], 1]);
 

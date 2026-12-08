@@ -57,4 +57,17 @@ export class QueryTeamsDto {
   })
   @IsBoolean({ message: 'isActive alanı true veya false olmalıdır' })
   isActive?: boolean;
+  @ApiPropertyOptional({
+    description:
+      'Aktif üyesi olan (true) veya olmayan (false) ekipleri filtreler',
+    type: Boolean,
+  })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === 'true' || value === true) return true;
+    if (value === 'false' || value === false) return false;
+    return value;
+  })
+  @IsBoolean({ message: 'hasActiveMembers alanı true veya false olmalıdır' })
+  hasActiveMembers?: boolean;
 }

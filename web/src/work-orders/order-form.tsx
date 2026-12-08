@@ -109,7 +109,11 @@ export function OrderForm({
           name="title"
           label={t("Başlık")}
           rules={[
-            { required: true, whitespace: true, message: t("Başlık gir.") },
+            {
+              required: true,
+              whitespace: true,
+              message: t("İş emri başlığını girin."),
+            },
             { max: 200 },
           ]}
         >
@@ -137,7 +141,7 @@ export function OrderForm({
             name="dueAt"
             label={t("Bitiş zamanı")}
             rules={[
-              { required: true, message: t("Bitiş zamanı seç.") },
+              { required: true, message: t("Planlanan bitiş zamanını seçin.") },
               {
                 validator: (_, value: Dayjs | undefined) =>
                   !value ||

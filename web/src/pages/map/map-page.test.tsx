@@ -39,6 +39,45 @@ afterEach(() => {
 });
 
 describe("map page with Leaflet", () => {
+  it("focuses the coordinates supplied by a work order detail link", async () => {
+    getMap.mockResolvedValue({ items: [], truncated: false });
+    const view = setup("/map?focusLat=39.93&focusLng=32.85");
+    expect(view.container.querySelectorAll(".map-focus-frame")).toHaveLength(1);
+    expect(view.container.querySelector(".map-focus-point")).toBeTruthy();
+    expect(screen.getByText("Seçilen konum")).toBeTruthy();
+    expect(screen.getByText("39.930000, 32.850000")).toBeTruthy();
+    await waitFor(() => expect(getMap).toHaveBeenCalledTimes(1));
+    const [west, south, east, north] = getMap.mock.calls[0][0]
+      .split(",")
+      .map(Number);
+    expect(west).toBeLessThan(32.85);
+    expect(east).toBeGreaterThan(32.85);
+    expect(south).toBeLessThan(39.93);
+    expect(north).toBeGreaterThan(39.93);
+    expect(east - west).toBeLessThan(0.1);
+    view.unmount();
+  });
+
+  it.each([
+    "focusLat=NaN&focusLng=29",
+    "focusLat=&focusLng=29",
+    "focusLat=0&focusLng=0",
+    "focusLat=41",
+  ])("ignores invalid focus parameters: %s", async (params) => {
+    getMap.mockResolvedValue({ items: [], truncated: false });
+    const view = setup(`/map?${params}`);
+    expect(view.container.querySelector(".map-focus-frame")).toBeNull();
+    await waitFor(() => expect(getMap).toHaveBeenCalledTimes(1));
+    const [west, south, east, north] = getMap.mock.calls[0][0]
+      .split(",")
+      .map(Number);
+    expect(west).toBeLessThan(28.9784);
+    expect(east).toBeGreaterThan(28.9784);
+    expect(south).toBeLessThan(41.0082);
+    expect(north).toBeGreaterThan(41.0082);
+    view.unmount();
+  });
+
   it("opens over Istanbul with OSM attribution at bottom right and queries the visible area", async () => {
     getMap.mockResolvedValue({ items: [], truncated: false });
     const view = setup();

@@ -368,6 +368,7 @@ describe('WorkOrdersService', () => {
       error: {
         statusCode: 409,
         message: 'Kayıt siz düzenlerken değişti, sayfayı yenileyin',
+        details: { code: 'WORK_ORDER_VERSION_CONFLICT' },
       },
     });
     expect(mutation.andWhere).toHaveBeenCalledWith('"version" = :version', {

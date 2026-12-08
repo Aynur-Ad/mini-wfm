@@ -58,7 +58,7 @@ export function TeamDetailPage() {
       <Result
         status="error"
         title={t("Ekip bilgileri yüklenemedi")}
-        subTitle={t("Sunucu bağlantısını kontrol edip yeniden deneyin.")}
+        subTitle={t("Bağlantınızı kontrol ederek yeniden deneyin.")}
         extra={
           <Space>
             <BackNavigation />

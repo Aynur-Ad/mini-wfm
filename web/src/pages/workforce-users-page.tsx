@@ -385,7 +385,7 @@ export function WorkforceUsersPage() {
           type="error"
           showIcon
           title={t("Personel listesi yüklenemedi")}
-          description={t("Sunucu bağlantısını kontrol edip yeniden deneyin.")}
+          description={t("Bağlantınızı kontrol ederek yeniden deneyin.")}
           action={
             <Button
               onClick={() => {

@@ -1,4 +1,9 @@
 const english = {
+  "Seçili gün için planlanmış vardiya bulunamadı.":
+    "No shifts are scheduled for the selected day.",
+  "Seçili ay için planlanmış vardiya bulunamadı.":
+    "No shifts are scheduled for the selected month.",
+  "Haritada görüntüle": "View on map",
   "Adres aranıyor…": "Searching addresses…",
   "İsteğe bağlı adres": "Optional address",
   "Adres araması yapılamadı.": "Could not search for an address.",
@@ -181,7 +186,7 @@ const english = {
   "Yeni iş emri atandı": "New work order assigned",
   "İş emri gecikti": "Work order overdue",
   "İş emrini aç": "Open work order",
-  "Bu filtrelerle eşleşen bildirim yok.":
+  "Seçili filtrelerle eşleşen bildirim bulunamadı.":
     "No notifications match these filters.",
   "CSV indir": "Download CSV",
   Yazdır: "Print",
@@ -325,7 +330,8 @@ const english = {
   "Hesap erişimi": "Account access",
   "Şifremi unuttum": "Forgot password",
   "Beni hatırla": "Remember me",
-  "Ekibiniz ve planınız aynı yerde.": "Your people and plans, together.",
+  "İş gücünüzü planlayın, saha operasyonlarınızı yönetin.":
+    "Plan your workforce, manage your field operations.",
   "İş gücü ve ekip yönetimi": "Workforce and team management",
   "Örnek haftalık plan": "Example weekly schedule",
   Pzt: "Mon",
@@ -355,7 +361,8 @@ const english = {
   "Takvim görünümü": "Calendar view",
   Hafta: "Week",
   Ajanda: "Agenda",
-  "Seçili haftada vardiya yok": "No shifts for the selected week",
+  "Seçili hafta için planlanmış vardiya bulunamadı.":
+    "No shifts for the selected week",
   "{n} vardiya": "{n} shifts",
   "Liste sonuçları": "Results",
   "Sıkı görünüm": "Compact rows",
@@ -432,8 +439,8 @@ const english = {
   "Ad, soyad veya sicil numarası ara...": "Search by name or personnel number",
   "Ad, soyad veya sicil numarası...": "Name or personnel number",
   Aktif: "Active",
-  "Aktif ekip bulunamadı": "No active teams found",
-  "Aktif ekip seç": "Select an active team",
+  "Atamaya uygun ekip bulunamadı": "No eligible teams found",
+  "Atamaya uygun ekip seç": "Select an eligible team",
   Ara: "Search",
   "Aradığınız ekip mevcut değil veya silinmiş olabilir.":
     "The team may have been deleted.",
@@ -448,14 +455,15 @@ const english = {
   Açık: "Open",
   Açıklama: "Description",
   Başlık: "Title",
-  "Başlık gir.": "Enter a title.",
-  "Bir ekip seç.": "Select a team.",
+  "İş emri başlığını girin.": "Enter a title.",
+  "Atanacak ekibi seçin.": "Select a team.",
   "Bitiş zamanı": "Due date",
   "Bitiş zamanı gelecekte olmalı.": "The due date must be in the future.",
-  "Bitiş zamanı seç.": "Select a due date.",
+  "Planlanan bitiş zamanını seçin.": "Select a due date.",
   "Bu ekibe henüz personel atanmamış":
     "No personnel have been assigned to this team.",
-  "Bu filtrelere uyan iş emri yok.": "No work orders match these filters.",
+  "Seçili filtrelerle eşleşen iş emri bulunamadı.":
+    "No work orders match these filters.",
   "Bu işlem için yetkiniz yok":
     "You don't have permission to perform this action.",
   "Devam ediyor": "In progress",
@@ -488,8 +496,8 @@ const english = {
   "Ekip üyeleri": "Team members",
   Ekipler: "Teams",
   "Ekipler yüklenemedi": "Could not load teams",
-  "Ekipler, personel ve iş emirleri bir arada.":
-    "Teams, personnel and work orders in one place.",
+  "Ekip, vardiya ve iş emri süreçlerini tek merkezden yönetin.":
+    "Manage teams, shifts and work orders from one place.",
   "Ekiplere Dön": "Back to teams",
   Ekle: "Add",
   "Eklenecek personeli ara": "Search personnel to add",
@@ -498,7 +506,7 @@ const english = {
   "Giriş yap": "Sign in",
   "Giriş yapılamadı. Bağlantıyı kontrol edip tekrar deneyin.":
     "Could not sign in. Check your connection and try again.",
-  "Henüz bir geçmiş kaydı yok.": "No status history yet.",
+  "Bu iş emri için henüz durum geçmişi oluşmadı.": "No status history yet.",
   Kaydet: "Save",
   "Kayıt bulunamadı": "No records found",
   "Kayıt değişti. Güncel veriyi yüklemek için Yenile'ye bas.":
@@ -555,7 +563,7 @@ const english = {
   "Soyad boş bırakılamaz": "Enter a last name",
   "Soyad en fazla 100 karakter olabilir":
     "Last name must be at most 100 characters",
-  "Sunucu bağlantısını kontrol edip yeniden deneyin.":
+  "Bağlantınızı kontrol ederek yeniden deneyin.":
     "Check your connection and try again.",
   "Sunucuya ulaşılamıyor": "Could not reach the server",
   Tamamla: "Complete",
@@ -586,7 +594,7 @@ const english = {
   "İptal Et": "Cancel work order",
   "İptal edildi": "Cancelled",
   "İptal nedeni": "Cancellation reason",
-  "İptal nedeni gir.": "Enter a cancellation reason.",
+  "İptal nedenini girin.": "Enter a cancellation reason.",
   "İsteğe bağlı. Başında 0 olmadan, 5 ile başlayan 10 rakam girin.":
     "Optional. Enter 10 digits starting with 5 and omit the leading zero.",
   İzleyici: "Viewer",

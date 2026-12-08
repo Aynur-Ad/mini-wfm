@@ -309,7 +309,7 @@ export function NotificationsPage() {
           ) : (
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={t("Bu filtrelerle eşleşen bildirim yok.")}
+              description={t("Seçili filtrelerle eşleşen bildirim bulunamadı.")}
             />
           )}
         </Card>

@@ -1,5 +1,6 @@
 import { http } from "../api/http";
 import { getTeams } from "../api/teams.api";
+import { collectPages } from "../api/collect-pages";
 import type { PaginatedResponse, Team } from "../types";
 import { filtersToParams } from "./work-orders";
 import type {
@@ -71,4 +72,13 @@ export async function getOrderTeams() {
     teams.push(...result.data);
     if (teams.length >= result.total || result.data.length === 0) return teams;
   }
+}
+
+export function getActiveOrderTeams(signal?: AbortSignal) {
+  return collectPages((page) =>
+    getTeams(
+      { page, limit: 100, isActive: true, hasActiveMembers: true },
+      signal,
+    ),
+  );
 }

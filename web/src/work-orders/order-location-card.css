@@ -1,0 +1,27 @@
+.order-location-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.order-location-heading h2 {
+  margin: 0;
+}
+.order-location-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.order-location-card a:hover {
+  text-decoration: underline;
+}
+.order-location-card a:focus-visible {
+  outline: 2px solid #14b8a6;
+  outline-offset: 3px;
+}
+.order-location-map .leaflet-container {
+  cursor: pointer;
+}

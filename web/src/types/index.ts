@@ -35,6 +35,7 @@ export interface UpdateTeamDto {
 
 // query-teams.dto.ts karşılığı
 export interface QueryTeamsParams {
+  hasActiveMembers?: boolean;
   page?: number;
   limit?: number;
   search?: string;

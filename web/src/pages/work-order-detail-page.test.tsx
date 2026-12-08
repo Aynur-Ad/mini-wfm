@@ -13,6 +13,7 @@ const mock = vi.hoisted(() => ({
   get: vi.fn(),
   history: vi.fn(),
   teams: vi.fn(),
+  activeTeams: vi.fn(),
   update: vi.fn(),
   change: vi.fn(),
 }));
@@ -26,6 +27,7 @@ vi.mock("../work-orders/work-orders.api", async (original) => ({
   getWorkOrder: mock.get,
   getWorkOrderHistory: mock.history,
   getOrderTeams: mock.teams,
+  getActiveOrderTeams: mock.activeTeams,
   updateWorkOrder: mock.update,
   changeWorkOrderStatus: mock.change,
 }));
@@ -66,6 +68,7 @@ beforeEach(() => {
   mock.role = "ADMIN";
   mock.get.mockResolvedValue(order);
   mock.teams.mockResolvedValue([{ id: 7, name: "Saha", isActive: true }]);
+  mock.activeTeams.mockResolvedValue([{ id: 7, name: "Saha", isActive: true }]);
   mock.history.mockResolvedValue([
     {
       id: 1,
@@ -80,6 +83,137 @@ beforeEach(() => {
 });
 
 describe("İş emri detayı", () => {
+  it("ekip uygunluğu hatasında modalı açık tutar ve başka ekiple yeniden atamaya izin verir", async () => {
+    mock.activeTeams.mockResolvedValue([
+      { id: 7, name: "Saha", isActive: true },
+      { id: 9, name: "Yedek saha", isActive: true },
+    ]);
+    mock.change
+      .mockRejectedValueOnce(
+        Object.assign(new AxiosError("409"), {
+          response: {
+            status: 409,
+            data: { message: "Ekibin aktif üyesi bulunmuyor" },
+          },
+        }),
+      )
+      .mockResolvedValueOnce({
+        ...order,
+        status: "ASSIGNED",
+        teamId: 9,
+        version: 2,
+      });
+    const user = renderOrder();
+    await user.click(await screen.findByRole("button", { name: "Ata" }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("combobox"));
+    await user.click(await screen.findByText("Saha"));
+    await user.click(within(dialog).getByRole("button", { name: "Ata" }));
+    expect(
+      await within(dialog).findByText("Ekibin aktif üyesi bulunmuyor"),
+    ).toBeTruthy();
+    expect(screen.getByRole("dialog")).toBe(dialog);
+    expect(
+      (screen.getByRole("button", { name: "Düzenle" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+    await user.click(within(dialog).getByRole("combobox"));
+    await user.click(await screen.findByText("Yedek saha"));
+    await user.click(within(dialog).getByRole("button", { name: "Ata" }));
+    expect(mock.change).toHaveBeenLastCalledWith(1, 1, "ASSIGNED", {
+      teamId: 9,
+    });
+  });
+
+  it("sürüm çakışmasını hata kodundan tanır ve yenilemeye kadar işlemleri kilitler", async () => {
+    mock.change.mockRejectedValue(
+      Object.assign(new AxiosError("409"), {
+        response: {
+          status: 409,
+          data: {
+            message: "Güncel kayıtla tekrar deneyin",
+            details: { code: "WORK_ORDER_VERSION_CONFLICT" },
+          },
+        },
+      }),
+    );
+    const user = renderOrder();
+    await user.click(await screen.findByRole("button", { name: "Ata" }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("combobox"));
+    await user.click(await screen.findByText("Saha"));
+    await user.click(within(dialog).getByRole("button", { name: "Ata" }));
+    expect(
+      await screen.findByText("Güncel kayıtla tekrar deneyin"),
+    ).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      (screen.getByRole("button", { name: "Ata" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+  });
+
+  it("atama listesini modal açılınca yükler, pasif ekipleri göstermez ve aktif ekibe atar", async () => {
+    mock.activeTeams.mockResolvedValue([
+      { id: 7, name: "Aktif saha", isActive: true },
+      { id: 8, name: "Pasif saha", isActive: false },
+    ]);
+    mock.change.mockResolvedValue({
+      ...order,
+      status: "ASSIGNED",
+      teamId: 7,
+      version: 2,
+    });
+    const user = renderOrder();
+    await screen.findByText("İş emri oluşturuldu");
+    expect(mock.activeTeams).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Ata" }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("combobox"));
+    await user.click(await screen.findByText("Aktif saha"));
+    expect(screen.queryByText("Pasif saha")).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: "Ata" }));
+    expect(mock.change).toHaveBeenCalledWith(1, 1, "ASSIGNED", { teamId: 7 });
+  });
+
+  it("aktif ekip yoksa atama isteği gönderilmesini engeller", async () => {
+    mock.activeTeams.mockResolvedValue([]);
+    const user = renderOrder();
+    await user.click(await screen.findByRole("button", { name: "Ata" }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("combobox"));
+    expect(
+      await screen.findByText("Atamaya uygun ekip bulunamadı"),
+    ).toBeTruthy();
+    expect(
+      (within(dialog).getByRole("button", { name: "Ata" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    expect(mock.change).not.toHaveBeenCalled();
+  });
+
+  it("pasif ekibin adını detayda ve geçmişte korur", async () => {
+    mock.get.mockResolvedValue({ ...order, status: "ASSIGNED", teamId: 8 });
+    mock.teams.mockResolvedValue([
+      { id: 8, name: "Eski saha", isActive: false },
+    ]);
+    mock.history.mockResolvedValue([
+      {
+        id: 1,
+        fromStatus: "OPEN",
+        toStatus: "ASSIGNED",
+        teamId: 8,
+        reason: null,
+        changedAt: order.dueAt,
+        changedBy: { id: 1, username: "admin" },
+      },
+    ]);
+    renderOrder();
+    expect(await screen.findByText("Eski saha")).toBeTruthy();
+    expect(await screen.findByText(/admin · Eski saha/)).toBeTruthy();
+    expect(mock.activeTeams).not.toHaveBeenCalled();
+  });
+
   it("düzenleme sürümünü gönderir ve 409 sonrasında güncel emri yükler", async () => {
     const message = "Kayıt siz düzenlerken değişti, sayfayı yenileyin";
     const error = Object.assign(new AxiosError("409"), {
