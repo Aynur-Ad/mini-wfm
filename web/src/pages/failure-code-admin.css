@@ -343,3 +343,9 @@
 .catalog-node.selected .catalog-node-actions .ant-switch-checked {
   background: #4ba28d;
 }
+
+.catalog-chain-hint {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--muted, #64748b);
+}

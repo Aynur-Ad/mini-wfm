@@ -11,6 +11,49 @@ import type { WorkforceClient } from '../common/clients/workforce-client.js';
 import { ROLES_KEY } from '../common/decorators/roles.decorator.js';
 import { AccountRole } from '../accounts/account-role.js';
 describe('FailureCodesController', () => {
+  it('esnek seçim ve çözüm filtresini neden ve sebep sorgularına taşır', async () => {
+    const send = vi.fn().mockReturnValue(of([]));
+    const controller = new FailureCodesController({
+      send,
+    } as unknown as WorkforceClient);
+    await firstValueFrom(
+      controller.reasons({ flexible: true, resolutionCode: 'CZM-02' }),
+    );
+    await firstValueFrom(
+      controller.causes({ flexible: true, resolutionCode: 'CZM-02' }),
+    );
+    for (const [, payload] of send.mock.calls)
+      expect(payload.options).toMatchObject({
+        flexible: true,
+        resolutionCode: 'CZM-02',
+      });
+  });
+
+  it('çözüm listesinin tüm üst seçimlerini workforce servisine taşır', async () => {
+    const send = vi.fn().mockReturnValue(of({ data: [], total: 0 }));
+    const controller = new FailureCodesController({
+      send,
+    } as unknown as WorkforceClient);
+    await firstValueFrom(
+      controller.resolutions({
+        reasonCode: 'ARZ-01',
+        causeCode: 'SBP-01',
+        rootCauseCode: 'KNK-01',
+      }),
+    );
+    expect(send).toHaveBeenCalledWith(
+      'listWorkOrderCodes',
+      expect.objectContaining({
+        field: 'resolutionCode',
+        options: expect.objectContaining({
+          reasonCode: 'ARZ-01',
+          causeCode: 'SBP-01',
+          rootCauseCode: 'KNK-01',
+        }),
+      }),
+    );
+  });
+
   it('dört HTTP yolu doğru alan ve üst kodu workforce servisine iletir', async () => {
     const send = vi.fn().mockReturnValue(of([]));
     const controller = new FailureCodesController({

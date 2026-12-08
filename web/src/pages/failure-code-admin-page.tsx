@@ -6,6 +6,7 @@ import {
   Empty,
   Form,
   Input,
+  Select,
   Modal,
   Popconfirm,
   Space,
@@ -24,6 +25,8 @@ import {
   EditOutlined,
   LockOutlined,
   PlusOutlined,
+  LinkOutlined,
+  DisconnectOutlined,
   ReloadOutlined,
   RightOutlined,
 } from "@ant-design/icons";
@@ -33,7 +36,11 @@ import { useLanguage, useTranslation } from "../i18n/language";
 import { useFailureCatalog } from "../catalog/use-failure-catalog";
 import { useCodeOptions } from "../catalog/use-code-options";
 import { mutateCatalog, exportCatalog } from "../services/failureCodeService";
-import type { CatalogNode, CatalogAction } from "../catalog/catalog-model";
+import type {
+  CatalogNode,
+  CatalogAction,
+  ChainContext,
+} from "../catalog/catalog-types";
 import { faultCodeFields } from "../work-orders/fault-codes";
 import { apiErrorMessage } from "../api/http";
 import "./failure-code-admin.css";
@@ -69,6 +76,7 @@ export function FailureCodeAdminPage() {
 function CatalogColumn({
   index,
   parent,
+  canManageChain,
   chosen,
   pending,
   select,
@@ -76,34 +84,48 @@ function CatalogColumn({
   edit,
   remove,
   toggle,
+  context,
+  link,
+  unlink,
 }: {
   index: number;
+  context: ChainContext;
+  link: () => void;
+  unlink: (node: CatalogNode) => Promise<void>;
   parent: CatalogNode | null;
+  canManageChain: boolean;
   chosen: CatalogNode | null;
   pending: boolean;
   select: (node: CatalogNode) => void;
   clear: () => void;
   edit: (value: Editor) => void;
-  remove: (id: string) => Promise<void>;
+  remove: (id: number) => Promise<void>;
   toggle: (node: CatalogNode, active: boolean) => Promise<void>;
 }) {
   const t = useTranslation(),
     language = useLanguage(),
     [search, setSearch] = useState(""),
-    [scrollTop, setScrollTop] = useState(0);
-  const enabled = index === 0 || !!parent;
+    [scroll, setScroll] = useState({ key: "", top: 0 });
+  const listKey = JSON.stringify([context, search]);
+  const scrollTop = scroll.key === listKey ? scroll.top : 0;
+  const managementHint = t(
+    "Zincir eklemek veya ayırmak için bu sütunun solundaki tüm kodları seçin.",
+  );
   const query = useCodeOptions(
     faultCodeFields[index].key,
-    parent?.id,
+    undefined,
     search,
-    enabled,
+    true,
+    true,
+    context,
+    Object.keys(context).length === 0,
     true,
   );
   const start = Math.max(0, Math.floor(scrollTop / 160) - 3),
     visible = query.rows.slice(start, start + 14);
   return (
     <section
-      className={"catalog-column" + (!enabled ? " inactive" : "")}
+      className="catalog-column"
       aria-labelledby={`catalog-column-${index}`}
     >
       <header>
@@ -124,9 +146,25 @@ function CatalogColumn({
                 icon={<ClearOutlined aria-hidden />}
                 onClick={() => {
                   setSearch("");
-                  setScrollTop(0);
+                  setScroll({ key: "", top: 0 });
                   clear();
                 }}
+              />
+            </Tooltip>
+          )}
+          {index > 0 && (
+            <Tooltip
+              title={
+                canManageChain ? t("Mevcut kodu zincire bağla") : managementHint
+              }
+            >
+              <Button
+                size="small"
+                type="text"
+                icon={<LinkOutlined />}
+                aria-label={`${t(columnTitles[index])} ${t("Mevcut kodu zincire bağla")}`}
+                disabled={!canManageChain || pending}
+                onClick={link}
               />
             </Tooltip>
           )}
@@ -134,42 +172,43 @@ function CatalogColumn({
             size="small"
             type="text"
             icon={<PlusOutlined aria-hidden />}
-            disabled={!enabled || pending}
-            onClick={() => edit({ index, parentId: parent?.id ?? null })}
+            disabled={!canManageChain || pending}
+            onClick={() => edit({ index, parentId: parent?.code ?? null })}
           >
             {t("Ekle")}
           </Button>
         </Space>
       </header>
       <div className="catalog-parent">
-        {parent ? (
-          <Tag>
-            {t("Bağlı")}: {parent.code}
-          </Tag>
-        ) : (
-          <span>
-            {t(index === 0 ? "Ana kategoriler" : "Üst kod seçilmedi")}
-          </span>
-        )}
+        <Space size={4} wrap>
+          {chosen && <Tag color="cyan">{chosen.code}</Tag>}
+          {Object.values(context).length ? (
+            Object.values(context).map((code) => <Tag key={code}>{code}</Tag>)
+          ) : (
+            <span>{t("Tüm zincirler")}</span>
+          )}
+        </Space>
         <span>{query.total}</span>
       </div>
+      {!canManageChain && (
+        <p className="catalog-chain-hint">{managementHint}</p>
+      )}
       <Input.Search
         allowClear
-        disabled={!enabled}
         placeholder={t("Kod veya açıklama ara")}
         aria-label={`${t(faultCodeFields[index].label)} ${t("Ara")}`}
         value={search}
         onChange={(event) => {
           setSearch(event.target.value);
-          setScrollTop(0);
+          setScroll({ key: "", top: 0 });
         }}
       />
       <div
         className="catalog-node-list catalog-virtual-list"
-        key={`${parent?.id}-${search}`}
+        key={listKey}
         onScroll={(event) => {
           const el = event.currentTarget;
-          setScrollTop(el.scrollTop);
+          setScroll({ key: listKey, top: el.scrollTop });
           if (
             el.scrollHeight - el.scrollTop - el.clientHeight < 160 &&
             query.hasNextPage &&
@@ -179,12 +218,7 @@ function CatalogColumn({
         }}
         aria-busy={query.isFetching}
       >
-        {!enabled ? (
-          <div className="catalog-column-empty">
-            <LockOutlined aria-hidden />
-            <p>{t("Soldaki sütundan bir kayıt seçiniz")}</p>
-          </div>
-        ) : query.isError ? (
+        {query.isError ? (
           <Alert
             type="error"
             title={t("Kodlar yüklenemedi.")}
@@ -313,7 +347,7 @@ function CatalogColumn({
                           Modal.confirm({
                             title: t("Kod pasife alınsın mı?"),
                             content: t(
-                              "Bağlı alt kodlar da pasife alınır. Yeniden aktifleştirme alt kodları otomatik açmaz.",
+                              "Kodun kullanıldığı zincirler seçimde sunulmaz. Diğer kodların aktiflik durumu korunur.",
                             ),
                             okText: t("Pasife Al"),
                             cancelText: t("Vazgeç"),
@@ -330,14 +364,58 @@ function CatalogColumn({
                         aria-label={`${node.code} ${t("Düzenle")}`}
                         icon={<EditOutlined aria-hidden />}
                         onClick={() =>
-                          edit({ index, node, parentId: node.parentId })
+                          edit({ index, node, parentId: parent?.code ?? null })
                         }
                       />
                     </Tooltip>
+                    {index > 0 && (
+                      <Tooltip
+                        title={
+                          canManageChain ? t("Zincirden ayır") : managementHint
+                        }
+                      >
+                        <Popconfirm
+                          disabled={!canManageChain || pending}
+                          title={t("Bu zincir bağlantısı kaldırılsın mı?")}
+                          description={
+                            <>
+                              <strong>
+                                {[
+                                  ...Object.entries(context)
+                                    .filter(([key]) =>
+                                      faultCodeFields
+                                        .slice(0, index)
+                                        .some((field) => field.key === key),
+                                    )
+                                    .map(([, code]) => code),
+                                  node.code,
+                                ].join(" → ")}
+                              </strong>
+                              <p>
+                                {t(
+                                  "Bu yoldaki alt bağlantılar da kaldırılır. Kod tanımları korunur.",
+                                )}
+                              </p>
+                            </>
+                          }
+                          onConfirm={() => unlink(node)}
+                          okText={t("Kaldır")}
+                          cancelText={t("Vazgeç")}
+                        >
+                          <Button
+                            type="text"
+                            size="small"
+                            disabled={!canManageChain || pending}
+                            icon={<DisconnectOutlined />}
+                            aria-label={`${node.code} ${t("Zincirden ayır")}`}
+                          />
+                        </Popconfirm>
+                      </Tooltip>
+                    )}
                     <Popconfirm
                       title={t("Kod silinsin mi?")}
                       description={t(
-                        "Kod ve bağlı alt kodlar seçimlerden kaldırılır; geçmiş kayıtlar korunur.",
+                        "Kod tüm zincirlerde seçimlerden kaldırılır; diğer kod tanımları ve geçmiş kayıtlar korunur.",
                       )}
                       okText={t("Sil")}
                       cancelText={t("Vazgeç")}
@@ -381,13 +459,41 @@ function CatalogManager() {
     null,
     null,
   ]);
+  const [linkIndex, setLinkIndex] = useState<number | null>(null);
+  const [linkSearch, setLinkSearch] = useState("");
+  const [linkId, setLinkId] = useState<number>();
+  const linkOptions = useCodeOptions(
+    faultCodeFields[linkIndex ?? 0].key,
+    undefined,
+    linkSearch,
+    linkIndex !== null,
+    false,
+    {},
+    true,
+  );
+  const prefix = (index: number): ChainContext =>
+    Object.fromEntries(
+      selected
+        .slice(0, index)
+        .flatMap((node, i) =>
+          node ? [[faultCodeFields[i].key, node.code]] : [],
+        ),
+    );
   const [selectionRevision, setSelectionRevision] = useState(0);
   const clearAll = () => {
     setSelected([null, null, null, null]);
     setSelectionRevision((value) => value + 1);
   };
-  const clearFrom = (index: number) =>
-    setSelected((old) => old.map((value, i) => (i < index ? value : null)));
+  const clearField = (index: number) =>
+    setSelected((old) => old.map((value, i) => (i === index ? null : value)));
+  const canManageChain = (index: number) =>
+    selected.slice(0, index).every(Boolean);
+  const filters = (index: number): ChainContext =>
+    Object.fromEntries(
+      selected.flatMap((node, i) =>
+        node && i !== index ? [[faultCodeFields[i].key, node.code]] : [],
+      ),
+    );
   const [editor, setEditor] = useState<Editor | null>(null),
     [pending, setPending] = useState(false),
     [error, setError] = useState<string | null>(null),
@@ -513,7 +619,7 @@ function CatalogManager() {
       <div className="catalog-intro">
         <p>
           {t(
-            "Soldan sağa ilerleyin. Her sütun, seçtiğiniz üst koda bağlı kayıtları gösterir.",
+            "Herhangi bir koddan başlayabilirsiniz. Diğer seçenekler seçimlerinize göre daralır.",
           )}
         </p>
         <div className="catalog-total">
@@ -547,27 +653,45 @@ function CatalogManager() {
       >
         {faultCodeFields.map((field, index) => (
           <CatalogColumn
-            key={`${selectionRevision}-${field.key}-${selected[index - 1]?.id ?? "none"}`}
+            key={`${selectionRevision}-${field.key}`}
             index={index}
+            context={filters(index)}
+            canManageChain={canManageChain(index)}
+            link={() => {
+              if (!canManageChain(index)) return;
+              setError(null);
+              setLinkId(undefined);
+              setLinkSearch("");
+              setLinkIndex(index);
+            }}
+            unlink={async (node) => {
+              if (!canManageChain(index)) return;
+              if (
+                await apply({
+                  kind: "unlink",
+                  field: field.key,
+                  id: node.id,
+                  context: prefix(index),
+                })
+              )
+                clearField(index);
+            }}
             parent={selected[index - 1] ?? null}
             chosen={selected[index]}
             pending={pending}
             edit={openEditor}
-            clear={() => clearFrom(index)}
+            clear={() => clearField(index)}
             select={(node) =>
               setSelected((old) =>
                 old.map((value, i) =>
-                  i < index
-                    ? value
-                    : i === index && old[index]?.id !== node.id
-                      ? node
-                      : null,
+                  i === index ? (value?.id === node.id ? null : node) : value,
                 ),
               )
             }
             toggle={async (node, active) => {
               const result = await apply({
                 kind: "edit",
+                field: field.key,
                 id: node.id,
                 isActive: active,
               });
@@ -576,25 +700,71 @@ function CatalogManager() {
                   old[index]?.id !== node.id
                     ? old
                     : old.map((value, i) =>
-                        i < index
-                          ? value
-                          : i === index
-                            ? value?.id === node.id
-                              ? result.node!
-                              : value
-                            : null,
+                        i === index ? result.node! : value,
                       ),
                 );
             }}
             remove={async (id) => {
-              if (await apply({ kind: "delete", id }))
+              if (await apply({ kind: "delete", field: field.key, id }))
                 setSelected((old) =>
-                  old.map((value, i) => (i >= index ? null : value)),
+                  old.map((value, i) =>
+                    i === index && value?.id === id ? null : value,
+                  ),
                 );
             }}
           />
         ))}
       </div>
+      <Modal
+        open={linkIndex !== null}
+        title={t("Mevcut kodu zincire bağla")}
+        confirmLoading={pending}
+        okText={t("Bağla")}
+        cancelText={t("Vazgeç")}
+        okButtonProps={{ disabled: !linkId || linkOptions.isError }}
+        onCancel={() => !pending && setLinkIndex(null)}
+        onOk={async () => {
+          if (linkIndex === null || !linkId || !canManageChain(linkIndex))
+            return;
+          if (
+            await apply({
+              kind: "link",
+              field: faultCodeFields[linkIndex].key,
+              id: linkId,
+              context: prefix(linkIndex),
+            })
+          ) {
+            clearField(linkIndex);
+            setLinkIndex(null);
+          }
+        }}
+      >
+        <p>{Object.values(prefix(linkIndex ?? 0)).join(" → ")}</p>
+        <Select
+          disabled={pending}
+          aria-label={t("Bağlanacak kod")}
+          style={{ width: "100%" }}
+          showSearch
+          filterOption={false}
+          onSearch={setLinkSearch}
+          loading={linkOptions.isFetching}
+          value={linkId}
+          onChange={setLinkId}
+          options={linkOptions.rows.map((n) => ({
+            value: n.id,
+            label: `${n.code} - ${n.description}`,
+          }))}
+        />
+        {linkOptions.hasNextPage && (
+          <Button onClick={() => void linkOptions.fetchNextPage()}>
+            {t("Daha fazla yükle")}
+          </Button>
+        )}
+        {error && <Alert type="error" showIcon title={error} />}
+        {linkOptions.isError && (
+          <Alert type="error" title={t("Kodlar yüklenemedi.")} />
+        )}
+      </Modal>
       <Modal
         open={!!editor}
         title={editor?.node ? t("Kodu Düzenle") : t("Yeni Kod Ekle")}
@@ -619,14 +789,20 @@ function CatalogManager() {
             mappingCode?: string | null;
             isActive?: boolean;
           }) => {
-            if (!editor) return;
+            if (!editor || (!editor.node && !canManageChain(editor.index)))
+              return;
             const result = await apply(
               editor.node
-                ? { kind: "edit", id: editor.node.id, ...values }
+                ? {
+                    kind: "edit",
+                    field: faultCodeFields[editor.index].key,
+                    id: editor.node.id,
+                    ...values,
+                  }
                 : {
                     kind: "add",
                     field: faultCodeFields[editor.index].key,
-                    parentId: editor.parentId,
+                    context: prefix(editor.index),
                     ...values,
                   },
               editor.revision,
@@ -634,11 +810,7 @@ function CatalogManager() {
             if (result?.node) {
               setSelected((old) =>
                 old.map((value, i) =>
-                  i < editor.index
-                    ? value
-                    : i === editor.index
-                      ? result.node!
-                      : null,
+                  i === editor.index ? result.node! : value,
                 ),
               );
               setEditor(null);

@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 export class WorkOrderCodeResponseDto {
-  @ApiProperty({ example: 'ARZ-01' }) id: string;
+  @ApiProperty({ example: 1 }) id: number;
   @ApiProperty({ example: 'ARZ-01' }) code: string;
   @ApiProperty({ type: String, nullable: true, maxLength: 100 }) mappingCode:
     string | null;
@@ -10,7 +10,6 @@ export class WorkOrderCodeResponseDto {
     enum: ['reasonCode', 'causeCode', 'rootCauseCode', 'resolutionCode'],
   })
   field: string;
-  @ApiProperty({ type: String, nullable: true }) parentId: string | null;
   @ApiProperty() name: string;
   @ApiProperty() nameEn: string;
   @ApiProperty() description: string;

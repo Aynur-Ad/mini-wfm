@@ -30,6 +30,7 @@ export function faultCodeError(
     id: string;
     field: string;
     parentId: string | null;
+    chainValidated?: boolean;
     active?: boolean;
   }[] = failureCatalogV2,
   current?: FaultSelection,
@@ -54,7 +55,7 @@ export function faultCodeError(
       const parent = index ? selection[CODE_FIELDS[index - 1]] : null;
       if (
         !item ||
-        item.parentId !== parent ||
+        (!item.chainValidated && item.parentId !== parent) ||
         (item.active === false && current?.[field] !== value)
       )
         return `Kod hiyerarşisi geçersiz: ${field}`;
@@ -69,6 +70,7 @@ export function faultCodeUpdateError(
     id: string;
     field: string;
     parentId: string | null;
+    chainValidated?: boolean;
     active?: boolean;
   }[],
 ): string | null {

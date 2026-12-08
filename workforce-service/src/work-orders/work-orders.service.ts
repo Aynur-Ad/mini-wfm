@@ -264,20 +264,24 @@ export class WorkOrdersService {
         order,
         dto,
         await this.catalog?.selectionNodes(
-          Object.fromEntries(
-            (
-              [
-                'reasonCode',
-                'causeCode',
-                'rootCauseCode',
-                'resolutionCode',
-              ] as const
-            ).map((field) => [
-              field,
-              dto[field] === undefined ? order[field] : dto[field],
-            ]),
-          ),
+          {
+            faultCodeVersion: dto.faultCodeVersion ?? order.faultCodeVersion,
+            ...Object.fromEntries(
+              (
+                [
+                  'reasonCode',
+                  'causeCode',
+                  'rootCauseCode',
+                  'resolutionCode',
+                ] as const
+              ).map((field) => [
+                field,
+                dto[field] === undefined ? order[field] : dto[field],
+              ]),
+            ),
+          },
           manager,
+          order,
         ),
       );
       if (codeError) fail(400, codeError);
@@ -528,7 +532,7 @@ export class WorkOrdersService {
     manager: EntityManager,
     current?: FaultSelection,
   ): Promise<void> {
-    const nodes = await this.catalog?.selectionNodes(dto, manager);
+    const nodes = await this.catalog?.selectionNodes(dto, manager, current);
     const error = faultCodeError(dto, nodes, current);
     if (error) fail(400, error);
   }

@@ -94,7 +94,7 @@ describe('İş emri konumu — gerçek PostGIS', () => {
   it('konum migration geri/ileri çalışırken mevcut iş emirleri ve katalog korunur', async () => {
     const order = await create({ reasonCode: 'ARZ-01' });
     const catalog = await db!.dataSource.query(
-      'SELECT count(*)::int AS count FROM workforce.work_order_reasons',
+      'SELECT count(*)::int AS count FROM workforce.reason_code',
     );
     await db!.dataSource.undoLastMigration();
     expect(
@@ -111,7 +111,7 @@ describe('İş emri konumu — gerçek PostGIS', () => {
     });
     expect(
       await db!.dataSource.query(
-        'SELECT count(*)::int AS count FROM workforce.work_order_reasons',
+        'SELECT count(*)::int AS count FROM workforce.reason_code',
       ),
     ).toEqual(catalog);
     const indexes = await db!.dataSource.query(

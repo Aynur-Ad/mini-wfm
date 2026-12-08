@@ -1,3 +1,4 @@
+import type { ChainContext } from "../catalog/catalog-types";
 import { useState } from "react";
 import { Alert, Button, Form, Input, Select, Spin } from "antd";
 import { DownOutlined, SearchOutlined } from "@ant-design/icons";
@@ -14,22 +15,16 @@ import type { FaultCodeField, FaultCodeSelection } from "./fault-codes";
 import "./fault-codes.css";
 function CodeSelect({
   field,
-  index,
   modern,
-  parent,
   saved,
   disabled,
-  autoLoad,
-  onCascade,
+  context,
 }: {
   field: (typeof faultCodeFields)[number];
-  index: number;
+  context: ChainContext;
   modern: boolean;
-  parent?: string | null;
   saved?: string | null;
   disabled: boolean;
-  autoLoad: boolean;
-  onCascade: (value: string | null) => void;
 }) {
   const t = useTranslation(),
     language = useLanguage(),
@@ -38,13 +33,16 @@ function CodeSelect({
   const [open, setOpen] = useState(false);
   const query = useCodeOptions(
     field.key,
-    parent,
+    undefined,
     search,
-    modern && (index === 0 || autoLoad || open),
+    modern && open,
+    false,
+    context,
+    false,
+    true,
   );
   const catalog = useFailureCatalog();
   useCodeLookup(modern && saved ? [saved] : []);
-  const canSelect = index === 0 || !!parent;
   const options: { value: string; label: string; disabled?: boolean }[] = modern
     ? query.rows.map((node) => ({
         value: node.code,
@@ -61,18 +59,12 @@ function CodeSelect({
     if (node?.active)
       options.unshift({
         value: saved,
-        disabled: node ? !node.active : true,
+        disabled: true,
         label: node
           ? `${node.code} - ${language === "en" ? node.descriptionEn : node.description}${!node.active ? ` (${t("Arşivlenmiş")})` : ""}`
           : saved,
       });
   }
-  const placeholders = [
-    "Kod seçin",
-    "Önce neden kodu seçiniz",
-    "Önce sebep kodu seçiniz",
-    "Önce kök neden kodu seçiniz",
-  ] as const;
   return (
     <div>
       <Form.Item name={field.key} label={t(field.label)}>
@@ -81,15 +73,15 @@ function CodeSelect({
           showSearch
           virtual
           listHeight={256}
-          disabled={disabled || !modern || !canSelect}
+          disabled={disabled || !modern}
           aria-busy={modern && query.isFetching}
           loading={modern && query.isFetching}
-          placeholder={t(canSelect ? "Kod seçin" : placeholders[index])}
+          placeholder={t("Kod seçin")}
           options={options}
           labelRender={({ value, label }) => {
             const stored = modern
               ? catalog.nodes.find(
-                  (node) => node.field === field.key && node.id === value,
+                  (node) => node.field === field.key && node.code === value,
                 )
               : undefined;
             return stored
@@ -133,12 +125,9 @@ function CodeSelect({
           }}
           onChange={(value) => {
             setSearch("");
-            onCascade(value ?? null);
-            form.setFields(
-              Object.entries(cascadePatch(field.key, value ?? null)).map(
-                ([name, value]) => ({ name, value, errors: [] }),
-              ),
-            );
+            form.setFields([
+              { name: field.key, value: value ?? null, errors: [] },
+            ]);
           }}
         />
       </Form.Item>
@@ -163,13 +152,6 @@ export function FaultCodeFields({ disabled = false }: { disabled?: boolean }) {
     form,
   ) as FaultCodeSelection["faultCodeVersion"];
   const modern = version === "edas-v2";
-  const [activated, setActivated] = useState([true, false, false, false]);
-  const parents = [
-    undefined,
-    selection?.reasonCode,
-    selection?.causeCode,
-    selection?.rootCauseCode,
-  ];
   return (
     <section
       className="fault-code-form"
@@ -180,7 +162,9 @@ export function FaultCodeFields({ disabled = false }: { disabled?: boolean }) {
       </Form.Item>
       <h3 id="fault-code-form-title">{t("Arıza ve Çözüm Kodları")}</h3>
       <p className="fault-code-hint">
-        {t("Koda veya açıklamaya göre arayabilirsiniz")}
+        {t(
+          "Herhangi bir koddan başlayabilirsiniz. Diğer seçenekler seçimlerinize göre daralır.",
+        )}
       </p>
       {!modern && (
         <Alert
@@ -206,23 +190,20 @@ export function FaultCodeFields({ disabled = false }: { disabled?: boolean }) {
         />
       )}
       <div className="order-form-grid">
-        {faultCodeFields.map((field, index) => (
+        {faultCodeFields.map((field) => (
           <CodeSelect
-            key={`${field.key}-${parents[index] ?? "none"}`}
+            key={field.key}
             field={field}
-            index={index}
-            parent={parents[index]}
+            context={Object.fromEntries(
+              faultCodeFields
+                .filter((f) => f.key !== field.key)
+                .flatMap((f) =>
+                  selection?.[f.key] ? [[f.key, selection[f.key]]] : [],
+                ),
+            )}
             saved={selection?.[field.key]}
             disabled={disabled}
             modern={modern}
-            autoLoad={activated[index]}
-            onCascade={(value) =>
-              setActivated((old) =>
-                old.map((active, i) =>
-                  i === index + 1 ? !!value : i > index + 1 ? false : active,
-                ),
-              )
-            }
           />
         ))}
       </div>

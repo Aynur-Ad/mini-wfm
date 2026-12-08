@@ -3,9 +3,7 @@ import {
   Column,
   Entity,
   Index,
-  JoinColumn,
-  ManyToOne,
-  PrimaryColumn,
+  PrimaryGeneratedColumn,
   Unique,
   UpdateDateColumn,
 } from 'typeorm';
@@ -21,140 +19,79 @@ abstract class FailureCodeRecord {
   @Column({ type: 'varchar', length: 240 }) nameEn: string;
   @Column({ type: 'boolean', default: true }) isActive: boolean;
 }
-@Entity({ schema: 'workforce', name: 'work_order_reasons' })
-@Check(
-  'CHK_work_order_reasons_code',
-  `"code" ~ '^ARZ-[A-Z0-9]{2}$' AND "id" = "code"`,
-)
-@Check('CHK_work_order_reasons_name', 'length(btrim("name")) > 0')
-@Unique('UQ_work_order_reasons_code', ['code'])
-@Index('UQ_work_order_reasons_active_mapping_code', ['mappingCode'], {
+@Entity({ schema: 'workforce', name: 'reason_code' })
+@Check('CHK_reason_code_code', `"code" ~ '^ARZ-[A-Z0-9]{2}$'`)
+@Check('CHK_reason_code_name', 'length(btrim("name")) > 0')
+@Unique('UQ_reason_code_code', ['code'])
+@Index('UQ_reason_code_active_mapping_code', ['mappingCode'], {
   unique: true,
   where: '"is_active" = true AND "mapping_code" IS NOT NULL',
 })
 @Check(
-  'CHK_work_order_reasons_mapping_normalized',
+  'CHK_reason_code_mapping_normalized',
   `"mapping_code" IS NULL OR ("mapping_code" <> '' AND "mapping_code"=upper(btrim("mapping_code")))`,
 )
 export class WorkOrderReason extends FailureCodeRecord {
-  @PrimaryColumn({
-    type: 'varchar',
-    length: 6,
-    primaryKeyConstraintName: 'PK_work_order_reasons',
+  @PrimaryGeneratedColumn('identity', {
+    type: 'int',
+    primaryKeyConstraintName: 'PK_reason_code',
   })
-  id: string;
+  id: number;
 }
-@Entity({ schema: 'workforce', name: 'work_order_causes' })
-@Check(
-  'CHK_work_order_causes_code',
-  `"code" ~ '^SBP-[A-Z0-9]{2}$' AND "id" = "code"`,
-)
-@Check('CHK_work_order_causes_name', 'length(btrim("name")) > 0')
-@Index('IDX_work_order_causes_parent_active_code', [
-  'reasonId',
-  'isActive',
-  'code',
-])
-@Unique('UQ_work_order_causes_code', ['code'])
-@Index('UQ_work_order_causes_active_mapping_code', ['mappingCode'], {
+@Entity({ schema: 'workforce', name: 'cause_code' })
+@Check('CHK_cause_code_code', `"code" ~ '^SBP-[A-Z0-9]{2}$'`)
+@Check('CHK_cause_code_name', 'length(btrim("name")) > 0')
+@Unique('UQ_cause_code_code', ['code'])
+@Index('UQ_cause_code_active_mapping_code', ['mappingCode'], {
   unique: true,
   where: '"is_active" = true AND "mapping_code" IS NOT NULL',
 })
 @Check(
-  'CHK_work_order_causes_mapping_normalized',
+  'CHK_cause_code_mapping_normalized',
   `"mapping_code" IS NULL OR ("mapping_code" <> '' AND "mapping_code"=upper(btrim("mapping_code")))`,
 )
 export class WorkOrderCause extends FailureCodeRecord {
-  @PrimaryColumn({
-    type: 'varchar',
-    length: 6,
-    primaryKeyConstraintName: 'PK_work_order_causes',
+  @PrimaryGeneratedColumn('identity', {
+    type: 'int',
+    primaryKeyConstraintName: 'PK_cause_code',
   })
-  id: string;
-  @Column({ type: 'varchar', length: 6 }) reasonId: string;
-  @ManyToOne(() => WorkOrderReason, {
-    onDelete: 'RESTRICT',
-    onUpdate: 'CASCADE',
-  })
-  @JoinColumn({
-    name: 'reason_id',
-    foreignKeyConstraintName: 'FK_work_order_causes_parent',
-  })
-  parent: WorkOrderReason;
+  id: number;
 }
-@Entity({ schema: 'workforce', name: 'work_order_root_causes' })
-@Check(
-  'CHK_work_order_root_causes_code',
-  `"code" ~ '^KNK-[A-Z0-9]{2}$' AND "id" = "code"`,
-)
-@Check('CHK_work_order_root_causes_name', 'length(btrim("name")) > 0')
-@Index('IDX_work_order_root_causes_parent_active_code', [
-  'causeId',
-  'isActive',
-  'code',
-])
-@Unique('UQ_work_order_root_causes_code', ['code'])
-@Index('UQ_work_order_root_causes_active_mapping_code', ['mappingCode'], {
+@Entity({ schema: 'workforce', name: 'root_cause_code' })
+@Check('CHK_root_cause_code_code', `"code" ~ '^KNK-[A-Z0-9]{2}$'`)
+@Check('CHK_root_cause_code_name', 'length(btrim("name")) > 0')
+@Unique('UQ_root_cause_code_code', ['code'])
+@Index('UQ_root_cause_code_active_mapping_code', ['mappingCode'], {
   unique: true,
   where: '"is_active" = true AND "mapping_code" IS NOT NULL',
 })
 @Check(
-  'CHK_work_order_root_causes_mapping_normalized',
+  'CHK_root_cause_code_mapping_normalized',
   `"mapping_code" IS NULL OR ("mapping_code" <> '' AND "mapping_code"=upper(btrim("mapping_code")))`,
 )
 export class WorkOrderRootCause extends FailureCodeRecord {
-  @PrimaryColumn({
-    type: 'varchar',
-    length: 6,
-    primaryKeyConstraintName: 'PK_work_order_root_causes',
+  @PrimaryGeneratedColumn('identity', {
+    type: 'int',
+    primaryKeyConstraintName: 'PK_root_cause_code',
   })
-  id: string;
-  @Column({ type: 'varchar', length: 6 }) causeId: string;
-  @ManyToOne(() => WorkOrderCause, {
-    onDelete: 'RESTRICT',
-    onUpdate: 'CASCADE',
-  })
-  @JoinColumn({
-    name: 'cause_id',
-    foreignKeyConstraintName: 'FK_work_order_root_causes_parent',
-  })
-  parent: WorkOrderCause;
+  id: number;
 }
-@Entity({ schema: 'workforce', name: 'work_order_resolutions' })
-@Check(
-  'CHK_work_order_resolutions_code',
-  `"code" ~ '^CZM-[A-Z0-9]{2}$' AND "id" = "code"`,
-)
-@Check('CHK_work_order_resolutions_name', 'length(btrim("name")) > 0')
-@Index('IDX_work_order_resolutions_parent_active_code', [
-  'rootCauseId',
-  'isActive',
-  'code',
-])
-@Unique('UQ_work_order_resolutions_code', ['code'])
-@Index('UQ_work_order_resolutions_active_mapping_code', ['mappingCode'], {
+@Entity({ schema: 'workforce', name: 'solution_code' })
+@Check('CHK_solution_code_code', `"code" ~ '^CZM-[A-Z0-9]{2}$'`)
+@Check('CHK_solution_code_name', 'length(btrim("name")) > 0')
+@Unique('UQ_solution_code_code', ['code'])
+@Index('UQ_solution_code_active_mapping_code', ['mappingCode'], {
   unique: true,
   where: '"is_active" = true AND "mapping_code" IS NOT NULL',
 })
 @Check(
-  'CHK_work_order_resolutions_mapping_normalized',
+  'CHK_solution_code_mapping_normalized',
   `"mapping_code" IS NULL OR ("mapping_code" <> '' AND "mapping_code"=upper(btrim("mapping_code")))`,
 )
 export class WorkOrderResolution extends FailureCodeRecord {
-  @PrimaryColumn({
-    type: 'varchar',
-    length: 6,
-    primaryKeyConstraintName: 'PK_work_order_resolutions',
+  @PrimaryGeneratedColumn('identity', {
+    type: 'int',
+    primaryKeyConstraintName: 'PK_solution_code',
   })
-  id: string;
-  @Column({ type: 'varchar', length: 6 }) rootCauseId: string;
-  @ManyToOne(() => WorkOrderRootCause, {
-    onDelete: 'RESTRICT',
-    onUpdate: 'CASCADE',
-  })
-  @JoinColumn({
-    name: 'root_cause_id',
-    foreignKeyConstraintName: 'FK_work_order_resolutions_parent',
-  })
-  parent: WorkOrderRootCause;
+  id: number;
 }

@@ -43,7 +43,7 @@ describe('Admin katalog API sözleşmesi', () => {
     { field: 'other' },
     { kind: 'sql' },
     { description: null },
-    { parentId: undefined },
+    { context: { reasonCode: 'SBP-01' } },
   ])('geçersiz girdi: %o', async (patch) => {
     expect(
       (
@@ -78,12 +78,34 @@ describe('Admin katalog API sözleşmesi', () => {
       await validate(
         plainToInstance(CatalogMutationDto, {
           kind: 'edit',
-          id: 'ARZ-01',
+          id: 1,
+          field: 'reasonCode',
           expectedRevision: 1,
           mappingCode: null,
         }),
       ),
     ).toHaveLength(0);
+  });
+  it('zincir bağlantısında sayısal kimlik ve üst kod bağlamını kabul eder', async () => {
+    const dto = plainToInstance(CatalogMutationDto, {
+      kind: 'link',
+      field: 'rootCauseCode',
+      id: 12,
+      expectedRevision: 1,
+      context: { reasonCode: 'ARZ-01', causeCode: 'SBP-01' },
+    });
+    expect(await validate(dto)).toHaveLength(0);
+    expect(
+      await validate(
+        plainToInstance(CatalogMutationDto, {
+          kind: dto.kind,
+          field: dto.field,
+          expectedRevision: dto.expectedRevision,
+          context: dto.context,
+          id: 'KNK-01',
+        }),
+      ),
+    ).not.toHaveLength(0);
   });
   it('PATCH alanları whitelist ile aktör ve zaman sahteciliğini dışarıda bırakır', async () => {
     const dto = plainToInstance(UpdateWorkOrderCodeDto, {

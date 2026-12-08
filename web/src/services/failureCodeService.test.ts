@@ -3,6 +3,42 @@ import { createFailureCodeService } from "./failureCodeService";
 import { cascadePatch } from "../work-orders/fault-codes";
 const page = { data: [], total: 0, page: 1, limit: 40, revision: 1 };
 describe("Parçalı kod servisi", () => {
+  it("farklı çözüm seçimleriyle sorgulanan neden listeleri aynı önbelleği paylaşmaz", async () => {
+    const list = vi.fn().mockResolvedValue(page),
+      service = createFailureCodeService({ list });
+    await service.list("reasonCode", undefined, {
+      flexible: true,
+      resolutionCode: "CZM-01",
+    });
+    await service.list("reasonCode", undefined, {
+      flexible: true,
+      resolutionCode: "CZM-02",
+    });
+    await service.list("reasonCode", undefined, {
+      flexible: true,
+      resolutionCode: "CZM-01",
+    });
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it("aynı alt kodun farklı üst zincirlerini ayrı önbellek girdilerinde tutar", async () => {
+    const list = vi.fn().mockResolvedValue(page),
+      service = createFailureCodeService({ list });
+    await service.list("resolutionCode", "KNK-01", {
+      reasonCode: "ARZ-01",
+      causeCode: "SBP-01",
+    });
+    await service.list("resolutionCode", "KNK-01", {
+      reasonCode: "ARZ-02",
+      causeCode: "SBP-01",
+    });
+    await service.list("resolutionCode", "KNK-01", {
+      reasonCode: "ARZ-01",
+      causeCode: "SBP-01",
+    });
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
   it("yalnız istenen dalı ve sayfayı taşır; tekrarı önbellekten karşılar", async () => {
     const list = vi.fn().mockResolvedValue(page),
       service = createFailureCodeService({ list });
