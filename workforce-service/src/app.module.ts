@@ -1,3 +1,4 @@
+import { LiveModule } from './live/live.module.js';
 import { ZonesModule } from './zones/zones.module.js';
 import { RedisModule } from './common/redis/redis.module.js';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -16,6 +17,7 @@ import { WorkforceUsersModule } from './workforce_users/workforce_users.module.j
 
 @Module({
   imports: [
+    LiveModule,
     ZonesModule,
     RedisModule,
     ConfigModule.forRoot({
