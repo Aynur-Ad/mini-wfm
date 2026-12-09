@@ -1,0 +1,102 @@
+.live-staff-pin {
+  background: transparent;
+  border: 0;
+}
+.live-staff-pin-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px #123b383b;
+  color: #fff;
+  font:
+    700 12px/1 system-ui,
+    sans-serif;
+  box-sizing: border-box;
+}
+.live-staff-tooltip {
+  display: grid;
+  gap: 3px;
+}
+.map-live-staff-message {
+  position: absolute;
+  bottom: 145px;
+  right: 12px;
+  z-index: 1000;
+  max-width: min(320px, calc(100% - 24px));
+  background: var(--surface, #fff);
+  color: var(--strong, #193b38);
+  border: 1px solid var(--line, #d3e1df);
+  border-radius: 8px;
+  padding: 8px 12px;
+  box-shadow: 0 2px 8px #123b3814;
+  font:
+    13px/1.5 system-ui,
+    sans-serif;
+}
+.map-live-staff-message small {
+  display: block;
+  color: var(--muted, #5b6e6b);
+  margin-top: 3px;
+}
+.nearby-staff-card {
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #d3e1df);
+  border-radius: 16px;
+  padding: 20px;
+  margin-block: 20px;
+}
+.nearby-staff-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.nearby-staff-heading h2 {
+  margin: 0;
+}
+.nearby-staff-note {
+  color: var(--muted, #5b6e6b);
+}
+.nearby-staff-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.nearby-staff-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line, #d3e1df);
+}
+.nearby-staff-list li:last-child {
+  border-bottom: 0;
+}
+.nearby-staff-list .staff-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 700;
+}
+.nearby-staff-person {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+}
+.nearby-staff-person small {
+  color: var(--muted, #5b6e6b);
+}
+.nearby-staff-distance {
+  white-space: nowrap;
+  font-weight: 600;
+}

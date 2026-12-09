@@ -86,7 +86,7 @@ export function MapPage() {
       >
         <MapFocus lat={focus?.lat} lng={focus?.lng} />
         <MapControls />
-        <MapZonesLayer />
+        <MapZonesLayer teamId={filters.teamId} />
         <WorkOrderLayer
           items={query.layerData?.items ?? []}
           teams={teams.data ?? []}

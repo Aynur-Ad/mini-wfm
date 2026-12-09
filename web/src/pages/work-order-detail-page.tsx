@@ -1,3 +1,4 @@
+import { NearbyStaffCard } from "../work-orders/nearby-staff-card";
 import { OrderLocationCard } from "../work-orders/order-location-card";
 import { FaultCodesCard } from "../work-orders/fault-codes-card";
 import { needsCompletionCodes } from "../work-orders/fault-codes";
@@ -312,6 +313,7 @@ function OrderDetails({ id }: { id: number }) {
         )}
       </section>
       <OrderLocationCard order={order} />
+      <NearbyStaffCard order={order} />
       <FaultCodesCard order={order} />
       <section className="order-history" aria-labelledby="history-title">
         <h2 id="history-title">{t("Durum geçmişi")}</h2>
