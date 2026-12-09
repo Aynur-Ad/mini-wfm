@@ -15,7 +15,9 @@ export class ZonesController {
   ) {
     return this.zones.put(dto.teamId, dto.area);
   }
-  @MessagePattern('deleteTeamZone') remove(@Payload() teamId: number) {
-    return this.zones.remove(teamId);
+  @MessagePattern('deleteTeamZone') async remove(@Payload() teamId: number) {
+    await this.zones.remove(teamId);
+    // TCP request/response requires a value; the API maps this acknowledgement to HTTP 204.
+    return { deleted: true };
   }
 }

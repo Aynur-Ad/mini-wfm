@@ -3,15 +3,17 @@ import { BackNavigation } from "../components/back-navigation";
 import { dateTimeFormat, useTranslation } from "../i18n/language";
 // web/src/pages/team-detail-page.tsx
 import { useSession } from "../auth/use-session";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Button, Descriptions, Result, Space, Spin, Tag } from "antd";
+import { Button, Descriptions, Result, Space, Spin, Tag, Tabs } from "antd";
 import { EditOutlined, ReloadOutlined } from "@ant-design/icons";
 import { isAxiosError } from "axios";
 import dayjs from "dayjs";
 import { TeamFormModal } from "../components/team-form-modal";
 import { useTeam } from "../hooks/use-teams";
 import { TeamMembersPanel } from "../components/team-members-panel";
+
+const TeamZonePanel = lazy(() => import("../components/zones/team-zone-panel"));
 
 export function TeamDetailPage() {
   const t = useTranslation();
@@ -99,46 +101,75 @@ export function TeamDetailPage() {
         }
       />
 
-      <Descriptions
-        bordered
-        column={1}
+      <Tabs
         items={[
           {
-            key: "name",
-            label: t("Ad"),
-            children: team.name,
-          },
-          {
-            key: "description",
-            label: t("Açıklama"),
-            children:
-              team.description && team.description.trim() !== ""
-                ? team.description
-                : "-",
-          },
-          {
-            key: "isActive",
-            label: t("Durum"),
-            children: team.isActive ? (
-              <Tag color="green">{t("Aktif")}</Tag>
-            ) : (
-              <Tag color="default">{t("Pasif")}</Tag>
+            key: "details",
+            label: t("Ekip bilgileri"),
+            children: (
+              <>
+                <Descriptions
+                  bordered
+                  column={1}
+                  items={[
+                    {
+                      key: "name",
+                      label: t("Ad"),
+                      children: team.name,
+                    },
+                    {
+                      key: "description",
+                      label: t("Açıklama"),
+                      children:
+                        team.description && team.description.trim() !== ""
+                          ? team.description
+                          : "-",
+                    },
+                    {
+                      key: "isActive",
+                      label: t("Durum"),
+                      children: team.isActive ? (
+                        <Tag color="green">{t("Aktif")}</Tag>
+                      ) : (
+                        <Tag color="default">{t("Pasif")}</Tag>
+                      ),
+                    },
+                    {
+                      key: "createdAt",
+                      label: t("Oluşturulma"),
+                      children: dayjs(team.createdAt).format(dateTimeFormat()),
+                    },
+                    {
+                      key: "updatedAt",
+                      label: t("Son Güncelleme"),
+                      children: dayjs(team.updatedAt).format(dateTimeFormat()),
+                    },
+                  ]}
+                />
+
+                <TeamMembersPanel
+                  key={team.id}
+                  team={team}
+                  canManage={canManagePeople}
+                />
+              </>
             ),
           },
           {
-            key: "createdAt",
-            label: t("Oluşturulma"),
-            children: dayjs(team.createdAt).format(dateTimeFormat()),
-          },
-          {
-            key: "updatedAt",
-            label: t("Son Güncelleme"),
-            children: dayjs(team.updatedAt).format(dateTimeFormat()),
+            key: "zone",
+            label: t("Bölge"),
+            children: (
+              <Suspense fallback={<Spin />}>
+                <TeamZonePanel
+                  key={team.id}
+                  teamId={team.id}
+                  canManage={canManagePeople}
+                />
+              </Suspense>
+            ),
           },
         ]}
       />
-
-      <TeamMembersPanel key={team.id} team={team} canManage={canManagePeople} />
 
       {/* MWFM-14'te yaptığımız düzenleme modal'ı */}
       {canManagePeople && (

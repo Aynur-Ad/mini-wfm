@@ -1,6 +1,47 @@
 const english = {
   "Bu yoldaki alt bağlantılar da kaldırılır. Kod tanımları korunur.":
     "Descendant links on this path are also removed. Code definitions are preserved.",
+  "Yeni bir bölge çizin veya kaydedilmiş çizime dönün.":
+    "Draw a new zone or restore the saved drawing.",
+  Bölgeler: "Zones",
+  "Bölgeler yüklenemedi": "Could not load zones",
+  Bölge: "Zone",
+  "Ekip bilgileri": "Team information",
+  "Ekip bölgesi": "Team zone",
+  "Bölge yükleniyor": "Loading zone",
+  "Bölge yüklenemedi": "Could not load the zone",
+  "Kaydedilmemiş değişiklikler": "Unsaved changes",
+  "Köşeleri seçin; ilk köşeye tekrar tıklayarak çizimi tamamlayın.":
+    "Select vertices; click the first vertex again to finish drawing.",
+  "Ekip bölgesini ve diğer ekiplerin sorumluluk alanlarını görüntüleyebilirsiniz.":
+    "View this team’s zone and other teams’ areas of responsibility.",
+  "Bu ekip için henüz bölge tanımlanmadı.":
+    "No zone has been defined for this team yet.",
+  "Bölge kaydedildi": "Zone saved",
+  "Bölge silindi": "Zone deleted",
+  "Kaydedilmiş çizime dön": "Restore saved drawing",
+  "Ekip bölgesi silinsin mi?": "Delete the team zone?",
+  "Bölgeyi sil": "Delete zone",
+  "Geçersiz poligon": "Invalid polygon",
+  "Haritada ilk köşeye tıklayın.": "Click the first vertex on the map.",
+  "Yeni köşe eklemek için tıklayın.": "Click to add another vertex.",
+  "Tamamlamak için ilk köşeye tıklayın.": "Click the first vertex to finish.",
+  "Çizgi kendini kesemez.": "The line cannot intersect itself.",
+  "Çizimi iptal et": "Cancel drawing",
+  "Yeniden çiz": "Redraw",
+  "Bölge çiz": "Draw zone",
+  "Düzenlemeyi bitir": "Finish editing",
+  "Köşeleri düzenle": "Edit vertices",
+  "Çizimi temizle": "Clear drawing",
+  "GeoJSON Polygon gerekli": "A GeoJSON Polygon is required",
+  "Her halka en az 4 nokta içermeli":
+    "Each ring must contain at least four points",
+  "Poligon en fazla 500 nokta içerebilir":
+    "A polygon can contain at most 500 points",
+  "Koordinatlar [lng, lat] biçiminde iki sonlu sayı olmalı":
+    "Coordinates must be two finite numbers in [lng, lat] order",
+  "Poligon halkası kapalı olmalı; ilk ve son nokta aynı olmalı":
+    "Polygon rings must be closed; the first and last point must match",
   "İş emri ata": "Assign work order",
   "İş emri ekibe atandı": "Work order assigned to the team",
   "Bu iş emri artık atamaya uygun değil.":
