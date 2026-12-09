@@ -60,4 +60,18 @@ describe("map URL filters", () => {
     );
     expect(normalizedMapFilters({ status: [], overdue: false })).toEqual({});
   });
+  it("iptal durumunu eski URL, yeni URL ve sorgu önbelleği filtrelerinden çıkarır", () => {
+    expect(
+      readMapFilters(new URLSearchParams("status=CANCELLED&status=OPEN")),
+    ).toEqual({ status: ["OPEN"] });
+    expect(readMapFilters(new URLSearchParams("status=CANCELLED"))).toEqual({});
+    expect(
+      writeMapFilters(new URLSearchParams(), {
+        status: ["CANCELLED", "COMPLETED"],
+      }).getAll("status"),
+    ).toEqual(["COMPLETED"]);
+    expect(normalizedMapFilters({ status: ["CANCELLED", "OPEN"] })).toEqual({
+      status: ["OPEN"],
+    });
+  });
 });

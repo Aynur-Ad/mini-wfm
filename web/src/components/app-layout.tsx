@@ -158,7 +158,8 @@ export function AppLayout() {
                   placement="rightTop"
                   destroyOnHidden
                   fresh
-                  mouseEnterDelay={0.05}
+                  mouseEnterDelay={0}
+                  motion={{ motionName: "" }}
                   mouseLeaveDelay={0.15}
                   onOpenChange={(open) => {
                     if (open && flyoutBlocked.current) return;
@@ -200,9 +201,11 @@ export function AppLayout() {
                     }
                     onMouseEnter={() => {
                       flyoutBlocked.current = false;
+                      if (!expanded) setFlyout(name);
                     }}
                     onFocus={() => {
                       flyoutBlocked.current = false;
+                      if (!expanded) setFlyout(name);
                     }}
                     aria-label={t(name)}
                     aria-expanded={expanded ? open : flyout === name}

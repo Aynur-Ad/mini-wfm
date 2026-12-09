@@ -1,7 +1,16 @@
+import { ZoneMatchDto } from '../../zones/dto/team-zone-response.dto.js';
 import { PointDto } from '../../common/geo/point.dto.js';
 import { ApiProperty } from '@nestjs/swagger';
 import { WorkOrderPriority, WorkOrderStatus } from '../work-order.enums.js';
 export class WorkOrderResponseDto {
+  @ApiProperty({
+    type: ZoneMatchDto,
+    nullable: true,
+    required: false,
+    description:
+      'İş emri detayında, konumu kapsayan bölge. Ortak sınırda küçük ekip ID seçilir.',
+  })
+  zone?: ZoneMatchDto | null;
   @ApiProperty({ type: PointDto, nullable: true }) location: PointDto | null;
   @ApiProperty({ type: String, nullable: true, maxLength: 300 }) address:
     string | null;

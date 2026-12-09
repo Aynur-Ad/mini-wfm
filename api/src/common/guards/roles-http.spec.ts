@@ -40,6 +40,47 @@ const adminOnly = [AccountRole.ADMIN];
 const routes = [
   {
     method: 'get',
+    path: '/zones',
+    pattern: 'listTeamZones',
+    roles: allRoles,
+    status: 200,
+  },
+  {
+    method: 'get',
+    path: '/teams/1/zone',
+    pattern: 'getTeamZone',
+    roles: allRoles,
+    status: 200,
+  },
+  {
+    method: 'put',
+    path: '/teams/1/zone',
+    pattern: 'putTeamZone',
+    roles: adminOnly,
+    status: 200,
+    body: {
+      area: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [29, 41],
+            [29.01, 41],
+            [29.01, 41.01],
+            [29, 41],
+          ],
+        ],
+      },
+    },
+  },
+  {
+    method: 'delete',
+    path: '/teams/1/zone',
+    pattern: 'deleteTeamZone',
+    roles: adminOnly,
+    status: 204,
+  },
+  {
+    method: 'get',
     path: '/reports/team-summary',
     pattern: 'findTeamSummary',
     roles: allRoles,
@@ -299,6 +340,8 @@ const routes = [
 function call(app: INestApplication, method: string, path: string) {
   const http = request(app.getHttpServer());
   switch (method) {
+    case 'put':
+      return http.put(path);
     case 'post':
       return http.post(path);
     case 'patch':
@@ -957,6 +1000,52 @@ describe('HTTP rol izinleri — gerçek global guard ve controller akışı', ()
     expect(result.body.redis).toBe('down');
   });
 
+  it('poligon doğrulama hatasını TCP göndermeden 400 döndürür', async () => {
+    const result = await request(app.getHttpServer())
+      .put('/api/teams/1/zone')
+      .set('Authorization', `Bearer ${tokens.get(AccountRole.ADMIN)}`)
+      .send({
+        area: {
+          type: 'Polygon',
+          coordinates: [
+            [
+              [41, 29],
+              [41.01, 29],
+              [41.01, 29.01],
+              [41, 29],
+            ],
+          ],
+        },
+      });
+    expect(result.status).toBe(400);
+    expect(send).not.toHaveBeenCalled();
+  });
+  it('çakışma hatasını ve ekip adını HTTP 409 olarak korur', async () => {
+    send.mockReturnValue(
+      throwError(() => ({
+        statusCode: 409,
+        message: 'Bölge, Merkez ekibinin bölgesiyle çakışıyor',
+      })),
+    );
+    const result = await request(app.getHttpServer())
+      .put('/api/teams/1/zone')
+      .set('Authorization', `Bearer ${tokens.get(AccountRole.ADMIN)}`)
+      .send({
+        area: {
+          type: 'Polygon',
+          coordinates: [
+            [
+              [29, 41],
+              [29.01, 41],
+              [29.01, 41.01],
+              [29, 41],
+            ],
+          ],
+        },
+      });
+    expect(result.status).toBe(409);
+    expect(result.body.message).toContain('Merkez');
+  });
   it('Swagger mevcut tüm endpointler için rolleri ve public istisnaları açıklar', () => {
     for (const route of routes) {
       const path = `/api${route.path.replace('/1', '/{id}').replace('/2', '/{workforceUserId}')}`;

@@ -1,3 +1,4 @@
+import { ZonesService } from '../zones/zones.service.js';
 import { QueryWorkOrdersDto } from './dto/query-work-orders.dto.js';
 import { ChangeWorkOrderStatusDto } from './dto/change-work-order-status.dto.js';
 import { Controller } from '@nestjs/common';
@@ -11,6 +12,7 @@ export class WorkOrdersController {
   constructor(
     private readonly orders: WorkOrdersService,
     private readonly catalog: FailureCatalogService,
+    private readonly zones: ZonesService,
   ) {}
   @MessagePattern('createWorkOrder') async create(
     @Payload() dto: CreateWorkOrderDto,
@@ -24,7 +26,10 @@ export class WorkOrdersController {
     return { ...page, data: await this.catalog.enrichOrders(page.data) };
   }
   @MessagePattern('findOneWorkOrder') async findOne(@Payload() id: number) {
-    return this.catalog.enrichOrder(await this.orders.findOne(id));
+    const order = await this.catalog.enrichOrder(await this.orders.findOne(id));
+    return Object.assign({}, order, {
+      zone: await this.zones.forLocation(order.location),
+    });
   }
   @MessagePattern('updateWorkOrder') async update(
     @Payload() dto: UpdateWorkOrderDto,

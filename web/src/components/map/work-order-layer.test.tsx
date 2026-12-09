@@ -51,7 +51,13 @@ const team = {
   createdAt: "",
   updatedAt: "",
 };
-function Content({ items }: { items: WorkOrderMapItem[] }) {
+function Content({
+  items,
+  onAssign,
+}: {
+  items: WorkOrderMapItem[];
+  onAssign?: (item: WorkOrderMapItem) => void;
+}) {
   return (
     <MemoryRouter initialEntries={["/map?priority=HIGH"]}>
       <Routes>
@@ -60,7 +66,11 @@ function Content({ items }: { items: WorkOrderMapItem[] }) {
           element={
             <BaseMap>
               <Probe />
-              <WorkOrderLayer items={items} teams={[team]} />
+              <WorkOrderLayer
+                items={items}
+                teams={[team]}
+                onAssign={onAssign}
+              />
             </BaseMap>
           }
         />
@@ -83,6 +93,29 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("real Leaflet marker layer", () => {
+  it.each([
+    "OPEN",
+    "ASSIGNED",
+    "IN_PROGRESS",
+    "COMPLETED",
+    "CANCELLED",
+  ] as const)(
+    "%s pininde atama durumu iş kuralıyla uyumludur",
+    async (status) => {
+      const assign = vi.fn(),
+        row = { ...item(1), status };
+      const view = render(<Content items={[row]} onAssign={assign} />);
+      fireEvent.click(
+        await screen.findByRole("button", { name: "IE-1 · Yüksek · Gecikmiş" }),
+      );
+      await screen.findByText("İş emri 1");
+      if (status === "OPEN") {
+        fireEvent.click(screen.getByRole("button", { name: "Ata" }));
+        expect(assign).toHaveBeenCalledWith(row);
+      } else expect(screen.queryByRole("button", { name: "Ata" })).toBeNull();
+      view.unmount();
+    },
+  );
   it("clusters nearby pins with a count and separates them on zoom", async () => {
     const rows = [item(1), item(2, 28.9786)];
     const view = render(<Content items={rows} />);
@@ -123,6 +156,7 @@ describe("real Leaflet marker layer", () => {
         '.work-order-map-popup [data-status="OPEN"]',
       ),
     ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Ata" })).toBeNull();
     fireEvent.click(screen.getByRole("link", { name: "Detaya git" }));
     expect((await screen.findByTestId("origin")).textContent).toBe(
       "/map?priority=HIGH",

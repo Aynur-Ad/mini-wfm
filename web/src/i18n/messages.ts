@@ -1,6 +1,11 @@
 const english = {
   "Bu yoldaki alt bağlantılar da kaldırılır. Kod tanımları korunur.":
     "Descendant links on this path are also removed. Code definitions are preserved.",
+  "İş emri ata": "Assign work order",
+  "İş emri ekibe atandı": "Work order assigned to the team",
+  "Bu iş emri artık atamaya uygun değil.":
+    "This work order is no longer eligible for assignment.",
+  "Ana sayfaya dön": "Back to home",
   "Tüm zincirler": "All chains",
   "Zincir eklemek veya ayırmak için bu sütunun solundaki tüm kodları seçin.":
     "Select all preceding codes to add or remove a chain link.",

@@ -146,10 +146,10 @@ describe("map navigation", () => {
     );
     const user = userEvent.setup();
     const toggle = screen.getByRole("button", { name: "Ana menü" });
-    await user.hover(screen.getByRole("button", { name: "Organizasyon" }));
-    await screen.findByRole("menu", { name: "Organizasyon" });
-    await user.hover(screen.getByRole("button", { name: "İş yönetimi" }));
-    const flyout = await screen.findByRole("menu", { name: "İş yönetimi" });
+    fireEvent.mouseEnter(screen.getByRole("button", { name: "Organizasyon" }));
+    expect(screen.getByRole("menu", { name: "Organizasyon" })).toBeTruthy();
+    fireEvent.mouseEnter(screen.getByRole("button", { name: "İş yönetimi" }));
+    const flyout = screen.getByRole("menu", { name: "İş yönetimi" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(view.container.querySelector(".nav-open")).toBeNull();
     await user.hover(flyout);

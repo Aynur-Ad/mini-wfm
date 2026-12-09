@@ -1,3 +1,4 @@
+import { ZonesController } from './zones/zones.controller.js';
 import { GeoModule } from './geo/geo.module.js';
 import { RedisModule } from './common/redis/redis.module.js';
 import { FailureCodesController } from './work-orders/failure-codes.controller.js';
@@ -82,6 +83,7 @@ import { WorkforceUsersController } from './workforce_users/workforce_users.cont
     ]),
   ],
   controllers: [
+    ZonesController,
     FailureCodesController,
     ReportsController,
     NotificationsController,

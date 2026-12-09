@@ -59,6 +59,9 @@ export class WorkOrderMapService {
         'isOverdue',
       )
       .where('wo.location IS NOT NULL')
+      .andWhere('wo.status <> :cancelledStatus', {
+        cancelledStatus: WorkOrderStatus.CANCELLED,
+      })
       .setParameters({ now: new Date(), openStatuses: OPEN_STATUSES });
   }
 

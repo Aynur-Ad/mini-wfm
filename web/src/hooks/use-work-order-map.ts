@@ -1,10 +1,19 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import type { WorkOrderMapResponse } from "../api/work-order-map";
 import { getWorkOrderMap } from "../api/work-order-map";
 import { mapArea } from "../components/map/map-bounds";
 import type { MapBounds } from "../components/map/map-bounds";
 import type { WorkOrderMapFilters } from "../api/work-order-map";
 import { normalizedMapFilters } from "../utils/map-filters";
+
+// Also sanitize previously cached responses, so pins and visible counts obey the same rule.
+function visibleOrders(data: WorkOrderMapResponse): WorkOrderMapResponse {
+  return {
+    ...data,
+    items: data.items.filter((item) => item.status !== "CANCELLED"),
+  };
+}
 
 export const MAP_DEBOUNCE_MS = 300;
 export const workOrderMapKey = (
@@ -29,6 +38,7 @@ export function useWorkOrderMap(
   }, [bbox]);
 
   const query = useQuery({
+    select: visibleOrders,
     queryKey: workOrderMapKey(settledBbox, filters),
     queryFn: ({ signal }) =>
       getWorkOrderMap(settledBbox!, signal, normalizedMapFilters(filters)),

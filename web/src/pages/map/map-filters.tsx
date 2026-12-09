@@ -1,3 +1,4 @@
+import { mapStatuses } from "../../utils/map-filters";
 import { Button, Checkbox, Select } from "antd";
 import { ClearOutlined } from "@ant-design/icons";
 import { useTranslation } from "../../i18n/language";
@@ -45,7 +46,7 @@ export function MapFilters({
           maxTagCount="responsive"
           placeholder={t("Tüm durumlar")}
           value={filters.status ?? []}
-          options={(Object.keys(statusLabels) as Status[]).map((value) => ({
+          options={mapStatuses.map((value) => ({
             value,
             label: t(statusLabels[value]),
           }))}

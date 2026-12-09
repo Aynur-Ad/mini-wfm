@@ -79,7 +79,7 @@ export class WorkOrdersController {
   @ApiOperation({
     summary: 'Harita alanındaki konumlu iş emirlerini getirir',
     description:
-      'En fazla 2.000 kayıt; fazlasında truncated=true. bbox önce boylam sırasındadır. Filtreler AND, çoklu status kendi içinde OR. overdue=false ek filtre uygulamaz.',
+      'İptal edilen iş emirleri filtrelerden bağımsız olarak hariç tutulur. En fazla 2.000 kayıt; fazlasında truncated=true. bbox önce boylam sırasındadır. Filtreler AND, çoklu status kendi içinde OR. overdue=false ek filtre uygulamaz.',
   })
   @ApiOkResponse({ type: WorkOrderMapDto })
   map(@Query() dto: QueryWorkOrderMapDto) {

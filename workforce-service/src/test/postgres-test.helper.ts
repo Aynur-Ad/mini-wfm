@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { TeamZone } from '../zones/entities/team-zone.entity.js';
 import { FailureCatalogService } from '../work-orders/failure-catalog.service.js';
 import { requestContext } from '../common/logging/request-context.js';
 import { CatalogMetadata } from '../work-orders/entities/catalog-metadata.entity.js';
@@ -65,6 +66,7 @@ export async function startPostgresTestDatabase(): Promise<PostgresTestDatabase>
     database: container.getDatabase(),
     namingStrategy: new SnakeNamingStrategy(),
     entities: [
+      TeamZone,
       Team,
       WorkforceUser,
       Account,

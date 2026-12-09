@@ -1,3 +1,4 @@
+import { ZonesModule } from './zones/zones.module.js';
 import { RedisModule } from './common/redis/redis.module.js';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ReportsModule } from './reports/reports.module.js';
@@ -15,6 +16,7 @@ import { WorkforceUsersModule } from './workforce_users/workforce_users.module.j
 
 @Module({
   imports: [
+    ZonesModule,
     RedisModule,
     ConfigModule.forRoot({
       isGlobal: true,
