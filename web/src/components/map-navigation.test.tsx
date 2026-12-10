@@ -51,7 +51,7 @@ describe("map navigation", () => {
     expect(
       screen.getByRole("button", { name: "Hesabım · viewer" }),
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole("link", { name: "Genel bakış" }));
+    fireEvent.click(screen.getByRole("link", { name: "Ana Sayfa" }));
     expect(await screen.findByText("Dashboard content")).toBeTruthy();
     expect(view.container.querySelector(".workspace-layout-map")).toBeNull();
     expect(view.container.querySelector(".workspace-map-content")).toBeNull();

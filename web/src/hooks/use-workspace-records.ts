@@ -1,3 +1,4 @@
+import type { Filters } from "../work-orders/work-orders";
 import { useQuery } from "@tanstack/react-query";
 import { collectPages } from "../api/collect-pages";
 import { getTeams } from "../api/teams.api";
@@ -18,10 +19,16 @@ export function useWorkspacePeople() {
       collectPages((page) => getWorkforceUsers({ page, limit: 100 }, signal)),
   });
 }
-export function useWorkspaceOrders() {
+export function useWorkspaceOrders(
+  filters: Pick<Filters, "status" | "teamId" | "overdue" | "completedOn"> = {},
+) {
   return useQuery({
-    queryKey: ["work-orders", "list", "table"],
+    queryKey: Object.keys(filters).length
+      ? ["work-orders", "list", "table", filters]
+      : ["work-orders", "list", "table"],
     queryFn: ({ signal }) =>
-      collectPages((page) => listWorkOrders({ page, limit: 100 }, signal)),
+      collectPages((page) =>
+        listWorkOrders({ ...filters, page, limit: 100 }, signal),
+      ),
   });
 }

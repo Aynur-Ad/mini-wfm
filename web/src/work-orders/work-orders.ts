@@ -59,6 +59,7 @@ export interface HistoryEntry {
 }
 
 export interface Filters {
+  completedOn?: string;
   page: number;
   limit: number;
   search?: string;
@@ -107,6 +108,7 @@ export function filtersToParams(filters: Filters) {
   if (filters.teamId !== undefined)
     params.set("teamId", String(filters.teamId));
   if (filters.overdue) params.set("overdue", "true");
+  if (filters.completedOn) params.set("completedOn",filters.completedOn);
   return params;
 }
 

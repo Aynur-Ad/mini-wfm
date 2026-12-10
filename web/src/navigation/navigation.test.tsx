@@ -129,7 +129,7 @@ describe("Smart return navigation", () => {
   it("provides dashboard breadcrumbs and explicit home return on profile", async () => {
     const user = setup("/profile");
     expect(
-      screen.getByRole("link", { name: "Genel bakış" }).getAttribute("href"),
+      screen.getByRole("link", { name: "Ana Sayfa" }).getAttribute("href"),
     ).toBe("/dashboard");
     expect(
       screen.getByText("Profil", { selector: 'span[aria-current="page"]' }),

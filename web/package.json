@@ -12,6 +12,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@ant-design/charts": "2.6.7",
     "@ant-design/icons": "^6.3.4",
     "@react-leaflet/core": "3.0.0",
     "@tanstack/react-query": "^5.104.4",

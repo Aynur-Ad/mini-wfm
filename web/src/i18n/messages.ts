@@ -1,4 +1,36 @@
 const english = {
+  "Tamamlanma günü: {date}": "Completion date: {date}",
+  "Ana sayfa filtresi uygulandı": "Dashboard filter applied",
+  "İzin göstergeleri şu aşamada 0 olarak gösterilir. İzin modülü MWFM-64 ve devamındaki görevlerde tamamlanacak.":
+    "Leave indicators currently show 0. The leave module will be completed in MWFM-64 and subsequent tasks.",
+  "İzin modülü henüz kullanıma açılmadı.":
+    "The leave module is not available yet.",
+  "İzin işlemleri": "Leave management",
+  "Diğer operasyon göstergeleri": "Other operational indicators",
+  "Özet 5 dakikada bir hesaplanır. İzin göstergeleri izin modülü tamamlandığında doldurulacak.":
+    "Summary is calculated every 5 minutes. Leave indicators will be populated when the leave module is completed.",
+  "Ana sayfa özeti yükleniyor": "Loading dashboard summary",
+  "Son alınan özet gösteriliyor.": "Showing the last available summary.",
+  "Ana sayfa özeti yüklenemedi": "Could not load dashboard summary",
+  "Son güncelleme: {time} ({minutes} dk önce)":
+    "Last updated: {time} ({minutes} min ago)",
+  "Grafik verilerini göster": "Show chart data",
+  "Ekipler için açık iş emri bulunmuyor.": "No open work orders for teams.",
+  "Ekip bazında açık ve geciken iş emirleri":
+    "Open and overdue work orders by team",
+  "Son 7 gün için iş emri kaydı bulunmuyor.":
+    "No work order activity in the last 7 days.",
+  "Son 7 gün · İş emirleri": "Last 7 days \u00b7 Work orders",
+  Gün: "Day",
+  Tamamlanan: "Completed",
+  Açılan: "Opened",
+  "Bugün izinli": "On leave today",
+  "Bekleyen izin": "Pending leave",
+  "Bugün vardiyada": "On shift today",
+  "Bugün tamamlanan": "Completed today",
+  Geciken: "Overdue",
+  "Açık iş emri": "Open work orders",
+  "Ana Sayfa": "Home",
   "Personel bildirimleri": "Staff notifications",
   "Hesap bildirimlerim": "My account notifications",
   "Yalnız okunmamışlar": "Unread only",

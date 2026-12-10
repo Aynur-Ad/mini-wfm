@@ -4,6 +4,7 @@ import type {
 } from '../work-order.enums.js';
 
 export class QueryWorkOrdersDto {
+  completedOn?: string;
   page?: number;
   limit?: number;
   search?: string;

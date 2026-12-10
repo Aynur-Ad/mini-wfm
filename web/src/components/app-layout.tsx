@@ -139,12 +139,12 @@ export function AppLayout() {
         </div>
         <Link
           className="dashboard-link"
-          aria-label={t("Genel bakış")}
+          aria-label={t("Ana Sayfa")}
           aria-current={active("/dashboard") ? "page" : undefined}
           to="/dashboard"
         >
           <DashboardOutlined />
-          {expanded && t("Genel bakış")}
+          {expanded && t("Ana Sayfa")}
         </Link>
         {groups
           .filter((group) => group.name !== "Ayarlar" || user?.role === "ADMIN")

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { DashboardFailureAnalysis } from "../analytics/failure-analysis-section";
 import { PageHeader } from "../components/page-header";
 import { useQueries } from "@tanstack/react-query";
@@ -21,7 +22,13 @@ import { listWorkOrders, listKey } from "../work-orders/work-orders.api";
 import { statusOptions } from "../work-orders/work-orders";
 import { monday, useWeek } from "../api/shifts";
 
-export function DashboardPage() {
+export function DashboardPage({
+  summary,
+  summaryCharts,
+}: {
+  summary?: ReactNode;
+  summaryCharts?: ReactNode;
+}) {
   const t = useTranslation(),
     language = useLanguage();
   const start = monday(),
@@ -116,6 +123,7 @@ export function DashboardPage() {
           </time>
         }
       />
+      {summary}
       {errors && (
         <Alert type="error" showIcon title={t("Bazı veriler yüklenemedi")} />
       )}
@@ -129,6 +137,7 @@ export function DashboardPage() {
           </Link>
         ))}
       </div>
+      {summaryCharts}
       <div className="analysis-grid">
         <Card
           title={
