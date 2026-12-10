@@ -1,3 +1,4 @@
+import { MyNotificationsController } from './notifications/my-notifications.controller.js';
 import { LiveController } from './live/live.controller.js';
 import { ZonesController } from './zones/zones.controller.js';
 import { GeoModule } from './geo/geo.module.js';
@@ -84,6 +85,7 @@ import { WorkforceUsersController } from './workforce_users/workforce_users.cont
     ]),
   ],
   controllers: [
+    MyNotificationsController,
     LiveController,
     ZonesController,
     FailureCodesController,

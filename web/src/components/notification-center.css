@@ -1,0 +1,44 @@
+.account-notification-popover {
+  width: min(380px, calc(100vw - 48px));
+  max-height: 480px;
+  overflow: auto;
+}
+.account-notification-feed {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+}
+.account-notification-feed li {
+  border-bottom: 1px solid var(--line, #d3e1df);
+}
+.account-notification-feed li .ant-btn {
+  height: auto;
+  padding: 12px 8px;
+  text-align: left;
+  justify-content: flex-start;
+  white-space: normal;
+}
+.account-notification-feed li .ant-btn > span {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+}
+.account-notification-feed strong {
+  font-weight: 400;
+}
+.account-notification-feed .is-unread {
+  background: var(--surface-soft, #eff7f4);
+}
+.account-notification-feed .is-unread strong {
+  font-weight: 700;
+}
+.account-notification-feed time {
+  font-size: 12px;
+  color: var(--muted, #637571);
+}
+.account-notifications-heading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 12px 0;
+}

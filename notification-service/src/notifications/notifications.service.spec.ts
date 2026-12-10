@@ -145,3 +145,37 @@ describe('Bildirim kayıtları', () => {
     ).rejects.toMatchObject({ error: { statusCode: 400 } });
   });
 });
+
+describe('Hesap alıcıları — mevcut personel bildirimi korunur', () => {
+  it('yalnız hesap alıcısı olsa da kaydeder; tekrar eden hesap IDlerini teke indirir', async () => {
+    const s = setup();
+    await s.service.handleOverdue({
+      ...overdueEvent,
+      workforceUserIds: [],
+      recipientAccountIds: [2, 2, 3],
+    });
+    expect(
+      s.values.mock.calls[0][0].map((row: Notification) => row.accountId),
+    ).toEqual([2, 3]);
+    expect(s.values.mock.calls[0][0][0]).toMatchObject({
+      entityType: 'WORK_ORDER',
+      entityId: event.workOrderId,
+    });
+  });
+  it('personel ve hesap aynı sayısal IDde farklı alıcılardır', async () => {
+    const s = setup();
+    await s.service.handleOverdue({
+      ...overdueEvent,
+      workforceUserIds: [3],
+      recipientAccountIds: [3],
+    });
+    expect(s.values.mock.calls[0][0]).toHaveLength(2);
+  });
+  it('geçersiz hesap IDsi transaction açılmadan reddedilir', async () => {
+    const s = setup();
+    await expect(
+      s.service.handleOverdue({ ...overdueEvent, recipientAccountIds: [0] }),
+    ).rejects.toThrow();
+    expect(s.transaction).not.toHaveBeenCalled();
+  });
+});

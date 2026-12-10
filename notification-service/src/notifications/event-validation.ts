@@ -27,6 +27,9 @@ export function readEvent(
     !states.includes(e.toStatus ?? '') ||
     !Array.isArray(e.workforceUserIds) ||
     !e.workforceUserIds.every(id) ||
+    (e.recipientAccountIds !== undefined &&
+      (!Array.isArray(e.recipientAccountIds) ||
+        !e.recipientAccountIds.every(id))) ||
     (assigned === true && (e.toStatus !== 'ASSIGNED' || !id(e.teamId))) ||
     (assigned === 'overdue' &&
       (e.fromStatus !== e.toStatus ||

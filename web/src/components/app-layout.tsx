@@ -1,3 +1,4 @@
+import { NotificationBell } from "./notification-bell";
 import energyHeader from "../assets/energy-header.svg";
 import energyGrid from "../assets/energy-grid.svg";
 import "./energy-workspace.css";
@@ -19,7 +20,6 @@ import {
   LogoutOutlined,
   ScheduleOutlined,
   MenuOutlined,
-  BellOutlined,
   BarChartOutlined,
 } from "@ant-design/icons";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -256,12 +256,7 @@ export function AppLayout() {
                 icon={dark ? <SunOutlined /> : <MoonOutlined />}
                 onClick={toggleTheme}
               />
-              <Button
-                aria-label={t("Bildirimler")}
-                title={t("Bildirimler")}
-                icon={<BellOutlined aria-hidden />}
-                onClick={() => void navigate("/notifications")}
-              />
+              <NotificationBell />
               <LanguageSelect />
               <Dropdown
                 trigger={["click"]}

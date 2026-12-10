@@ -31,6 +31,7 @@ async function bootstrap() {
     },
   });
   // HTTP portu açılmaz; yalnız RabbitMQ tüketicisi ve API için TCP bulunur.
+  await app.init();
   await app.startAllMicroservices();
   new Logger('Bootstrap').log(
     `Bildirim servisi RMQ dinliyor, TCP:${config.get('NOTIFICATION_PORT', { infer: true })}`,

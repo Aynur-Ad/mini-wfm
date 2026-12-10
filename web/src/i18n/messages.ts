@@ -1,4 +1,12 @@
 const english = {
+  "Personel bildirimleri": "Staff notifications",
+  "Hesap bildirimlerim": "My account notifications",
+  "Yalnız okunmamışlar": "Unread only",
+  "Tüm bildirimler": "All notifications",
+  "Bildiriminiz bulunmuyor.": "You have no notifications.",
+  "Tümünü okundu işaretle": "Mark all as read",
+  "Bildirim güncellenemedi": "Could not update notification",
+  "Bildirimler yükleniyor": "Loading notifications",
   "Canlı personel": "Live staff",
   Ekipsiz: "No team",
   "{minutes} dk önce": "{minutes} min ago",
