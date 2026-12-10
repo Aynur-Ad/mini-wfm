@@ -13,14 +13,7 @@ import {
   Tag,
   message,
 } from "antd";
-import {
-  BellOutlined,
-  ClearOutlined,
-  ClockCircleOutlined,
-  ReloadOutlined,
-  ArrowRightOutlined,
-  ScheduleOutlined,
-} from "@ant-design/icons";
+import { BellOutlined, ClearOutlined, ReloadOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { PageHeader } from "../components/page-header";
 import { getNotifications } from "../api/operations";
@@ -31,6 +24,7 @@ import { useReturnNavigate } from "../navigation/use-smart-navigation";
 import { listWorkOrders } from "../work-orders/work-orders.api";
 import { notificationOrderCode } from "../utils/reporting";
 import "./operations.css";
+import { NotificationRow } from "../components/notification-row";
 export function NotificationsPage() {
   const t = useTranslation(),
     language = useLanguage(),
@@ -246,56 +240,19 @@ export function NotificationsPage() {
             </div>
           ) : notifications.data.data.length ? (
             <>
-              <ul className="notification-list">
+              <ul className="personnel-notification-list">
                 {notifications.data.data.map((item) => (
-                  <li
+                  <NotificationRow
                     key={item.id}
-                    className={
-                      item.type === "workOrderOverdue"
-                        ? "notification-overdue"
-                        : ""
+                    item={item}
+                    busy={opening === item.id}
+                    disabled={opening !== undefined && opening !== item.id}
+                    onOpen={
+                      notificationOrderCode(item.body)
+                        ? () => void openOrder(item.id, item.body)
+                        : undefined
                     }
-                  >
-                    <span className="notification-symbol">
-                      {item.type === "workOrderOverdue" ? (
-                        <ClockCircleOutlined aria-hidden />
-                      ) : (
-                        <ScheduleOutlined aria-hidden />
-                      )}
-                    </span>
-                    <div className="notification-copy">
-                      <div className="notification-topline">
-                        <h3>
-                          {item.type === "workOrderOverdue"
-                            ? t("İş emri gecikti")
-                            : item.type === "workOrderAssigned"
-                              ? t("Yeni iş emri atandı")
-                              : item.title}
-                        </h3>
-                        <time dateTime={item.createdAt}>
-                          {new Intl.DateTimeFormat(language, {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          }).format(new Date(item.createdAt))}
-                        </time>
-                      </div>
-                      <p>{item.body}</p>
-                      {notificationOrderCode(item.body) && (
-                        <Button
-                          type="text"
-                          size="small"
-                          icon={<ArrowRightOutlined aria-hidden />}
-                          loading={opening === item.id}
-                          disabled={
-                            opening !== undefined && opening !== item.id
-                          }
-                          onClick={() => void openOrder(item.id, item.body)}
-                        >
-                          {t("İş emrini aç")}
-                        </Button>
-                      )}
-                    </div>
-                  </li>
+                  />
                 ))}
               </ul>
               <Pagination

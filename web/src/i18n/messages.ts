@@ -1,4 +1,18 @@
 const english = {
+  Bildirim: "Notification",
+  Okundu: "Read",
+  Okunmadı: "Unread",
+  "{count} okunmamış": "{count} unread",
+  "Tüm bildirimleri gör": "View all notifications",
+  "Bildirim listesi": "Notification list",
+  "Son bildirimler": "Recent notifications",
+  "Size iletilen iş emri bildirimlerini görüntüleyin ve takip edin.":
+    "View and track work order notifications sent to you.",
+  "Okunmamış bildiriminiz bulunmuyor.": "You have no unread notifications.",
+  "Diğer bildirimlerinizi görmek için okunmamış filtresini kapatabilirsiniz.":
+    "Turn off the unread filter to see your other notifications.",
+  "Size iletilen iş emri bildirimleri burada listelenir.":
+    "Work order notifications sent to you appear here.",
   "Tamamlanma günü: {date}": "Completion date: {date}",
   "Ana sayfa filtresi uygulandı": "Dashboard filter applied",
   "İzin göstergeleri şu aşamada 0 olarak gösterilir. İzin modülü MWFM-64 ve devamındaki görevlerde tamamlanacak.":

@@ -1,44 +1,297 @@
-.account-notification-popover {
-  width: min(380px, calc(100vw - 48px));
-  max-height: 480px;
-  overflow: auto;
+/* Shared surfaces and state colors follow the existing light/dark theme tokens. */
+.account-notification-card,
+.notification-feed {
+  border-color: var(--line);
+  border-radius: 14px;
+  box-shadow: var(--card-shadow);
 }
-.account-notification-feed {
+.account-notifications-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.notification-unread-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--strong);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.notification-unread-filter:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+.notification-read-all.ant-btn {
+  min-height: 44px;
+  height: auto;
+  padding: 10px 14px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.account-notifications-toolbar .notification-read-all {
+  margin-inline-start: auto;
+}
+.notification-unread-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--wash);
+  color: var(--accent);
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.account-notification-feed,
+.personnel-notification-list {
   list-style: none;
-  margin: 12px 0;
+  margin: 16px 0;
   padding: 0;
 }
-.account-notification-feed li {
-  border-bottom: 1px solid var(--line, #d3e1df);
+.notice-item {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  margin-bottom: 12px;
+  overflow: hidden;
+  color: var(--strong);
 }
-.account-notification-feed li .ant-btn {
-  height: auto;
-  padding: 12px 8px;
-  text-align: left;
-  justify-content: flex-start;
+.notice-item:last-child {
+  margin-bottom: 0;
+}
+.notice-item.is-unread {
+  border-inline-start: 4px solid var(--accent);
+  background: color-mix(in srgb, var(--wash) 50%, var(--surface));
+}
+.notice-row {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px;
+  color: inherit;
+}
+.notice-row-button {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.notice-row-button:hover:not(:disabled) {
+  background: var(--wash);
+}
+.notice-row-button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -4px;
+  border-radius: 12px;
+}
+.notice-row-button:disabled {
+  cursor: progress;
+}
+.notice-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--wash);
+  color: var(--accent);
+  font-size: 21px;
+}
+.notice-item[data-kind="overdue"] .notice-icon,
+.notice-item[data-kind="overdue"] .notice-type {
+  color: var(--warning);
+  background: var(--warning-bg);
+}
+.notice-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  flex: 1;
+  gap: 6px;
+}
+.notice-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.notice-type {
+  padding: 3px 8px;
+  border-radius: 6px;
+  color: var(--accent);
+  background: var(--wash);
+  font-weight: 600;
+}
+.notice-read-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.notice-unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.notice-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.is-unread .notice-title {
+  font-weight: 750;
+}
+.notice-code {
+  font-weight: 650;
+  color: var(--strong);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.notice-body {
+  color: var(--strong);
+  font-size: 15px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
   white-space: normal;
 }
-.account-notification-feed li .ant-btn > span {
-  display: grid;
-  gap: 5px;
-  width: 100%;
+.notice-date {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
 }
-.account-notification-feed strong {
-  font-weight: 400;
+.notice-open-icon {
+  flex-shrink: 0;
+  color: var(--accent);
+  padding-top: 12px;
 }
-.account-notification-feed .is-unread {
-  background: var(--surface-soft, #eff7f4);
+.notice-action.ant-btn {
+  margin-top: 4px;
+  min-height: 44px;
+  height: auto;
+  padding: 10px 12px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
 }
-.account-notification-feed .is-unread strong {
-  font-weight: 700;
-}
-.account-notification-feed time {
-  font-size: 12px;
-  color: var(--muted, #637571);
-}
-.account-notifications-heading {
+.notification-pagination {
   display: flex;
-  gap: 12px;
+  justify-content: flex-end;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.notification-empty-copy {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.notification-empty-copy strong {
+  color: var(--strong);
+  font-size: 16px;
+}
+.notification-loading {
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+}
+.account-notification-popover,
+.notification-popover-heading {
+  width: min(460px, calc(100vw - 48px));
+}
+.notification-popover-heading {
+  display: flex;
   align-items: center;
-  margin: 12px 0;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 4px 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.notification-popover-title {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  color: var(--strong);
+  font-size: 17px;
+}
+.notification-popover-heading .notification-read-all {
+  font-size: 13px;
+}
+.notification-popover-scroll {
+  max-height: min(420px, 55vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 3px;
+}
+.account-notification-popover .notice-row {
+  padding: 14px 12px;
+  gap: 12px;
+}
+.account-notification-popover .notice-icon {
+  width: 36px;
+  height: 36px;
+  font-size: 18px;
+}
+.account-notification-popover .notice-title {
+  font-size: 15px;
+}
+.account-notification-popover .notice-body {
+  font-size: 14px;
+}
+.notification-popover-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 14px 8px 4px;
+  border-top: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 650;
+}
+.notification-popover-footer:hover {
+  background: var(--wash);
+  color: var(--accent);
+  border-radius: 0 0 8px 8px;
+}
+@media (max-width: 640px) {
+  .notice-row {
+    padding: 16px 12px;
+    gap: 12px;
+  }
+  .account-notifications-toolbar .notification-read-all {
+    margin-inline-start: 0;
+  }
+  .notification-pagination {
+    justify-content: center;
+  }
+}
+@media (forced-colors: active) {
+  .notice-item.is-unread {
+    border-inline-start-color: Highlight;
+  }
+  .notice-row-button:focus-visible {
+    outline-color: Highlight;
+  }
 }
