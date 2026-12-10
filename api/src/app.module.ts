@@ -1,3 +1,5 @@
+import { DashboardController } from './dashboard/dashboard.controller.js';
+import { DashboardService } from './dashboard/dashboard.service.js';
 import { MyNotificationsController } from './notifications/my-notifications.controller.js';
 import { LiveController } from './live/live.controller.js';
 import { ZonesController } from './zones/zones.controller.js';
@@ -85,6 +87,7 @@ import { WorkforceUsersController } from './workforce_users/workforce_users.cont
     ]),
   ],
   controllers: [
+    DashboardController,
     MyNotificationsController,
     LiveController,
     ZonesController,
@@ -100,6 +103,7 @@ import { WorkforceUsersController } from './workforce_users/workforce_users.cont
     AccountsController,
   ], // gelen http isteklerini karşılayıp yanıt dönecek denetleyicileri kaydeder.
   providers: [
+    DashboardService,
     NotificationsService,
     WorkOrdersService,
     ShiftsService,

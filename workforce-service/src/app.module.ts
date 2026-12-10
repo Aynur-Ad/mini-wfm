@@ -1,3 +1,4 @@
+import { DashboardModule } from './dashboard/dashboard.module.js';
 import { LiveModule } from './live/live.module.js';
 import { ZonesModule } from './zones/zones.module.js';
 import { RedisModule } from './common/redis/redis.module.js';
@@ -17,6 +18,7 @@ import { WorkforceUsersModule } from './workforce_users/workforce_users.module.j
 
 @Module({
   imports: [
+    DashboardModule,
     LiveModule,
     ZonesModule,
     RedisModule,
