@@ -19,20 +19,26 @@ export interface Distribution {
   timedCount: number;
   averageMinutes: number | null;
 }
-export const identity = (version: string, code: string | null) =>
-  JSON.stringify([version, code]);
+export const normalizeAnalysisCode = (
+  code: string | null | undefined,
+): string | null => (typeof code === "string" ? code.trim() || null : null);
+export const identity = (version: string, value: string | null | undefined) => {
+  const code = normalizeAnalysisCode(value);
+  // Missing codes have no catalogue meaning; genuine codes retain their version.
+  return JSON.stringify(code === null ? [null, null] : [version, code]);
+};
 export function distribution(
   rows: readonly FailureAnalysisRow[],
   field: FaultCodeField,
 ): Distribution[] {
   const groups = new Map<string, Distribution & { totalMinutes: number }>();
   for (const row of rows) {
-    const code = row[field],
+    const code = normalizeAnalysisCode(row[field]),
       key = identity(row.faultCodeVersion, code);
     const item = groups.get(key) ?? {
       key,
       code,
-      version: row.faultCodeVersion,
+      version: code === null ? "" : row.faultCodeVersion,
       count: 0,
       timedCount: 0,
       averageMinutes: null,

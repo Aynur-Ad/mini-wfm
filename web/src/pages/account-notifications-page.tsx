@@ -1,5 +1,11 @@
-import { useState } from "react";
-import { Pagination, Switch, Tabs } from "antd";
+import { useId, useState } from "react";
+import { Card, Pagination, Switch, Tabs } from "antd";
+import { BellOutlined } from "@ant-design/icons";
+import {
+  NotificationReadAllButton,
+  NotificationUnreadCount,
+} from "../components/notification-actions";
+import "./operations.css";
 import { PageHeader } from "../components/page-header";
 import { AccountNotificationFeed } from "../components/account-notification-feed";
 import { useAccountNotifications } from "../hooks/use-account-notifications";
@@ -10,29 +16,52 @@ function MyFeed() {
   const t = useTranslation(),
     [page, setPage] = useState(1),
     [unread, setUnread] = useState(false),
-    query = useAccountNotifications(page, unread);
+    query = useAccountNotifications(page, unread),
+    filterId = useId();
   return (
-    <section>
+    <section className="operations-page account-notifications-page">
       <PageHeader title={t("Bildirimler")} />
-      <div className="account-notifications-heading">
-        <Switch
-          checked={unread}
-          onChange={(value) => {
-            setUnread(value);
-            setPage(1);
-          }}
-          aria-label={t("Yalnız okunmamışlar")}
-        />
-        <span>{t("Yalnız okunmamışlar")}</span>
+      <div className="operations-intro">
+        <span className="operations-emblem">
+          <BellOutlined aria-hidden />
+        </span>
+        <div>
+          <h2>{t("Hesap bildirimlerim")}</h2>
+          <p>
+            {t(
+              "Size iletilen iş emri bildirimlerini görüntüleyin ve takip edin.",
+            )}
+          </p>
+        </div>
       </div>
-      <AccountNotificationFeed query={query} />
-      <Pagination
-        current={page}
-        total={query.list.data?.total ?? 0}
-        pageSize={10}
-        showSizeChanger={false}
-        onChange={setPage}
-      />
+      <Card className="account-notification-card">
+        <div className="account-notifications-toolbar">
+          <label className="notification-unread-filter" htmlFor={filterId}>
+            <Switch
+              id={filterId}
+              checked={unread}
+              onChange={(value) => {
+                setUnread(value);
+                setPage(1);
+              }}
+              aria-label={t("Yalnız okunmamışlar")}
+            />
+            <span>{t("Yalnız okunmamışlar")}</span>
+          </label>
+          <NotificationUnreadCount count={query.count.data?.count} />
+          <NotificationReadAllButton query={query} />
+        </div>
+        <AccountNotificationFeed query={query} unreadOnly={unread} />
+        <div className="notification-pagination">
+          <Pagination
+            current={page}
+            total={query.list.data?.total ?? 0}
+            pageSize={10}
+            showSizeChanger={false}
+            onChange={setPage}
+          />
+        </div>
+      </Card>
     </section>
   );
 }

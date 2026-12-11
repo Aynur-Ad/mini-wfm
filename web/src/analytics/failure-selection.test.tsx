@@ -115,6 +115,31 @@ describe("Grafik seçimini geri alma", () => {
     ).toBeTruthy();
   });
 
+  it("iki katalogdaki boş neden/kök neden tek seçim olur, bağlı çözüm grafiği ve tablo birlikte daralır", async () => {
+    mock.rows.unshift(
+      ...["edas-v2", "legacy-v1"].map((faultCodeVersion, index) => ({
+        faultCodeVersion,
+        reasonCode: index ? " \t" : null,
+        causeCode: null,
+        rootCauseCode: index ? "" : null,
+        resolutionCode: index ? "CZM-04" : null,
+        count: index ? 16 : 1602,
+        timedCount: 0,
+        completedCount: 0,
+        averageMinutes: null,
+      })),
+    );
+    const user = renderReport();
+    await user.click(
+      screen.getByRole("button", { name: "Belirtilmedi → Belirtilmedi: 1618" }),
+    );
+    expect(dataRows()).toHaveLength(2);
+    await user.click(
+      screen.getByRole("button", { name: "Belirtilmedi → Belirtilmedi: 1618" }),
+    );
+    expect(dataRows()).toHaveLength(5);
+  });
+
   it("tek parçalı Diğer çubuğu seçilir; yalnız o nedenin kayıtları ve çözüm grafiği daralır", async () => {
     mock.rows = Array.from({ length: 7 }, (_, i) => ({
       faultCodeVersion: "legacy-v1",

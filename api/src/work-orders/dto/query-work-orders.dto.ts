@@ -8,6 +8,8 @@ import {
   IsIn,
   IsInt,
   IsOptional,
+  IsISO8601,
+  Matches,
   IsString,
   Max,
   Min,
@@ -15,6 +17,15 @@ import {
 import { WorkOrderPriority, WorkOrderStatus } from '../work-order.enums.js';
 
 export class QueryWorkOrdersDto {
+  @ApiPropertyOptional({
+    example: '2026-12-15',
+    description: 'Türkiye saatine göre tamamlanma günü (durum geçmişinden)',
+  })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  completedOn?: string;
+
   @ApiPropertyOptional({ default: 1, minimum: 1 })
   @IsOptional()
   @Type(() => Number)

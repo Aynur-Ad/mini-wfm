@@ -139,12 +139,12 @@ export function AppLayout() {
         </div>
         <Link
           className="dashboard-link"
-          aria-label={t("Genel bakış")}
+          aria-label={t("Ana Sayfa")}
           aria-current={active("/dashboard") ? "page" : undefined}
           to="/dashboard"
         >
           <DashboardOutlined />
-          {expanded && t("Genel bakış")}
+          {expanded && t("Ana Sayfa")}
         </Link>
         {groups
           .filter((group) => group.name !== "Ayarlar" || user?.role === "ADMIN")
@@ -245,9 +245,11 @@ export function AppLayout() {
       </nav>
       <Layout className="workspace-main">
         <Layout.Header className="workspace-header">
-          <div className="workspace-header-visual" aria-hidden="true">
-            <img src={energyHeader} alt="" draggable={false} />
-          </div>
+          <div
+            className="workspace-header-visual"
+            aria-hidden="true"
+            style={{ backgroundImage: `url("${energyHeader}")` }}
+          />
           {user && (
             <div className="workspace-account">
               <Button

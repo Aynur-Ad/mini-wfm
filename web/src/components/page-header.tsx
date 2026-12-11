@@ -40,7 +40,7 @@ export function PageHeader({
               title: (
                 <Link to="/dashboard" className="breadcrumb-home">
                   <HomeOutlined aria-hidden />
-                  {t("Genel bakış")}
+                  {t("Ana Sayfa")}
                 </Link>
               ),
             },

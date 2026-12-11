@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
+import energyHeader from "../assets/energy-header.svg";
 import { AppLayout } from "./app-layout";
 
 vi.mock("../auth/use-session", () => ({
@@ -51,7 +52,7 @@ describe("map navigation", () => {
     expect(
       screen.getByRole("button", { name: "Hesabım · viewer" }),
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole("link", { name: "Genel bakış" }));
+    fireEvent.click(screen.getByRole("link", { name: "Ana Sayfa" }));
     expect(await screen.findByText("Dashboard content")).toBeTruthy();
     expect(view.container.querySelector(".workspace-layout-map")).toBeNull();
     expect(view.container.querySelector(".workspace-map-content")).toBeNull();
@@ -162,10 +163,9 @@ describe("map navigation", () => {
       expect(screen.queryByRole("menu", { name: "İş yönetimi" })).toBeNull(),
     );
     expect(
-      view.container
-        .querySelector(".workspace-header-visual img")
-        ?.getAttribute("src"),
-    ).toContain("energy-header.svg");
+      view.container.querySelector<HTMLElement>(".workspace-header-visual")
+        ?.style.backgroundImage,
+    ).toContain(energyHeader);
     expect(
       screen.getByRole("button", { name: "Hesabım · viewer" }),
     ).toBeTruthy();

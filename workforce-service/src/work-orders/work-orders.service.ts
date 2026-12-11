@@ -188,6 +188,21 @@ export class WorkOrdersService {
     if (dto.teamId !== undefined)
       query.andWhere('wo.teamId = :teamId', { teamId: dto.teamId });
     if (dto.overdue === true) query.andWhere(overdueSql);
+    if (dto.completedOn !== undefined) {
+      const date = dto.completedOn;
+      if (
+        typeof date !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        !Number.isFinite(Date.parse(date)) ||
+        new Date(date).toISOString().slice(0, 10) !== date
+      )
+        fail(400, 'Geçersiz tamamlanma günü');
+      query.andWhere(
+        "EXISTS (SELECT 1 FROM workforce.work_order_status_history h WHERE h.work_order_id=wo.id AND h.to_status='COMPLETED' AND h.changed_at >= (:completedOn::date::timestamp AT TIME ZONE 'Europe/Istanbul') AND h.changed_at < ((:completedOn::date+1)::timestamp AT TIME ZONE 'Europe/Istanbul'))",
+        { completedOn: date },
+      );
+    }
+
     // total, sayfa sınırından önceki filtrelenmiş kayıt sayısıdır.
     const total = await query.clone().getCount();
     const rows = await query

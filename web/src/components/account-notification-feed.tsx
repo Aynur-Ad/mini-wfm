@@ -1,17 +1,19 @@
 import { Alert, Button, Empty, Spin } from "antd";
 import { useReturnNavigate } from "../navigation/use-smart-navigation";
-import { useLanguage, useTranslation } from "../i18n/language";
+import { useTranslation } from "../i18n/language";
 import type { useAccountNotifications } from "../hooks/use-account-notifications";
 import type { AccountNotification } from "../api/account-notifications";
+import { NotificationRow } from "./notification-row";
 export function AccountNotificationFeed({
   query,
   onOpen,
+  unreadOnly = false,
 }: {
   query: ReturnType<typeof useAccountNotifications>;
   onOpen?: () => void;
+  unreadOnly?: boolean;
 }) {
   const t = useTranslation(),
-    language = useLanguage(),
     navigate = useReturnNavigate();
   async function open(item: AccountNotification) {
     try {
@@ -30,7 +32,15 @@ export function AccountNotificationFeed({
     }
   }
   if (query.list.isPending)
-    return <Spin aria-label={t("Bildirimler yükleniyor")} />;
+    return (
+      <div
+        className="notification-loading"
+        role="status"
+        aria-label={t("Bildirimler yükleniyor")}
+      >
+        <Spin />
+      </div>
+    );
   if (query.list.isError)
     return (
       <Alert
@@ -48,42 +58,38 @@ export function AccountNotificationFeed({
       {(query.read.isError || query.readAll.isError) && (
         <Alert type="error" title={t("Bildirim güncellenemedi")} />
       )}
-      <Button
-        size="small"
-        disabled={!query.count.data?.count}
-        loading={query.readAll.isPending}
-        onClick={() => query.readAll.mutate()}
-      >
-        {t("Tümünü okundu işaretle")}
-      </Button>
       {query.list.data?.data.length ? (
         <ul className="account-notification-feed">
           {query.list.data.data.map((item) => (
-            <li key={item.id} className={item.readAt ? "" : "is-unread"}>
-              <Button
-                type="text"
-                block
-                loading={
-                  query.read.isPending && query.read.variables === item.id
-                }
-                onClick={() => void open(item)}
-              >
-                <span>
-                  <strong>{item.title}</strong>
-                  <span>{item.body}</span>
-                  <time dateTime={item.createdAt}>
-                    {new Intl.DateTimeFormat(language, {
-                      dateStyle: "short",
-                      timeStyle: "short",
-                    }).format(new Date(item.createdAt))}
-                  </time>
-                </span>
-              </Button>
-            </li>
+            <NotificationRow
+              key={item.id}
+              item={item}
+              wholeRow
+              busy={query.read.isPending && query.read.variables === item.id}
+              onOpen={() => void open(item)}
+            />
           ))}
         </ul>
       ) : (
-        <Empty description={t("Bildiriminiz bulunmuyor.")} />
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description={
+            <span className="notification-empty-copy">
+              <strong>
+                {unreadOnly
+                  ? t("Okunmamış bildiriminiz bulunmuyor.")
+                  : t("Bildiriminiz bulunmuyor.")}
+              </strong>
+              <span>
+                {unreadOnly
+                  ? t(
+                      "Diğer bildirimlerinizi görmek için okunmamış filtresini kapatabilirsiniz.",
+                    )
+                  : t("Size iletilen iş emri bildirimleri burada listelenir.")}
+              </span>
+            </span>
+          }
+        />
       )}
     </>
   );

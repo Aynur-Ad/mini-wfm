@@ -1,3 +1,5 @@
+import { useSearchParams } from "react-router-dom";
+import { dashboardOrderFilters } from "../utils/dashboard-filters";
 import { PageHeader } from "../components/page-header";
 import {
   useWorkspaceOrders,
@@ -102,7 +104,10 @@ export function WorkOrdersPage() {
   const client = useQueryClient();
   const { account } = useSession();
   const [creating, setCreating] = useState(false);
-  const orders = useWorkspaceOrders();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlFilters = dashboardOrderFilters(searchParams);
+  const hasUrlFilters = Object.keys(urlFilters).length > 0;
+  const orders = useWorkspaceOrders(urlFilters);
   const teams = useWorkspaceTeams();
   const fields = useOrderFields(teams.data ?? []);
   const table = useTableView(orders.data ?? [], fields, ["order"]);
@@ -134,10 +139,17 @@ export function WorkOrdersPage() {
     selectedStatuses[0] === "IN_PROGRESS"
   )
     quickView = "progress";
-  const hasFilters = table.active;
+  if (hasUrlFilters) quickView = urlFilters.overdue ? "late" : "custom";
+  const hasFilters = table.active || hasUrlFilters;
+  function clearFilters() {
+    table.clear();
+    if (hasUrlFilters) setSearchParams({});
+  }
   const rows = orders.data ? table.rows : undefined;
-  const setChoices = (key: string, values: string[]) =>
+  const setChoices = (key: string, values: string[]) => {
+    if (hasUrlFilters) setSearchParams({});
     table.setFilter(key, { values: values.length ? values : undefined });
+  };
   const stats = [
     {
       label: t("İş Emirleri"),
@@ -225,7 +237,7 @@ export function WorkOrdersPage() {
               table.filters.status?.values?.length === 0 ? "Hiçbiri" : "Tümü",
             )}
             options={statusOptions(t)}
-            value={table.filters.status?.values ?? []}
+            value={table.filters.status?.values ?? urlFilters.status ?? []}
             onChange={(values) => setChoices("status", values)}
           />
         </div>
@@ -263,7 +275,10 @@ export function WorkOrdersPage() {
               table.filters.team?.values?.length === 0 ? "Hiçbiri" : "Tümü",
             )}
             options={fields.find((field) => field.key === "team")?.options}
-            value={table.filters.team?.values ?? []}
+            value={
+              table.filters.team?.values ??
+              (urlFilters.teamId ? [String(urlFilters.teamId)] : [])
+            }
             onChange={(values) => setChoices("team", values)}
           />
         </div>
@@ -289,6 +304,7 @@ export function WorkOrdersPage() {
             ]}
             onChange={(v) => {
               if (v === "custom") return;
+              if (hasUrlFilters) setSearchParams({});
               table.setFilter("status", {
                 values: v === "progress" ? ["IN_PROGRESS"] : undefined,
               });
@@ -298,10 +314,24 @@ export function WorkOrdersPage() {
             }}
           />
           {hasFilters && (
-            <Button onClick={table.clear}>{t("Filtreleri temizle")}</Button>
+            <Button onClick={clearFilters}>{t("Filtreleri temizle")}</Button>
           )}
         </div>
       </div>
+      {hasUrlFilters && (
+        <Alert
+          type="info"
+          title={t("Ana sayfa filtresi uygulandı")}
+          description={
+            urlFilters.completedOn
+              ? t("Tamamlanma günü: {date}", { date: urlFilters.completedOn })
+              : undefined
+          }
+          action={
+            <Button onClick={clearFilters}>{t("Filtreleri temizle")}</Button>
+          }
+        />
+      )}
       {teams.isError && (
         <Alert
           type="warning"

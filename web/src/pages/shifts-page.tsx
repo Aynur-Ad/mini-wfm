@@ -1,3 +1,5 @@
+import { useSearchParams } from "react-router-dom";
+import { validDay } from "../utils/dashboard-filters";
 import { PageHeader } from "../components/page-header";
 import { usePageState } from "../navigation/use-page-state";
 import type { Dayjs } from "dayjs";
@@ -34,6 +36,9 @@ export function ShiftsPage() {
     lang = useLanguage(),
     client = useQueryClient(),
     { account } = useSession();
+  const [searchParams] = useSearchParams();
+  const requestedDay = searchParams.get("date");
+  const homeDay = validDay(requestedDay) ? requestedDay : undefined;
   const [calendar, setCalendar] = usePageState<{
     period: "day" | "week" | "month";
     week: Dayjs;
@@ -41,8 +46,8 @@ export function ShiftsPage() {
     person?: number;
     view: "week" | "agenda";
   }>("calendar", {
-    period: "week",
-    week: monday(),
+    period: homeDay ? "day" : "week",
+    week: homeDay ? dayjs(homeDay) : monday(),
     view: window.matchMedia("(max-width: 680px)").matches ? "agenda" : "week",
   });
   const { period, week, team, person, view } = calendar;

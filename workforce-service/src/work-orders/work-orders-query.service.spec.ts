@@ -137,3 +137,17 @@ describe('İş emri liste sorgusu', () => {
     expect(query.andWhere).not.toHaveBeenCalled();
   });
 });
+it('tamamlanma günü durum geçmişinden ve Türkiye saatinde parametreli sorgulanır', async () => {
+  const { service, query } = setup();
+  await service.findAll({ completedOn: '2026-12-15' });
+  expect(query.andWhere).toHaveBeenCalledWith(
+    expect.stringContaining("AT TIME ZONE 'Europe/Istanbul'"),
+    { completedOn: '2026-12-15' },
+  );
+  await expect(
+    service.findAll({ completedOn: '2026-02-30' }),
+  ).rejects.toMatchObject({ error: { statusCode: 400 } });
+  await expect(
+    service.findAll({ completedOn: "2026-12-15' OR 1=1 --" }),
+  ).rejects.toMatchObject({ error: { statusCode: 400 } });
+});

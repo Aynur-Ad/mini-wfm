@@ -79,23 +79,39 @@
   isolation: isolate;
 }
 .workspace-header-visual {
-  position: absolute;
-  inset: 0 auto 0 20px;
-  width: min(920px, calc(100% - 470px));
-  pointer-events: none;
-  z-index: -1;
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  align-self: stretch;
   overflow: hidden;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: min(200px, 100%) auto;
+  background-position: center;
 }
-.workspace-header-visual img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: left center;
+.workspace-header-visual::before,
+.workspace-header-visual::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: max(0px, calc(50% - 100px));
+  background-image:
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--accent), var(--accent)),
+    linear-gradient(var(--warning), var(--warning));
+  background-size: 100% 1px;
+  background-repeat: no-repeat;
+  background-position: center calc(50% - 10px), center, center calc(50% + 10px);
+  opacity: 0.35;
 }
-[data-theme="dark"] .workspace-header-visual img {
-  filter: brightness(1.9) saturate(0.8);
-  opacity: 0.8;
+.workspace-header-visual::before {
+  inset-inline-start: 0;
+}
+.workspace-header-visual::after {
+  inset-inline-end: 0;
+}
+.workspace-header .workspace-account {
+  flex: 0 0 auto;
 }
 .workspace-layout .workspace-header .workspace-account {
   position: relative;
