@@ -147,13 +147,21 @@ describe('FailureCodesController', () => {
       is_active: false,
       name: 'Yeni',
     };
-    await firstValueFrom(controller.updateReason('ARZ-01', body));
-    await firstValueFrom(controller.updateCause('SBP-01', body));
-    await firstValueFrom(controller.updateRootCause('KNK-01', body));
-    await firstValueFrom(controller.updateResolution('CZM-01', body));
+    await firstValueFrom(controller.updateReason(101, body));
+    await firstValueFrom(controller.updateCause(102, body));
+    await firstValueFrom(controller.updateRootCause(103, body));
+    await firstValueFrom(controller.updateResolution(104, body));
     expect(
-      send.mock.calls.map(([, args]) => (args as { field: string }).field),
-    ).toEqual(['reasonCode', 'causeCode', 'rootCauseCode', 'resolutionCode']);
+      send.mock.calls.map(([pattern, args]) => {
+        const { field, id } = args as { field: string; id: number };
+        return { pattern, field, id };
+      }),
+    ).toEqual([
+      { pattern: 'updateWorkOrderCode', field: 'reasonCode', id: 101 },
+      { pattern: 'updateWorkOrderCode', field: 'causeCode', id: 102 },
+      { pattern: 'updateWorkOrderCode', field: 'rootCauseCode', id: 103 },
+      { pattern: 'updateWorkOrderCode', field: 'resolutionCode', id: 104 },
+    ]);
     expect(send.mock.calls[0][1]).toMatchObject({
       expectedRevision: 1,
       patch: { name: 'Yeni', mappingCode: 'OMS_01', isActive: false },

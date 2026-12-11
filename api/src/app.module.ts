@@ -1,3 +1,4 @@
+import { LiveController } from './live/live.controller.js';
 import { ZonesController } from './zones/zones.controller.js';
 import { GeoModule } from './geo/geo.module.js';
 import { RedisModule } from './common/redis/redis.module.js';
@@ -83,6 +84,7 @@ import { WorkforceUsersController } from './workforce_users/workforce_users.cont
     ]),
   ],
   controllers: [
+    LiveController,
     ZonesController,
     FailureCodesController,
     ReportsController,
