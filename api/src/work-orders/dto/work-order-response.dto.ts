@@ -22,4 +22,12 @@ export class WorkOrderResponseDto {
   rootCauseCode: string | null;
   @ApiProperty({ type: String, pattern: '^CZM-[A-Z0-9]{2}$', nullable: true })
   resolutionCode: string | null;
+  @ApiProperty({ type: String, nullable: true })
+  reasonMappingCode: string | null;
+  @ApiProperty({ type: String, nullable: true })
+  causeMappingCode: string | null;
+  @ApiProperty({ type: String, nullable: true })
+  rootCauseMappingCode: string | null;
+  @ApiProperty({ type: String, nullable: true })
+  resolutionMappingCode: string | null;
 }

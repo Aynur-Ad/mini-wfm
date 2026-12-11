@@ -1,13 +1,19 @@
+import { Transform } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsIn,
   IsInt,
   IsString,
+  IsBoolean,
   Matches,
   MaxLength,
   Min,
   ValidateIf,
 } from 'class-validator';
+const text = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
+const upper = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim().toUpperCase() : value;
 export class CatalogMutationDto {
   @ApiProperty({ enum: ['add', 'edit', 'delete', 'reset'] })
   @IsIn(['add', 'edit', 'delete', 'reset'])
@@ -35,15 +41,19 @@ export class CatalogMutationDto {
   @Matches(/^(ARZ|SBP|KNK|CZM)-[A-Z0-9]{2}$/)
   id?: string;
   @ApiPropertyOptional()
+  @Transform(upper)
   @ValidateIf(
-    (dto: CatalogMutationDto) => dto.kind === 'add' || dto.kind === 'edit',
+    (dto: CatalogMutationDto, value: unknown) =>
+      dto.kind === 'add' || (dto.kind === 'edit' && value !== undefined),
   )
   @IsString()
   @Matches(/^(ARZ|SBP|KNK|CZM)-[A-Z0-9]{2}$/)
   code?: string;
   @ApiPropertyOptional({ maxLength: 240 })
+  @Transform(text)
   @ValidateIf(
-    (dto: CatalogMutationDto) => dto.kind === 'add' || dto.kind === 'edit',
+    (dto: CatalogMutationDto, value: unknown) =>
+      dto.kind === 'add' || (dto.kind === 'edit' && value !== undefined),
   )
   @IsString()
   @MaxLength(240)
@@ -56,4 +66,50 @@ export class CatalogMutationDto {
   @IsString()
   @MaxLength(240)
   descriptionEn?: string;
+  @ApiPropertyOptional({ nullable: true, maxLength: 100 })
+  @Transform(upper)
+  @ValidateIf(
+    (_dto: CatalogMutationDto, value: unknown) =>
+      value !== undefined && value !== null,
+  )
+  @IsString()
+  @MaxLength(100)
+  mappingCode?: string | null;
+  @ApiPropertyOptional()
+  @ValidateIf((_dto: CatalogMutationDto, value: unknown) => value !== undefined)
+  @IsBoolean()
+  isActive?: boolean;
+}
+export class UpdateWorkOrderCodeDto {
+  @ApiProperty({ minimum: 1 }) @IsInt() @Min(1) expectedRevision: number;
+  @ApiPropertyOptional()
+  @Transform(upper)
+  @ValidateIf((_dto: UpdateWorkOrderCodeDto, v: unknown) => v !== undefined)
+  @IsString()
+  @Matches(/^(ARZ|SBP|KNK|CZM)-[A-Z0-9]{2}$/)
+  code?: string;
+  @ApiPropertyOptional({ maxLength: 240 })
+  @Transform(text)
+  @ValidateIf((_dto: UpdateWorkOrderCodeDto, v: unknown) => v !== undefined)
+  @IsString()
+  @MaxLength(240)
+  name?: string;
+  @ApiPropertyOptional({ maxLength: 240 })
+  @Transform(text)
+  @ValidateIf((_dto: UpdateWorkOrderCodeDto, v: unknown) => v !== undefined)
+  @IsString()
+  @MaxLength(240)
+  nameEn?: string;
+  @ApiPropertyOptional({ nullable: true, maxLength: 100 })
+  @Transform(upper)
+  @ValidateIf(
+    (_dto: UpdateWorkOrderCodeDto, v: unknown) => v !== undefined && v !== null,
+  )
+  @IsString()
+  @MaxLength(100)
+  mapping_code?: string | null;
+  @ApiPropertyOptional()
+  @ValidateIf((_dto: UpdateWorkOrderCodeDto, v: unknown) => v !== undefined)
+  @IsBoolean()
+  is_active?: boolean;
 }

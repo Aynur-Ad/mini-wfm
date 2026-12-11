@@ -1,0 +1,21 @@
+{
+  "retiredMigrations": ["AddWorkOrderIntegrationGuids1796226001000"],
+  "files": [
+    {
+      "path": "web/src/utils/integration-guid.ts",
+      "sha256": "316f92e0b146f896d25ded652a4d3ed153eea1c4281037d4e839dac2a0ab49ee"
+    },
+    {
+      "path": "web/src/utils/integration-guid.test.ts",
+      "sha256": "f05259c787ee7ae03ed4e8e75569303254895514a7eda897dc0f02685bec9f8e"
+    },
+    {
+      "path": "workforce-service/src/migrations/1796226001000-AddWorkOrderIntegrationGuids.ts",
+      "sha256": "a6b8b5cf99827b203dc1c8b3d598fa5b921f0371ec11ecccb6f3bb0e9d966a19"
+    },
+    {
+      "path": "workforce-service/src/work-orders/work-order-guid-response.spec.ts",
+      "sha256": "c4ae88fd5f5472f49555b6f026e840af1deb68fc1225db6302da91a4bbe86995"
+    }
+  ]
+}

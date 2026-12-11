@@ -10,6 +10,9 @@ interface FailureCode {
   descriptionEn: string;
 }
 export interface CatalogNode extends FailureCode {
+  mappingCode?: string | null;
+  updatedAt?: string;
+  updatedBy?: string | null;
   active: boolean;
 }
 export interface CatalogSnapshot {
@@ -25,13 +28,17 @@ export type CatalogAction =
       code: string;
       description: string;
       descriptionEn?: string;
+      mappingCode?: string | null;
+      isActive?: boolean;
     }
   | {
       kind: 'edit';
       id: string;
-      code: string;
-      description: string;
+      code?: string;
+      description?: string;
       descriptionEn?: string;
+      mappingCode?: string | null;
+      isActive?: boolean;
     }
   | { kind: 'delete'; id: string }
   | { kind: 'reset' };
@@ -123,8 +130,12 @@ export function applyCatalogAction(
       ids.has(node.id) ? { ...node, active: false } : node,
     );
   } else {
-    const code = action.code.trim().toUpperCase(),
-      description = action.description.trim(),
+    const prior =
+      action.kind === 'edit'
+        ? nodes.find((node) => node.id === action.id)
+        : undefined;
+    const code = (action.code ?? prior?.code ?? '').trim().toUpperCase(),
+      description = (action.description ?? prior?.description ?? '').trim(),
       descriptionEn = action.descriptionEn?.trim() || description;
     if (action.kind === 'add') {
       if (nodes.some((node) => node.id === code))

@@ -1,9 +1,19 @@
+import { useCodeLookup } from "../catalog/use-code-options";
+import type { FailureAnalysisRow } from "./failure-analysis";
+import { faultCodeFields } from "../work-orders/fault-codes";
 import { useLanguage, useTranslation } from "../i18n/language";
 import { useFailureCatalog } from "../catalog/use-failure-catalog";
 import { faultCodeCatalog } from "../work-orders/fault-codes";
 import type { FaultCodeField } from "../work-orders/fault-codes";
 import type { FailureCode } from "../services/failureCodeService";
-export function useCodeLabel() {
+export function useCodeLabel(rows: FailureAnalysisRow[] = []) {
+  useCodeLookup(
+    rows
+      .filter((row) => row.faultCodeVersion === "edas-v2")
+      .flatMap((row) =>
+        faultCodeFields.flatMap(({ key }) => (row[key] ? [row[key]!] : [])),
+      ),
+  );
   const { nodes } = useFailureCatalog();
   const language = useLanguage(),
     t = useTranslation();

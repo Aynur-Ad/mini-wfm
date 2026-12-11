@@ -1,61 +1,104 @@
-import {
-  defaultCatalog,
-  validCatalog,
-  catalogStorageKey,
-} from "./catalog-model";
-import type { CatalogAction, CatalogSnapshot } from "./catalog-model";
-export {
-  defaultCatalog,
-  validCatalog,
-  catalogStorageKey,
-  applyCatalogAction,
-  descendants,
-} from "./catalog-model";
-export type {
-  CatalogAction,
-  CatalogSnapshot,
-  CatalogNode,
-} from "./catalog-model";
+import type { CatalogNode } from "./catalog-model";
+import type { FaultCodeField } from "../work-orders/fault-codes";
+export type { CatalogAction, CatalogNode } from "./catalog-model";
+export const collectionKeys: Record<FaultCodeField, string> = {
+  reasonCode: "work_order_reasons",
+  causeCode: "work_order_causes",
+  rootCauseCode: "work_order_root_causes",
+  resolutionCode: "work_order_resolutions",
+};
+export interface NormalizedCode {
+  mappingCode?: string | null;
+  updatedAt?: string;
+  updatedBy?: string | null;
+  id: string;
+  code: string;
+  name: string;
+  nameEn: string;
+  isActive: boolean;
+  reasonId?: string;
+  causeId?: string;
+  rootCauseId?: string;
+}
+const fields = Object.keys(collectionKeys) as FaultCodeField[];
+const parentKeys = {
+  causeCode: "reasonId",
+  rootCauseCode: "causeId",
+  resolutionCode: "rootCauseId",
+} as const;
 export function createCatalogStore(
-  storage?: Pick<Storage, "getItem" | "setItem">,
+  storage?: Pick<Storage, "getItem" | "setItem" | "removeItem">,
 ) {
-  let current = defaultCatalog(),
-    storageError = false;
-  try {
-    const raw = storage?.getItem(catalogStorageKey);
-    if (raw) {
-      const parsed: unknown = JSON.parse(raw);
-      if (validCatalog(parsed)) current = parsed;
-      else storageError = true;
-    } else storage?.setItem(catalogStorageKey, JSON.stringify(current));
-  } catch {
-    storageError = true;
-  }
+  const collections = new Map<FaultCodeField, Map<string, CatalogNode>>();
+  let snapshot = {
+    revision: 0,
+    nodes: [] as CatalogNode[],
+    storageError: false,
+  };
   const listeners = new Set<() => void>();
+  function notify() {
+    snapshot = {
+      ...snapshot,
+      nodes: [...collections.values()].flatMap((map) => [...map.values()]),
+    };
+    listeners.forEach((fn) => fn());
+  }
+  function persist(field: FaultCodeField) {
+    try {
+      const rows: NormalizedCode[] = [
+        ...(collections.get(field)?.values() ?? []),
+      ].map((node) => ({
+        id: node.id,
+        mappingCode: node.mappingCode,
+        updatedAt: node.updatedAt,
+        updatedBy: node.updatedBy,
+        code: node.code,
+        name: node.description,
+        nameEn: node.descriptionEn,
+        isActive: node.active,
+        ...(field !== "reasonCode"
+          ? { [parentKeys[field]]: node.parentId }
+          : {}),
+      }));
+      storage?.setItem(collectionKeys[field], JSON.stringify(rows));
+    } catch {
+      snapshot = { ...snapshot, storageError: true };
+    }
+  }
   return {
-    getSnapshot: () => current,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
+    getSnapshot: () => snapshot,
+    subscribe(fn: () => void) {
+      listeners.add(fn);
       return () => {
-        listeners.delete(listener);
+        listeners.delete(fn);
       };
     },
-    hasStorageError: () => storageError,
-    replace(next: CatalogSnapshot, persist = true) {
-      if (!validCatalog(next)) throw new Error("Katalog verisi geçersiz");
-      if (persist) {
+    hasStorageError: () => snapshot.storageError,
+    // Only the addressed collection is merged/persisted. No default tree is hydrated.
+    merge(field: FaultCodeField, nodes: CatalogNode[]) {
+      const map = collections.get(field) ?? new Map<string, CatalogNode>();
+      for (const node of nodes)
+        if (node.field === field) map.set(node.id, node);
+      collections.set(field, map);
+      persist(field);
+      notify();
+    },
+    setRevision(revision: number) {
+      if (revision > snapshot.revision) {
+        snapshot = { ...snapshot, revision };
+        notify();
+      }
+    },
+    invalidate(affected: FaultCodeField[] = fields) {
+      for (const field of affected) {
+        collections.delete(field);
         try {
-          storage?.setItem(catalogStorageKey, JSON.stringify(next));
-          storageError = false;
+          storage?.removeItem(collectionKeys[field]);
         } catch {
-          storageError = true;
-          throw new Error(
-            "Katalog kaydedilemedi. Tarayıcı depolamasını kontrol edin.",
-          );
+          snapshot = { ...snapshot, storageError: true };
         }
       }
-      current = next;
-      listeners.forEach((listener) => listener());
+      notify();
     },
   };
 }
@@ -65,49 +108,10 @@ export function getCatalogStore() {
     try {
       singleton = createCatalogStore(window.localStorage);
     } catch {
-      singleton = createCatalogStore({
-        getItem: () => {
-          throw new Error("storage unavailable");
-        },
-        setItem: () => {
-          throw new Error("storage unavailable");
-        },
-      });
+      singleton = createCatalogStore();
     }
   }
   return singleton;
 }
-// The gateway is installed by the application when server-managed catalogs are enabled.
-export type CatalogGateway = (
-  action: CatalogAction,
-  revision: number,
-) => Promise<CatalogSnapshot>;
-let gateway: CatalogGateway | undefined;
-export function installCatalogGateway(next: CatalogGateway) {
-  gateway = next;
-}
-export async function mutateCatalog(action: CatalogAction, role: string) {
-  if (role !== "ADMIN")
-    throw new Error("Bu işlem için Yönetici yetkisi gerekir");
-  const store = getCatalogStore(),
-    current = store.getSnapshot();
-  if (!gateway) throw new Error("Sunucu bağlantısı hazır değil");
-  const next = await gateway(action, current.revision);
-  try {
-    store.replace(next);
-  } catch {
-    store.replace(next, false);
-  }
-  return next;
-}
-if (typeof window !== "undefined")
-  window.addEventListener("storage", (event) => {
-    if (event.key === catalogStorageKey && event.newValue) {
-      try {
-        const next: unknown = JSON.parse(event.newValue);
-        if (validCatalog(next)) getCatalogStore().replace(next, false);
-      } catch {
-        /* Invalid external changes are ignored. */
-      }
-    }
-  });
+// Persisted records are a write-through cache, never authority or an offline catalog.
+// Authentication and validation always stay on the server. F5 fetches only needed pages.

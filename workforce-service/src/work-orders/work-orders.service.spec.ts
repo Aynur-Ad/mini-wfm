@@ -470,7 +470,9 @@ describe('WorkOrdersService', () => {
         code: codes[index],
         description: 'Özel kod',
       });
-    const catalog = { snapshot: vi.fn().mockResolvedValue(snapshot) };
+    const catalog = {
+      selectionNodes: vi.fn().mockResolvedValue(snapshot.nodes),
+    };
     service = new WorkOrdersService(
       repository as unknown as Repository<WorkOrder>,
       undefined,
@@ -485,6 +487,9 @@ describe('WorkOrdersService', () => {
       resolutionCode: 'CZM-99',
     });
     expect(created.resolutionCode).toBe('CZM-99');
-    expect(catalog.snapshot.mock.calls[0][1]).toBe(true);
+    expect(catalog.selectionNodes.mock.calls[0][0]).toMatchObject({
+      reasonCode: 'ARZ-99',
+      resolutionCode: 'CZM-99',
+    });
   });
 });

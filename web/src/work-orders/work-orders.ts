@@ -30,6 +30,10 @@ export interface WorkOrderInput extends FaultCodeSelection {
 }
 
 export interface WorkOrder extends WorkOrderInput {
+  reasonMappingCode?: string | null;
+  causeMappingCode?: string | null;
+  rootCauseMappingCode?: string | null;
+  resolutionMappingCode?: string | null;
   id: number;
   code: string;
   status: Status;

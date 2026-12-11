@@ -1,3 +1,5 @@
+> Tarihsel geliştirme notu: Güncel kodlar dört ilişkili `work_order_*` tablosundadır. `catalog_filter` yalnız revizyon bilgisini tutar; aşağıdaki eski JSON açıklamaları önceki sürümü anlatır.
+
 # Ekipera — Admin Kod Yönetimi ve Arıza Analizleri
 
 ## Paket ve mevcut yapıyla uyumluluk
@@ -58,7 +60,7 @@ pnpm --dir workforce-service migration:generate src/migrations/AddManagedFailure
 
 Beklenen up değişiklikleri:
 
-1. `workforce.failure_code_catalog` tablosu: `id` (tekil kayıt 1), `revision` ve JSONB `nodes`; primary key ve üç CHECK kısıtı.
+1. `workforce.catalog_filter` tablosu: `id` (tekil kayıt 1), `revision` ve JSONB `nodes`; primary key ve üç CHECK kısıtı.
 2. `work_order` üzerindeki dört `_v2` kod CHECK kısıtının kaldırılması.
 3. Yerlerine `legacy-v1` değerlerini koruyan ve `edas-v2` için altı karakterlik kod biçimini denetleyen dört `_v3` CHECK kısıtı.
 
@@ -133,7 +135,7 @@ Bu paketin hazırlandığı ortamda Docker olmadığından gerçek PostgreSQL en
 | Asenkron dropdown servisi | web/src/services/failureCodeService.ts |
 | Analiz UI / grafikler | web/src/analytics |
 | Sunucu katalog işlemleri | workforce-service/src/work-orders/failure-catalog.service.ts |
-| JSONB katalog tablosu | workforce-service/src/work-orders/entities/failure-code-catalog.entity.ts |
+| JSONB katalog tablosu | workforce-service/src/work-orders/entities/catalog-filter.entity.ts |
 | Analiz SQL'i | workforce-service/src/reports/failure-analysis.service.ts |
 | GET /api/failure-codes/catalog | Oturum açmış üç rol; güncel ve arşivlenmiş etiketler |
 | POST /api/failure-codes/catalog/actions | Yalnız ADMIN; kind, expectedRevision ve işlem alanları |
@@ -170,7 +172,7 @@ PR açıklaması:
 >
 > Genel Bakış'a neden/kök neden grafikleri, Raporlar'a filtrelenebilir arıza analizi sekmesi, gerçek durum geçmişinden ortalama süre hesabı ve CSV kırılımı eklendi. Eski katalog anlamları ayrı korunur.
 >
-> Veritabanı: failure_code_catalog tablosu ve dört _v3 CHECK kısıtı. Kod sütunu uzunlukları korunur. Üretilen migration'ın inceleme/uygulama sonucunu ve yereldeki PostgreSQL entegrasyon test sonucunu ekleyin.
+> Veritabanı: catalog_filter tablosu ve dört _v3 CHECK kısıtı. Kod sütunu uzunlukları korunur. Üretilen migration'ın inceleme/uygulama sonucunu ve yereldeki PostgreSQL entegrasyon test sonucunu ekleyin.
 >
 > Doğrulama: API/workforce/web testleri, lint/build; masaüstünde CRUD, F5, özel kodlarla iş emri kaydı, arşiv geçmişi, JSON/CSV ve yetkisiz yönlendirme kontrol edildi.
 

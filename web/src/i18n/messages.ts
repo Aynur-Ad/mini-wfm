@@ -1,4 +1,19 @@
 const english = {
+  "Mapping Kodu": "Mapping Code",
+  "Mapping Kodunu Kopyala": "Copy Mapping Code",
+  "Mapping kodu kopyalandı": "Mapping code copied",
+  "Mapping kodu kopyalanamadı": "Could not copy mapping code",
+  "Aktif Durum": "Active Status",
+  Güncelleme: "Updated",
+  "Son Güncelleyen": "Last Updated By",
+  "Kod pasife alınsın mı?": "Deactivate this code?",
+  "Bağlı alt kodlar da pasife alınır. Yeniden aktifleştirme alt kodları otomatik açmaz.":
+    "Descendant codes will also be deactivated. Reactivating this code does not automatically reactivate descendants.",
+  "Pasife Al": "Deactivate",
+  "Daha fazla yükle": "Load More",
+  "Katalog Sürümü": "Catalog Revision",
+  "Kod ve bağlı alt kodlar seçimlerden kaldırılır; geçmiş kayıtlar korunur.":
+    "The code and its descendants will be archived; historical records are preserved.",
   "Ekip Performansı": "Team Performance",
   "Neden Kodları": "Reason Codes",
   "Sebep Kodları": "Cause Codes",
