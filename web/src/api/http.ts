@@ -1,3 +1,4 @@
+import { refreshSession } from "../auth/browser-session";
 import { getLanguage } from "../i18n/language";
 import { translator } from "../i18n/messages";
 import axios, { isAxiosError, isCancel } from "axios";
@@ -27,17 +28,30 @@ http.interceptors.request.use((config) => {
 
 http.interceptors.response.use(
   (response) => response,
-  (error: unknown) => {
+  async (error: unknown) => {
     if (isCancel(error) || !isAxiosError<ApiErrorResponse>(error))
       return Promise.reject(error);
     // Giriş formu yanlış parola yanıtını kendi içinde gösterir.
     if (error.config?.url === "/auth/login") return Promise.reject(error);
     if (error.response?.status === 401) {
       const token = getAccessToken();
+      const original = error.config;
+      if (token && original && !("ekiperaRetried" in original)) {
+        Object.assign(original, { ekiperaRetried: true });
+        const renewed =
+          original.headers.get("Authorization") === `Bearer ${token}`
+            ? await refreshSession()
+            : token;
+        if (renewed) {
+          original.headers.set("Authorization", `Bearer ${renewed}`);
+          return http.request(original);
+        }
+      }
       // Önceki oturumdan gecikmeli dönen yanıt yeni oturumu kapatmamalı.
+      const current = getAccessToken();
       if (
-        token &&
-        error.config?.headers.get("Authorization") === `Bearer ${token}`
+        current &&
+        error.config?.headers.get("Authorization") === `Bearer ${current}`
       )
         setAccessToken(null);
     } else if (error.response?.status === 403) {

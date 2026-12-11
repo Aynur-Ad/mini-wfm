@@ -1,3 +1,6 @@
+import { getBrowserSessionInfo } from "../auth/session";
+import { logoutSession } from "../auth/browser-session";
+import { message } from "antd";
 import { PageHeader } from "../components/page-header";
 import { Alert, Button, Card, Segmented, Spin, Tabs } from "antd";
 import {
@@ -11,14 +14,13 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { roleLabels, useSession } from "../auth/use-session";
-import { setAccessToken } from "../auth/session";
 import { useTranslation, useLanguage } from "../i18n/language";
 import { LanguageSelect } from "../i18n/language-select";
 import { toggleTheme, useDarkMode } from "../theme";
 import { useListDensity } from "../hooks/use-list-density";
 
 export function ProfilePage() {
-  const { account, token } = useSession(),
+  const { account } = useSession(),
     t = useTranslation(),
     language = useLanguage(),
     dark = useDarkMode();
@@ -41,8 +43,13 @@ export function ProfilePage() {
         : t(
             "İş emirlerini, ekipleri, personelleri ve vardiya planlarını görüntüleyebilir.",
           );
-  function logout() {
-    setAccessToken(null);
+  async function logout() {
+    try {
+      await logoutSession();
+    } catch {
+      void message.error(t("Çıkış yapılamadı. Tekrar deneyin."));
+      return;
+    }
     client.clear();
     void navigate("/login", { replace: true });
   }
@@ -163,9 +170,9 @@ export function ProfilePage() {
           <dt>{t("Oturum saklama")}</dt>
           <dd>
             {t(
-              token && localStorage.getItem("mini-wfm.access-token") === token
-                ? "Bu tarayıcı"
-                : "Bu sekme",
+              getBrowserSessionInfo()?.rememberMe
+                ? "Kalıcı oturum · En fazla 30 gün"
+                : "Tarayıcı oturumu · En fazla 8 saat",
             )}
           </dd>
         </div>

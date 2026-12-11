@@ -1,45 +1,28 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { getAccessToken, setAccessToken, subscribeToSession } from "./session";
-
 afterEach(() => setAccessToken(null));
-
-describe("Tarayıcı oturumu", () => {
-  it("geçici oturuma geçerken kalıcı tokenı kaldırır ve çıkışta iki depoyu temizler", () => {
-    setAccessToken("old-persistent");
-    setAccessToken("temporary", false);
-    expect(getAccessToken()).toBe("temporary");
+describe("Bellekte erişim tokenı", () => {
+  it("tokenı tarayıcı depolarına yazmaz ve eski sürümden kalanları temizler", () => {
+    localStorage.setItem("mini-wfm.access-token", "legacy");
+    sessionStorage.setItem("mini-wfm.access-token", "legacy");
+    setAccessToken("new");
+    expect(getAccessToken()).toBe("new");
     expect(localStorage.getItem("mini-wfm.access-token")).toBeNull();
-    expect(sessionStorage.getItem("mini-wfm.access-token")).toBe("temporary");
-    setAccessToken(null);
-    expect(getAccessToken()).toBeNull();
     expect(sessionStorage.getItem("mini-wfm.access-token")).toBeNull();
   });
-  it("beni hatırla seçildiğinde geçici tokenı kalıcı depoya taşır", () => {
-    setAccessToken("temporary", false);
-    setAccessToken("persistent", true);
-    expect(sessionStorage.getItem("mini-wfm.access-token")).toBeNull();
-    expect(localStorage.getItem("mini-wfm.access-token")).toBe("persistent");
-    expect(getAccessToken()).toBe("persistent");
-  });
-
-  it("token saklanınca ve silinince aynı sekmedeki dinleyiciyi günceller", () => {
-    const listener = vi.fn();
-    const unsubscribe = subscribeToSession(listener);
-    setAccessToken("test-token");
-    expect(getAccessToken()).toBe("test-token");
+  it("çıkışta tokenı siler", () => {
+    setAccessToken("new");
     setAccessToken(null);
     expect(getAccessToken()).toBeNull();
+  });
+  it("aynı sekmedeki dinleyiciyi günceller ve aboneliği kaldırır", () => {
+    const listener = vi.fn(),
+      stop = subscribeToSession(listener);
+    setAccessToken("new");
+    setAccessToken(null);
     expect(listener).toHaveBeenCalledTimes(2);
-    unsubscribe();
-  });
-
-  it("diğer sekmelerdeki storage olayını dinler ve aboneliği kaldırır", () => {
-    const listener = vi.fn();
-    const unsubscribe = subscribeToSession(listener);
-    window.dispatchEvent(new StorageEvent("storage"));
-    expect(listener).toHaveBeenCalledTimes(1);
-    unsubscribe();
-    window.dispatchEvent(new StorageEvent("storage"));
-    expect(listener).toHaveBeenCalledTimes(1);
+    stop();
+    setAccessToken(null);
+    expect(listener).toHaveBeenCalledTimes(2);
   });
 });
