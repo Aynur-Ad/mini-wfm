@@ -80,9 +80,13 @@ export function BaseMap({
       minZoom={5}
       maxZoom={19}
       attributionControl={false}
+      zoomAnimation={false}
+      fadeAnimation={false}
+      markerZoomAnimation={false}
     >
       <AttributionControl position="bottomright" />
       <TileLayer
+        className="corporate-map-tiles"
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         maxZoom={19}

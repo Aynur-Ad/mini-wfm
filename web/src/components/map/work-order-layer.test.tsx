@@ -170,4 +170,32 @@ describe("real Leaflet marker layer", () => {
     expect(group().getLayers()).toHaveLength(2000);
     view.unmount();
   });
+  it("uses graduated cluster sizes for small, medium and large groups", async () => {
+    const rows = [
+      ...Array.from({ length: 4 }, (_, i) => item(i + 1, 28.9)),
+      ...Array.from({ length: 18 }, (_, i) => item(i + 10, 28.98)),
+      ...Array.from({ length: 150 }, (_, i) => item(i + 100, 29.06)),
+    ];
+    const view = render(<Content items={rows} />);
+    await waitFor(() =>
+      expect(
+        view.container.querySelectorAll(".work-order-cluster"),
+      ).toHaveLength(3),
+    );
+    for (const [tier, count, size] of [
+      ["small", "4", "36px"],
+      ["medium", "18", "44px"],
+      ["large", "150", "52px"],
+    ]) {
+      const cluster = view.container.querySelector<HTMLElement>(
+        `.cluster-${tier}`,
+      )!;
+      expect(
+        cluster.querySelector(".work-order-cluster-count")?.textContent,
+      ).toBe(count);
+      expect(cluster.style.width).toBe(size);
+      expect(cluster.style.height).toBe(size);
+    }
+    view.unmount();
+  });
 });
