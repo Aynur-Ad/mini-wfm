@@ -117,10 +117,6 @@ export function LoginWelcomePanel() {
             </div>
             <CheckCircleOutlined className="scene-approved-mark" />
           </div>
-          <div className="scene-ready scene-glass" aria-hidden="true">
-            <CheckCircleOutlined />
-            {t("Plan hazır")}
-          </div>
           <div className="scene-calendar scene-glass" aria-hidden="true">
             <ClockCircleOutlined />
             <div>

@@ -172,7 +172,7 @@ export function LoginPage() {
                 <Checkbox>{t("Beni hatırla")}</Checkbox>
               </Form.Item>
               <Button type="link" onClick={() => setHelp(true)}>
-                {t("Şifremi unuttum")}
+                {t("Hesap erişimi")}
               </Button>
             </div>
             <Button

@@ -90,9 +90,6 @@ function CatalogManager() {
   );
   const canSelect = (index: number) =>
     index === 0 || chain.slice(0, index).every(Boolean);
-  const counts = faultCodeFields.map(
-    (field) => active.filter((node) => node.field === field.key).length,
-  );
   async function apply(action: Parameters<typeof mutateCatalog>[0]) {
     setPending(true);
     setError(null);
@@ -199,8 +196,6 @@ function CatalogManager() {
       />
       <div className="catalog-intro">
         <div>
-          <span className="section-kicker">{t("Operasyon sözlüğü")}</span>
-          <h2>{t("Dört adımda tutarlı arıza sınıflandırması")}</h2>
           <p>
             {t(
               "Soldan sağa ilerleyin. Her sütun, seçtiğiniz üst koda bağlı kayıtları gösterir.",
@@ -212,15 +207,6 @@ function CatalogManager() {
           <strong>{active.length}</strong>
           <span>{t("Aktif kod")}</span>
         </div>
-      </div>
-      <div className="catalog-summary">
-        {faultCodeFields.map((field, index) => (
-          <div key={field.key}>
-            <span>{prefixes[index]}</span>
-            <strong>{counts[index]}</strong>
-            <small>{t(field.label)}</small>
-          </div>
-        ))}
       </div>
       {getCatalogStore().hasStorageError() && (
         <Alert

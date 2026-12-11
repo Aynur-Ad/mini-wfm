@@ -1,0 +1,274 @@
+/* Viewport fitting and shared surface rhythm; no data or workflow rules here. */
+body:has(.login-screen) {
+  overflow: hidden;
+}
+.login-screen {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  padding: clamp(12px, 1.6vw, 22px);
+  gap: clamp(12px, 1.6vw, 22px);
+}
+.login-screen > * {
+  min-width: 0;
+  min-height: 0;
+}
+.login-screen .login-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px clamp(24px, 3.5vw, 56px);
+}
+.login-screen .login-form {
+  width: min(100%, 390px);
+  min-width: 0;
+}
+.login-screen .login-cover.login-welcome-panel {
+  padding: clamp(24px, 3vw, 48px);
+}
+.login-screen .welcome-panel-body {
+  margin: auto 0;
+  padding: 20px 0 0;
+  min-height: 0;
+}
+.login-screen .login-cover-copy h2 {
+  font-size: clamp(36px, 3.6vw, 58px);
+}
+.login-screen .welcome-scene {
+  height: clamp(210px, 28dvh, 300px);
+  margin: 24px 0 0;
+}
+.login-screen .welcome-module-strip {
+  margin-top: 32px;
+}
+.login-screen .scene-calendar {
+  bottom: -6%;
+}
+@media (max-height: 800px) {
+  .login-screen .login-content {
+    padding-block: 40px;
+  }
+  .login-screen .login-cover.login-welcome-panel {
+    padding: 24px;
+  }
+  .login-screen .login-cover-copy h2 {
+    font-size: clamp(32px, 3.3vw, 46px);
+  }
+  .login-screen .login-cover-copy p {
+    margin-top: 12px;
+    font-size: 14px;
+  }
+  .login-screen .welcome-panel-body {
+    padding-top: 16px;
+  }
+  .login-screen .welcome-scene {
+    height: 220px;
+    margin-top: 18px;
+  }
+  .login-screen .welcome-module-strip {
+    margin-top: 24px;
+  }
+  .login-screen .login-form-heading h1 {
+    font-size: 32px;
+  }
+  .login-screen .login-guidance {
+    margin-bottom: 20px;
+  }
+  .login-screen .login-form .ant-form-item {
+    margin-bottom: 20px;
+  }
+}
+@media (max-height: 700px) {
+  .login-screen .welcome-scene {
+    height: 170px;
+  }
+  .login-screen .showcase-board {
+    top: 0;
+    padding: 38px 12px 10px;
+  }
+  .login-screen .scene-caption {
+    top: 12px;
+  }
+  .login-screen .scene-team,
+  .login-screen .scene-plan,
+  .login-screen .scene-calendar,
+  .login-screen .scene-approved {
+    display: none;
+  }
+  .login-screen .welcome-module-strip {
+    margin-top: 16px;
+  }
+  .login-screen .login-content {
+    padding-block: 36px 20px;
+  }
+  .login-screen .login-guidance {
+    margin: 10px 0 16px;
+    font-size: 13px;
+  }
+  .login-screen .login-form .ant-form-item {
+    margin-bottom: 16px;
+  }
+  .login-screen .login-options {
+    margin-bottom: 16px;
+  }
+}
+@media (max-width: 850px) {
+  .login-screen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .login-screen .login-cover {
+    display: none;
+  }
+  .login-screen .login-preferences {
+    position: absolute;
+    top: 0;
+    right: 0;
+    margin: 0;
+  }
+}
+/* Keep content available at extreme zoom rather than clipping the form. */
+@media (max-height: 480px) {
+  .login-screen .login-content {
+    overflow-y: auto;
+    justify-content: flex-start;
+    padding-top: 48px;
+  }
+  .login-screen .login-form {
+    flex-shrink: 0;
+  }
+}
+
+.workspace-content > section,
+.operations-page,
+.account-page,
+.workspace-filters,
+.calendar-card,
+.catalog-admin-page {
+  min-width: 0;
+  max-width: 100%;
+}
+.operations-page {
+  grid-template-columns: minmax(0, 1fr);
+}
+.workspace-content .ant-tabs,
+.workspace-content .ant-tabs-content-holder,
+.workspace-content .ant-tabs-content,
+.workspace-content .ant-tabs-tabpane,
+.workspace-content .ant-card,
+.workspace-content .ant-card-body {
+  min-width: 0;
+  max-width: 100%;
+}
+.workspace-content .workspace-page-heading h1 {
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.workspace-content .ant-card-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.workspace-content .ant-card-head-title {
+  min-width: 0;
+}
+.identity-panels,
+.form-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.account-tabs .identity-panels {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+.identity-setting,
+.account-data > div {
+  min-width: 0;
+  gap: 16px;
+}
+.team-members-table .ant-table-cell {
+  overflow-wrap: anywhere;
+}
+.catalog-admin-page .catalog-node-list {
+  min-height: 220px;
+  max-height: clamp(220px, calc(100dvh - 500px), 480px);
+}
+.calendar-scroll,
+.catalog-node-list,
+.plan-preview ul {
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+/* One vertical scroll owner per dialog; keep header and actions visible. */
+.ant-modal {
+  top: clamp(12px, 5dvh, 48px);
+  padding-bottom: 16px;
+}
+.ant-modal .ant-modal-container {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - clamp(12px, 5dvh, 48px) - 16px);
+}
+.ant-modal .ant-modal-header,
+.ant-modal .ant-modal-footer {
+  flex-shrink: 0;
+}
+.ant-modal .ant-modal-body {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+.ant-drawer .ant-drawer-body {
+  min-width: 0;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+.record-drawer .ant-drawer-body > section {
+  min-width: 0;
+}
+@media (max-width: 800px) {
+  .account-tabs .identity-panels,
+  .identity-panels,
+  .form-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.account-page .identity-header {
+  padding: 20px 24px;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.account-page .identity-monogram {
+  width: 64px;
+  height: 64px;
+  font-size: 30px;
+  border-radius: 16px;
+}
+.account-tabs .preference-card .ant-card-body {
+  padding: 20px;
+}
+.account-tabs .identity-setting {
+  padding-block: 14px;
+}
+.account-tabs .preference-note {
+  margin-top: 12px;
+}
+.catalog-admin-page .catalog-intro {
+  margin-block: 16px;
+  padding: 16px 20px;
+}
+
+.account-page .account-tabs > .ant-tabs-nav {
+  margin-bottom: 16px;
+}
+.catalog-admin-page .catalog-total strong,
+.catalog-admin-page .catalog-total > .anticon {
+  font-size: 24px;
+}
+.catalog-admin-page .catalog-column-empty {
+  padding: 48px 12px;
+}

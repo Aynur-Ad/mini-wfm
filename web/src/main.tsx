@@ -11,6 +11,7 @@ import enGB from "antd/locale/en_GB";
 import { applyLanguage, getLanguage, useLanguage } from "./i18n/language";
 import { router } from "./router";
 import "./index.css";
+import "./workspace-polish.css";
 
 applyTheme();
 applyLanguage(getLanguage());
