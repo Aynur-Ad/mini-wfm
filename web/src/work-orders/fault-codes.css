@@ -153,3 +153,19 @@
   flex: 1;
   min-width: 100px;
 }
+
+.fault-code-form > .ant-alert {
+  margin-bottom: 20px;
+}
+.fault-code-form > .ant-alert .ant-alert-actions {
+  align-self: center;
+}
+.fault-code-load-error {
+  margin: -16px 0 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.fault-code-select.ant-select .ant-select-content {
+  padding-inline-end: 40px;
+  overflow-wrap: anywhere;
+}

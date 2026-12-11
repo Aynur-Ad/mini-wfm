@@ -1,0 +1,233 @@
+﻿id,field,parentId,description,descriptionEn
+ARZ-01,reasonCode,,OG (Orta Gerilim) Şebeke Kesintisi,MV Network Outage
+SBP-01,causeCode,ARZ-01,Yeraltı kablo arızası,Underground cable fault
+KNK-01,rootCauseCode,SBP-01,Üçüncü şahıs kazı hasarı,Third-party excavation damage
+CZM-01,resolutionCode,KNK-01,Hasarlı kablo bölümünün değiştirilmesi,Replace damaged cable section
+KNK-02,rootCauseCode,SBP-01,Kablo izolasyon eskimesi,Cable insulation aging
+CZM-02,resolutionCode,KNK-02,Kablo eki ve izolasyon yenileme,Renew cable joint and insulation
+KNK-03,rootCauseCode,SBP-01,Kablo başlığı / ek montaj hatası,Cable termination or joint installation defect
+CZM-03,resolutionCode,KNK-03,Kablo başlığı ve ekin yenilenmesi,Replace cable termination and joint
+SBP-02,causeCode,ARZ-01,Havai hat kopması,Overhead conductor break
+KNK-04,rootCauseCode,SBP-02,Fırtına / buz yükü etkisi,Storm or ice loading
+CZM-04,resolutionCode,KNK-04,Kopan iletkenin yenilenmesi,Replace broken conductor
+KNK-05,rootCauseCode,SBP-02,İletken korozyonu / yorulması,Conductor corrosion or fatigue
+CZM-05,resolutionCode,KNK-05,Yıpranan iletkenin değiştirilmesi,Replace degraded conductor
+KNK-06,rootCauseCode,SBP-02,Ağaç / yabancı cisim teması,Tree or foreign-object contact
+CZM-06,resolutionCode,KNK-06,Temasın giderilmesi ve hat onarımı,Remove contact and repair line
+SBP-03,causeCode,ARZ-01,İzolatör delinmesi / atlaması,Insulator puncture or flashover
+KNK-07,rootCauseCode,SBP-03,Yüzey kirliliği ve nem,Surface contamination and moisture
+CZM-07,resolutionCode,KNK-07,İzolatör temizliği ve izolasyon testi,Clean insulator and test insulation
+KNK-08,rootCauseCode,SBP-03,İzolatör çatlağı / yaşlanması,Insulator cracking or aging
+CZM-08,resolutionCode,KNK-08,Arızalı izolatörün değiştirilmesi,Replace faulty insulator
+KNK-09,rootCauseCode,SBP-03,Yıldırım darbesi / parafudr yetersizliği,Lightning surge or inadequate surge protection
+CZM-09,resolutionCode,KNK-09,İzolatör ve parafudrun yenilenmesi,Replace insulator and surge arrester
+SBP-04,causeCode,ARZ-01,Kesici / koruma açması,Breaker or protection trip
+KNK-10,rootCauseCode,SBP-04,Koruma rölesi koordinasyon hatası,Protection relay coordination error
+CZM-10,resolutionCode,KNK-10,Koruma ayarlarının koordinasyonu,Coordinate protection settings
+KNK-11,rootCauseCode,SBP-04,Kesici mekanizması arızası,Breaker mechanism failure
+CZM-11,resolutionCode,KNK-11,Kesici mekanizması onarımı,Repair breaker mechanism
+KNK-12,rootCauseCode,SBP-04,Fider kısa devresi,Feeder short circuit
+CZM-12,resolutionCode,KNK-12,Arızalı bölümün ayrılması ve onarımı,Isolate and repair faulty section
+ARZ-02,reasonCode,,AG (Alçak Gerilim) Şebeke / Branşman Arızası,LV Network / Service Connection Fault
+SBP-05,causeCode,ARZ-02,Saha dağıtım kutusu arızası,Distribution cabinet failure
+KNK-13,rootCauseCode,SBP-05,Bara bağlantısında gevşeklik,Loose busbar connection
+CZM-13,resolutionCode,KNK-13,Bara bağlantısının yenilenmesi,Renew busbar connection
+KNK-14,rootCauseCode,SBP-05,Kutuya su girişi,Water ingress into cabinet
+CZM-14,resolutionCode,KNK-14,Sızdırmazlık ve hasarlı donanım onarımı,Restore sealing and repair hardware
+KNK-15,rootCauseCode,SBP-05,Sigorta yuvasında ısıl hasar,Thermal damage to fuse holder
+CZM-15,resolutionCode,KNK-15,Sigorta yuvasının değiştirilmesi,Replace fuse holder
+SBP-06,causeCode,ARZ-02,Branşman kablosu yanması,Service cable burnout
+KNK-16,rootCauseCode,SBP-06,Yetersiz kablo kesiti,Undersized service cable
+CZM-16,resolutionCode,KNK-16,Uygun kesitli kablo ile yenileme,Replace with correctly sized cable
+KNK-17,rootCauseCode,SBP-06,Branşman klemensinde temas direnci,High resistance at service terminal
+CZM-17,resolutionCode,KNK-17,Branşman klemensinin yenilenmesi,Replace service terminal
+KNK-18,rootCauseCode,SBP-06,Kablo kılıfında mekanik hasar,Mechanical cable sheath damage
+CZM-18,resolutionCode,KNK-18,Hasarlı branşman kablosunun değiştirilmesi,Replace damaged service cable
+SBP-07,causeCode,ARZ-02,Faz kesintisi,Phase supply loss
+KNK-19,rootCauseCode,SBP-07,AG sigortasının açması,LV fuse operation
+CZM-19,resolutionCode,KNK-19,Arıza giderimi sonrası uygun sigorta değişimi,Clear fault and replace rated fuse
+KNK-20,rootCauseCode,SBP-07,Faz iletkeninde kopukluk,Broken phase conductor
+CZM-20,resolutionCode,KNK-20,Faz iletkeninin onarımı,Repair phase conductor
+KNK-21,rootCauseCode,SBP-07,Dağıtım klemensinde oksitlenme,Oxidized distribution terminal
+CZM-21,resolutionCode,KNK-21,Klemens temizliği ve yenileme,Clean and renew terminal
+SBP-08,causeCode,ARZ-02,AG havai hat arızası,LV overhead line fault
+KNK-22,rootCauseCode,SBP-08,Direk bağlantı donanımı kırığı,Broken pole attachment
+CZM-22,resolutionCode,KNK-22,Bağlantı donanımının değiştirilmesi,Replace attachment hardware
+KNK-23,rootCauseCode,SBP-08,İletkenler arası temas,Conductor-to-conductor contact
+CZM-23,resolutionCode,KNK-23,İletken gergi ve açıklık düzenlemesi,Correct conductor tension and spacing
+KNK-24,rootCauseCode,SBP-08,ABC kablo askı hasarı,Aerial bundled cable suspension damage
+CZM-24,resolutionCode,KNK-24,Askı ve taşıyıcı eleman yenileme,Renew suspension and support
+ARZ-03,reasonCode,,Dağıtım Trafosu / Köşk Arızası,Distribution Transformer / Kiosk Fault
+SBP-09,causeCode,ARZ-03,Trafo yağ kaçağı,Transformer oil leak
+KNK-25,rootCauseCode,SBP-09,Conta yaşlanması,Aged gasket
+CZM-25,resolutionCode,KNK-25,Conta yenileme ve yağ seviyesi düzenleme,Renew gasket and restore oil level
+KNK-26,rootCauseCode,SBP-09,Kazan / radyatör korozyonu,Tank or radiator corrosion
+CZM-26,resolutionCode,KNK-26,Kazan ve radyatör onarımı,Repair tank and radiator
+KNK-27,rootCauseCode,SBP-09,Vana / bağlantı sızdırmazlık kaybı,Valve or fitting seal failure
+CZM-27,resolutionCode,KNK-27,Vana ve bağlantı sızdırmazlığının yenilenmesi,Renew valve and fitting seals
+SBP-10,causeCode,ARZ-03,Buşing arızası,Bushing failure
+KNK-28,rootCauseCode,SBP-10,Buşing izolasyon çatlağı,Cracked bushing insulation
+CZM-28,resolutionCode,KNK-28,Buşing değişimi ve izolasyon testi,Replace bushing and test insulation
+KNK-29,rootCauseCode,SBP-10,Buşing yüzeyinde kirlenme,Contaminated bushing surface
+CZM-29,resolutionCode,KNK-29,Buşing temizliği ve kontrolü,Clean and inspect bushing
+KNK-30,rootCauseCode,SBP-10,Buşing bağlantısında gevşeklik,Loose bushing connection
+CZM-30,resolutionCode,KNK-30,Bağlantı yenileme ve tork kontrolü,Renew connection and check torque
+SBP-11,causeCode,ARZ-03,Trafo aşırı ısınması,Transformer overheating
+KNK-31,rootCauseCode,SBP-11,Sürekli kapasite aşımı,Sustained overload
+CZM-31,resolutionCode,KNK-31,Yük aktarımı ve kapasite düzenlemesi,Transfer load and adjust capacity
+KNK-32,rootCauseCode,SBP-11,Soğutma / havalandırma yetersizliği,Inadequate cooling or ventilation
+CZM-32,resolutionCode,KNK-32,Soğutma ve havalandırma iyileştirmesi,Improve cooling and ventilation
+KNK-33,rootCauseCode,SBP-11,Sargı izolasyon bozulması,Winding insulation deterioration
+CZM-33,resolutionCode,KNK-33,Trafo değişimi ve atölye incelemesi,Replace transformer and inspect in workshop
+SBP-12,causeCode,ARZ-03,AG / OG sigorta arızası,LV / MV fuse fault
+KNK-34,rootCauseCode,SBP-12,Sigorta boyutlandırma hatası,Incorrect fuse sizing
+CZM-34,resolutionCode,KNK-34,Koordinasyona uygun sigorta seçimi,Select coordinated fuse rating
+KNK-35,rootCauseCode,SBP-12,Sigorta temas yüzeyi bozulması,Degraded fuse contact surface
+CZM-35,resolutionCode,KNK-35,Temas donanımı yenileme,Renew contact hardware
+KNK-36,rootCauseCode,SBP-12,Trafo çıkışında kısa devre,Transformer output short circuit
+CZM-36,resolutionCode,KNK-36,Çıkış devresi onarımı ve sigorta değişimi,Repair output circuit and replace fuse
+ARZ-04,reasonCode,,Sayaç ve Ölçüm Devresi Arızası,Meter and Measurement Circuit Fault
+SBP-13,causeCode,ARZ-04,Akım / gerilim trafosu arızası,Instrument transformer failure
+KNK-37,rootCauseCode,SBP-13,Ölçü trafosu izolasyon hasarı,Instrument transformer insulation damage
+CZM-37,resolutionCode,KNK-37,Ölçü trafosu değişimi ve test,Replace and test instrument transformer
+KNK-38,rootCauseCode,SBP-13,Ölçü trafosu oran uyumsuzluğu,Incorrect instrument transformer ratio
+CZM-38,resolutionCode,KNK-38,Uygun oranlı ölçü trafosu tesis edilmesi,Install correctly rated instrument transformer
+KNK-39,rootCauseCode,SBP-13,Sekonder devrede kopukluk,Open secondary circuit
+CZM-39,resolutionCode,KNK-39,Sekonder devre onarımı ve güvenli test,Repair secondary circuit and test safely
+SBP-14,causeCode,ARZ-04,OSOS / modem haberleşme kesintisi,Remote metering communication loss
+KNK-40,rootCauseCode,SBP-14,Modem besleme arızası,Modem power supply failure
+CZM-40,resolutionCode,KNK-40,Modem besleme ünitesi değişimi,Replace modem power supply
+KNK-41,rootCauseCode,SBP-14,SIM / anten bağlantı sorunu,SIM or antenna connection fault
+CZM-41,resolutionCode,KNK-41,SIM ve anten bağlantısının düzeltilmesi,Restore SIM and antenna connection
+KNK-42,rootCauseCode,SBP-14,Modem yapılandırma uyumsuzluğu,Modem configuration mismatch
+CZM-42,resolutionCode,KNK-42,Haberleşme parametrelerinin yeniden tanımlanması,Reconfigure communication parameters
+SBP-15,causeCode,ARZ-04,Sayaç ekran / elektronik arızası,Meter display or electronics failure
+KNK-43,rootCauseCode,SBP-15,Elektronik kart ömür kaybı,Aged electronic board
+CZM-43,resolutionCode,KNK-43,Sayaç değişimi ve kayıt altına alma,Replace meter and record replacement
+KNK-44,rootCauseCode,SBP-15,Gerilim darbesine bağlı kart hasarı,Surge-induced board damage
+CZM-44,resolutionCode,KNK-44,Sayaç ve darbe korumasının yenilenmesi,Replace meter and surge protection
+KNK-45,rootCauseCode,SBP-15,Sayaç içine nem girişi,Moisture ingress into meter
+CZM-45,resolutionCode,KNK-45,Sayaç ve pano sızdırmazlığının yenilenmesi,Replace meter and restore enclosure sealing
+SBP-16,causeCode,ARZ-04,Sayaç klemens / bağlantı yanması,Meter terminal or connection burnout
+KNK-46,rootCauseCode,SBP-16,Klemens sıkma hatası,Incorrect terminal tightening
+CZM-46,resolutionCode,KNK-46,Klemens yenileme ve tork doğrulaması,Renew terminal and verify torque
+KNK-47,rootCauseCode,SBP-16,Ölçüm devresinde aşırı akım,Measurement circuit overcurrent
+CZM-47,resolutionCode,KNK-47,Devre korumasının ve sayacın yenilenmesi,Renew circuit protection and meter
+KNK-48,rootCauseCode,SBP-16,Yanlış bağlantı / faz sırası,Incorrect wiring or phase sequence
+CZM-48,resolutionCode,KNK-48,Bağlantı düzeltme ve ölçüm doğrulaması,Correct wiring and verify measurement
+ARZ-05,reasonCode,,Sokak / Genel Aydınlatma Arızası,Street / Public Lighting Fault
+SBP-17,causeCode,ARZ-05,Armatür arızası,Luminaire failure
+KNK-49,rootCauseCode,SBP-17,LED sürücü arızası,LED driver failure
+CZM-49,resolutionCode,KNK-49,LED sürücünün değiştirilmesi,Replace LED driver
+KNK-50,rootCauseCode,SBP-17,Işık kaynağı ömür kaybı,Light source end of life
+CZM-50,resolutionCode,KNK-50,Işık kaynağı / armatür değişimi,Replace light source or luminaire
+KNK-51,rootCauseCode,SBP-17,Armatürde su girişi,Water ingress into luminaire
+CZM-51,resolutionCode,KNK-51,Armatür ve conta yenileme,Renew luminaire and seal
+SBP-18,causeCode,ARZ-05,Zaman rölesi / fotosel arızası,Time relay or photocell failure
+KNK-52,rootCauseCode,SBP-18,Astronomik saat ayar hatası,Astronomical timer setting error
+CZM-52,resolutionCode,KNK-52,Konum ve zaman programının düzeltilmesi,Correct location and time program
+KNK-53,rootCauseCode,SBP-18,Fotosel algılama arızası,Photocell sensing failure
+CZM-53,resolutionCode,KNK-53,Fotoselin değiştirilmesi,Replace photocell
+KNK-54,rootCauseCode,SBP-18,Kontaktör kontak yapışması,Welded contactor contacts
+CZM-54,resolutionCode,KNK-54,Kontaktör değişimi,Replace contactor
+SBP-19,causeCode,ARZ-05,Aydınlatma direği hasarı,Lighting pole damage
+KNK-55,rootCauseCode,SBP-19,Araç çarpması,Vehicle impact
+CZM-55,resolutionCode,KNK-55,Hasarlı direğin güvenli yenilenmesi,Safely replace damaged pole
+KNK-56,rootCauseCode,SBP-19,Direk tabanında korozyon,Pole base corrosion
+CZM-56,resolutionCode,KNK-56,Direk ve temel bağlantısının yenilenmesi,Renew pole and foundation attachment
+KNK-57,rootCauseCode,SBP-19,Direk kapak / kablo hasarı,Pole hatch or cable damage
+CZM-57,resolutionCode,KNK-57,Kapak ve direk içi kablo onarımı,Repair hatch and internal cable
+SBP-20,causeCode,ARZ-05,Aydınlatma besleme arızası,Lighting supply fault
+KNK-58,rootCauseCode,SBP-20,Aydınlatma kablosunda izolasyon kaybı,Lighting cable insulation failure
+CZM-58,resolutionCode,KNK-58,Aydınlatma kablosunun yenilenmesi,Replace lighting cable
+KNK-59,rootCauseCode,SBP-20,Pano koruma elemanı arızası,Lighting panel protection failure
+CZM-59,resolutionCode,KNK-59,Koruma elemanının değiştirilmesi,Replace protective device
+KNK-60,rootCauseCode,SBP-20,Topraklama bağlantısında kopukluk,Broken earthing connection
+CZM-60,resolutionCode,KNK-60,Topraklama onarımı ve ölçümü,Repair and measure earthing
+ARZ-06,reasonCode,,Gerilim Dalgalanması / Kalite Problemi,Voltage Fluctuation / Power Quality Issue
+SBP-21,causeCode,ARZ-06,Düşük gerilim,Undervoltage
+KNK-61,rootCauseCode,SBP-21,Uzun hat / yetersiz kesit,Long feeder or inadequate conductor size
+CZM-61,resolutionCode,KNK-61,Hat kesiti ve besleme düzenlemesi,Improve conductor size and supply arrangement
+KNK-62,rootCauseCode,SBP-21,Trafo kademe ayarı uygunsuzluğu,Incorrect transformer tap setting
+CZM-62,resolutionCode,KNK-62,Ölçüm sonrası kademe ayarı,Adjust taps following measurement
+KNK-63,rootCauseCode,SBP-21,Yerel aşırı yüklenme,Local overload
+CZM-63,resolutionCode,KNK-63,Yük aktarımı ve kapasite planlaması,Transfer load and plan capacity
+SBP-22,causeCode,ARZ-06,Yüksek gerilim,Overvoltage
+KNK-64,rootCauseCode,SBP-22,Hatalı kademe konumu,Incorrect tap position
+CZM-64,resolutionCode,KNK-64,Kademe konumunun düzeltilmesi,Correct tap position
+KNK-65,rootCauseCode,SBP-22,Gerilim regülatörü arızası,Voltage regulator failure
+CZM-65,resolutionCode,KNK-65,Regülatör onarımı ve kalibrasyonu,Repair and calibrate regulator
+KNK-66,rootCauseCode,SBP-22,Kompanzasyon anahtarlama etkisi,Capacitor switching effects
+CZM-66,resolutionCode,KNK-66,Kompanzasyon anahtarlama düzenlemesi,Adjust capacitor switching
+SBP-23,causeCode,ARZ-06,Nötr kopması / zayıf nötr,Open or high-resistance neutral
+KNK-67,rootCauseCode,SBP-23,Nötr iletkeninde mekanik kopma,Mechanical neutral break
+CZM-67,resolutionCode,KNK-67,Nötr iletkeninin yenilenmesi,Replace neutral conductor
+KNK-68,rootCauseCode,SBP-23,Nötr klemensinde gevşeklik,Loose neutral terminal
+CZM-68,resolutionCode,KNK-68,Nötr bağlantısının yenilenmesi,Renew neutral connection
+KNK-69,rootCauseCode,SBP-23,Nötr bağlantısında korozyon,Neutral connection corrosion
+CZM-69,resolutionCode,KNK-69,Nötr bağlantı temizliği ve değişimi,Clean and replace neutral connection
+SBP-24,causeCode,ARZ-06,Dengesiz yük / harmonik problemi,Load imbalance or harmonics
+KNK-70,rootCauseCode,SBP-24,Fazlara dengesiz abone dağılımı,Unbalanced customer phase allocation
+CZM-70,resolutionCode,KNK-70,Faz yüklerinin dengelenmesi,Balance phase loads
+KNK-71,rootCauseCode,SBP-24,Doğrusal olmayan yük etkisi,Nonlinear load effects
+CZM-71,resolutionCode,KNK-71,Kalite ölçümü ve filtreleme iyileştirmesi,Measure power quality and improve filtering
+KNK-72,rootCauseCode,SBP-24,Kompanzasyon rezonansı,Compensation resonance
+CZM-72,resolutionCode,KNK-72,Reaktörlü kompanzasyon düzenlemesi,Adjust detuned compensation
+ARZ-07,reasonCode,,Planlı Bakım / Yatırım ve Manevra İşlemi,Planned Maintenance / Investment and Switching
+SBP-25,causeCode,ARZ-07,Periyodik trafo bakımı,Periodic transformer maintenance
+KNK-73,rootCauseCode,SBP-25,Yağ testinde uygunsuzluk,Unsatisfactory oil test
+CZM-73,resolutionCode,KNK-73,Yağ iyileştirme ve kontrol testleri,Treat oil and verify tests
+KNK-74,rootCauseCode,SBP-25,Bağlantı / temas bakım ihtiyacı,Connection maintenance due
+CZM-74,resolutionCode,KNK-74,Bağlantı bakımı ve termal kontrol,Service connections and thermally inspect
+KNK-75,rootCauseCode,SBP-25,Planlı izolasyon kontrol zamanı,Scheduled insulation inspection due
+CZM-75,resolutionCode,KNK-75,İzolasyon ölçümü ve bakım kaydı,Measure insulation and record maintenance
+SBP-26,causeCode,ARZ-07,Yeni bağlantı / kapasite yatırımı,New connection or capacity investment
+KNK-76,rootCauseCode,SBP-26,Yeni abone bağlantı talebi,New customer connection request
+CZM-76,resolutionCode,KNK-76,Projeye uygun bağlantı ve kabul kontrolü,Connect to approved design and inspect
+KNK-77,rootCauseCode,SBP-26,Şebeke kapasite ihtiyacı,Network capacity requirement
+CZM-77,resolutionCode,KNK-77,Kapasite artırımı ve devreye alma,Increase capacity and commission
+KNK-78,rootCauseCode,SBP-26,Ekonomik ömrü dolan tesis,End-of-life installation
+CZM-78,resolutionCode,KNK-78,Tesis yenileme ve kabul testleri,Renew installation and acceptance-test
+SBP-27,causeCode,ARZ-07,Şebeke aktarma manevrası,Network transfer switching
+KNK-79,rootCauseCode,SBP-27,Bakım için besleme aktarımı,Supply transfer for maintenance
+CZM-79,resolutionCode,KNK-79,Onaylı manevra planının uygulanması,Execute approved switching plan
+KNK-80,rootCauseCode,SBP-27,Yük dengeleme ihtiyacı,Load balancing requirement
+CZM-80,resolutionCode,KNK-80,Fider yük aktarımı ve izleme,Transfer feeder load and monitor
+KNK-81,rootCauseCode,SBP-27,Alternatif besleme testi,Alternative supply test
+CZM-81,resolutionCode,KNK-81,Alternatif besleme doğrulaması,Verify alternative supply
+SBP-28,causeCode,ARZ-07,Planlı hat / donanım bakımı,Planned line or equipment maintenance
+KNK-82,rootCauseCode,SBP-28,Budama programı gereksinimi,Vegetation maintenance due
+CZM-82,resolutionCode,KNK-82,Emniyet mesafesine uygun budama,Trim vegetation to safe clearance
+KNK-83,rootCauseCode,SBP-28,Kesici bakım periyodunun dolması,Circuit breaker service interval due
+CZM-83,resolutionCode,KNK-83,Kesici bakımı ve fonksiyon testi,Service breaker and function-test
+KNK-84,rootCauseCode,SBP-28,Planlı kablo test gereksinimi,Scheduled cable testing due
+CZM-84,resolutionCode,KNK-84,Kablo tanı testi ve sonuç kaydı,Diagnose cable and record results
+ARZ-08,reasonCode,,Kaçak / Usulsüz Elektrik Kullanım Tespiti,Unauthorized / Irregular Electricity Use Inspection
+SBP-29,causeCode,ARZ-08,Mühür bozulması tespiti,Broken seal finding
+KNK-85,rootCauseCode,SBP-29,Sayaç mühründe fiziki hasar,Physical meter seal damage
+CZM-85,resolutionCode,KNK-85,Tespit tutanağı ve yetkili yeniden mühürleme,Document finding and authorized resealing
+KNK-86,rootCauseCode,SBP-29,Pano mühründe eksiklik,Missing enclosure seal
+CZM-86,resolutionCode,KNK-86,Pano kontrolü ve yetkili mühürleme,Inspect enclosure and authorized sealing
+KNK-87,rootCauseCode,SBP-29,Mühür seri numarası uyumsuzluğu,Seal serial mismatch
+CZM-87,resolutionCode,KNK-87,Mühür kayıtlarının doğrulanması,Verify seal records
+SBP-30,causeCode,ARZ-08,Harici hat / sayaç dışı bağlantı,External line or meter bypass finding
+KNK-88,rootCauseCode,SBP-30,Sayaç öncesi bağlantı bulgusu,Connection upstream of meter
+CZM-88,resolutionCode,KNK-88,Bulguyu belgeleme ve yetkili bağlantı düzeltme,Document finding and authorized connection correction
+KNK-89,rootCauseCode,SBP-30,Kayıtsız branşman tespiti,Unregistered service connection
+CZM-89,resolutionCode,KNK-89,Branşman kaydı incelemesi ve işlem tutanağı,Review connection records and document action
+KNK-90,rootCauseCode,SBP-30,Ölçüm dışı paralel devre,Parallel unmetered circuit
+CZM-90,resolutionCode,KNK-90,Ölçüm devresinin yetkili düzeltilmesi,Authorized correction of metering circuit
+SBP-31,causeCode,ARZ-08,Sayaç müdahalesi bulgusu,Meter tampering finding
+KNK-91,rootCauseCode,SBP-31,Sayaç gövdesinde müdahale izi,Physical tampering evidence
+CZM-91,resolutionCode,KNK-91,Sayaç inceleme sevki ve bulgu kaydı,Refer meter for examination and record evidence
+KNK-92,rootCauseCode,SBP-31,Ölçüm devresi köprüleme bulgusu,Metering circuit bridge finding
+CZM-92,resolutionCode,KNK-92,Devre incelemesi ve yetkili bağlantı yenileme,Inspect circuit and renew connection by authorized staff
+KNK-93,rootCauseCode,SBP-31,Sayaç parametre tutarsızlığı,Inconsistent meter parameters
+CZM-93,resolutionCode,KNK-93,Parametre ve olay kayıtlarının incelenmesi,Review parameters and event logs
+SBP-32,causeCode,ARZ-08,Sözleşme / kullanım uyumsuzluğu,Contract or usage discrepancy
+KNK-94,rootCauseCode,SBP-32,Kayıtlı kullanım yeri uyumsuzluğu,Registered usage location mismatch
+CZM-94,resolutionCode,KNK-94,Kayıt ve kullanım yerinin doğrulanması,Verify records and usage location
+KNK-95,rootCauseCode,SBP-32,Sözleşme gücü ile tesis uyumsuzluğu,Contract power and installation mismatch
+CZM-95,resolutionCode,KNK-95,Tesis ve sözleşme inceleme tutanağı,Document installation and contract review
+KNK-96,rootCauseCode,SBP-32,Abonelik kaydı doğrulama ihtiyacı,Subscription verification required
+CZM-96,resolutionCode,KNK-96,Abonelik kayıt incelemesi ve bildirim,Review subscription and notify responsible unit

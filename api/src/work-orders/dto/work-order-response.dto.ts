@@ -14,6 +14,7 @@ export class WorkOrderResponseDto {
   @ApiProperty() createdById: number;
   @ApiProperty({ type: String, format: 'date-time' }) createdAt: string;
   @ApiProperty({ type: String, format: 'date-time' }) updatedAt: string;
+  @ApiProperty({ enum: ['legacy-v1', 'edas-v2'] }) faultCodeVersion: string;
   @ApiProperty({ enum: FAULT_CODE_VALUES.reasonCode, nullable: true })
   reasonCode: string | null;
   @ApiProperty({ enum: FAULT_CODE_VALUES.causeCode, nullable: true })

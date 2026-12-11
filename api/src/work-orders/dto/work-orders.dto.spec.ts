@@ -91,7 +91,7 @@ describe('Arıza kodu doğrulaması', () => {
     );
     it(`${field} null ile temizlenir; bilinmeyen ve yanlış tipli kod reddedilir`, async () => {
       expect(await errors({ [field]: null }, true)).toEqual([]);
-      for (const value of ['UNKNOWN', 42, [], {}, 'CZM-04'])
+      for (const value of ['UNKNOWN', 42, [], {}, 'CZM-99'])
         expect(
           (await errors({ [field]: value }, true)).some(
             (error) => error.property === field,
@@ -99,4 +99,25 @@ describe('Arıza kodu doğrulaması', () => {
         ).toBe(true);
     });
   }
+});
+
+describe('Katalog sürümü doğrulaması', () => {
+  it('yalnız tanımlı iki sürümü kabul eder; null ve bilinmeyen sürümü reddeder', async () => {
+    for (const faultCodeVersion of ['legacy-v1', 'edas-v2']) {
+      expect(await errors({ ...valid, faultCodeVersion })).toEqual([]);
+      expect(await errors({ faultCodeVersion }, true)).toEqual([]);
+    }
+    for (const faultCodeVersion of [null, 'edas-v3', 42]) {
+      expect(
+        (await errors({ ...valid, faultCodeVersion })).some(
+          (x) => x.property === 'faultCodeVersion',
+        ),
+      ).toBe(true);
+      expect(
+        (await errors({ faultCodeVersion }, true)).some(
+          (x) => x.property === 'faultCodeVersion',
+        ),
+      ).toBe(true);
+    }
+  });
 });

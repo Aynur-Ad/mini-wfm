@@ -6,6 +6,7 @@ export class UpdateWorkOrderDto {
   description?: string | null;
   priority?: WorkOrderPriority;
   dueAt?: string;
+  faultCodeVersion?: 'legacy-v1' | 'edas-v2';
   reasonCode?: string | null;
   causeCode?: string | null;
   rootCauseCode?: string | null;

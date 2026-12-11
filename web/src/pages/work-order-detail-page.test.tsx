@@ -96,6 +96,7 @@ describe("İş emri detayı", () => {
     await user.click(within(dialog).getByRole("button", { name: "Kaydet" }));
     expect(await screen.findByText(message)).toBeTruthy();
     expect(mock.update).toHaveBeenCalledWith(1, 1, {
+      faultCodeVersion: "edas-v2",
       title: "Düzenlenen başlık",
       description: order.description,
       priority: "HIGH",
