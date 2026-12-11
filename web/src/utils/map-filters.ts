@@ -2,10 +2,14 @@ import type { WorkOrderMapFilters } from "../api/work-order-map";
 import { priorityLabels, statusLabels } from "../work-orders/work-orders";
 import type { Priority, Status } from "../work-orders/work-orders";
 
+export const mapStatuses: Status[] = (Object.keys(statusLabels) as Status[]).filter(
+  (status) => status !== "CANCELLED",
+);
+
 const filterKeys = ["status", "priority", "teamId", "overdue"];
 
 export function readMapFilters(params: URLSearchParams): WorkOrderMapFilters {
-  const status = (Object.keys(statusLabels) as Status[]).filter((value) =>
+  const status = mapStatuses.filter((value) =>
     params.getAll("status").includes(value),
   );
   const priority = params.get("priority");
@@ -29,7 +33,9 @@ export function writeMapFilters(
 ) {
   const params = new URLSearchParams(current);
   filterKeys.forEach((key) => params.delete(key));
-  filters.status?.forEach((status) => params.append("status", status));
+  filters.status
+    ?.filter((status) => mapStatuses.includes(status))
+    .forEach((status) => params.append("status", status));
   if (filters.priority) params.set("priority", filters.priority);
   if (filters.teamId) params.set("teamId", String(filters.teamId));
   if (filters.overdue) params.set("overdue", "true");

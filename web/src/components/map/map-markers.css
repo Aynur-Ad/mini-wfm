@@ -143,3 +143,11 @@
   border-radius: 8px;
   margin-top: 12px;
 }
+
+.work-order-map-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+}

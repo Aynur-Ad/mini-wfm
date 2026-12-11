@@ -1,4 +1,7 @@
-import { useSearchParams } from "react-router-dom";
+import { allowedTransitions } from "../../work-orders/work-orders";
+import { useSession } from "../../auth/use-session";
+import { MapAssignmentModal } from "../../components/map/map-assignment-modal";
+import { Link, useSearchParams } from "react-router-dom";
 import { readMapFocus } from "../../components/map/map-focus";
 import { MapFocusMarker } from "../../components/map/map-focus-marker";
 import { MapFilters } from "./map-filters";
@@ -11,6 +14,7 @@ import { Alert, Button, Spin } from "antd";
 import { useMap } from "react-leaflet";
 import {
   EnvironmentOutlined,
+  HomeOutlined,
   ReloadOutlined,
   UpOutlined,
   DownOutlined,
@@ -26,11 +30,14 @@ import { useTranslation } from "../../i18n/language";
 import { apiErrorMessage } from "../../api/http";
 import "./map.css";
 
-function IstanbulControl() {
+function MapControls() {
   const map = useMap();
   const t = useTranslation();
   return (
     <div className="map-home-control">
+      <Link className="map-dashboard-link" to="/dashboard">
+        <HomeOutlined aria-hidden /> {t("Ana sayfaya dön")}
+      </Link>
       <Button
         icon={<EnvironmentOutlined aria-hidden />}
         onClick={() => map.setView(ISTANBUL_CENTER, ISTANBUL_ZOOM)}
@@ -52,6 +59,11 @@ function MapFocus({ lat, lng }: { lat?: number; lng?: number }) {
 
 export function MapPage() {
   const t = useTranslation();
+  const { account } = useSession();
+  const canAssign = allowedTransitions("OPEN", account.data?.role).includes(
+    "ASSIGNED",
+  );
+  const [assigning, setAssigning] = useState<number | null>(null);
   const [bounds, setBounds] = useState<MapBounds | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   const filterId = useId();
@@ -72,14 +84,22 @@ export function MapPage() {
         zoom={focus ? 16 : undefined}
       >
         <MapFocus lat={focus?.lat} lng={focus?.lng} />
-        <IstanbulControl />
+        <MapControls />
         <WorkOrderLayer
           items={query.layerData?.items ?? []}
           teams={teams.data ?? []}
+          onAssign={canAssign ? (item) => setAssigning(item.id) : undefined}
         />
         {focus && <MapFocusMarker lat={focus.lat} lng={focus.lng} />}
       </BaseMap>
       <MapLegend />
+      {assigning !== null && canAssign && (
+        <MapAssignmentModal
+          key={assigning}
+          orderId={assigning}
+          onClose={() => setAssigning(null)}
+        />
+      )}
       <div
         className={
           collapsed ? "map-information is-collapsed" : "map-information"

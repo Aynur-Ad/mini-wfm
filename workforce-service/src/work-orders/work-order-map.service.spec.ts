@@ -41,6 +41,20 @@ const row = {
 };
 
 describe('MWFM-48 workforce sorguları', () => {
+  it('iptal filtresi gönderilse bile harita sorgusunda CANCELLED hariç tutulur', async () => {
+    const { service, query } = setup();
+    await service.map({
+      bbox: '28.9,41,29.1,41.1',
+      status: ['CANCELLED', 'OPEN'],
+    } as QueryWorkOrderMapDto);
+    expect(query.andWhere).toHaveBeenCalledWith(
+      'wo.status <> :cancelledStatus',
+      { cancelledStatus: 'CANCELLED' },
+    );
+    expect(query.andWhere).toHaveBeenCalledWith('wo.status IN (:...statuses)', {
+      statuses: ['CANCELLED', 'OPEN'],
+    });
+  });
   it.each([0, 2000, 2001])(
     '%i ham sonuç için limit ve truncated doğru',
     async (count) => {

@@ -54,6 +54,9 @@
   top: 16px;
   right: 16px;
   z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .map-information {
@@ -103,4 +106,29 @@
 }
 .map-information.is-collapsed .map-information-heading {
   margin-bottom: 8px;
+}
+
+.map-home-control .map-dashboard-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 15px;
+  border: 1px solid var(--accent, #134e4a);
+  border-radius: 6px;
+  background: var(--accent, #134e4a);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 2px 4px #0d3b3826;
+}
+.map-home-control .map-dashboard-link:hover {
+  background: #0f4c45;
+  border-color: #0f4c45;
+  color: #fff;
+}
+.map-home-control .map-dashboard-link:focus-visible {
+  outline: 3px solid #14b8a6;
+  outline-offset: 2px;
 }

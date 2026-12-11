@@ -1,3 +1,4 @@
+import { ZonesModule } from '../zones/zones.module.js';
 import {
   WorkOrderReason,
   WorkOrderCause,
@@ -22,6 +23,7 @@ import { WorkOrdersController } from './work-orders.controller.js';
 import { WorkOrdersService } from './work-orders.service.js';
 @Module({
   imports: [
+    ZonesModule,
     TypeOrmModule.forFeature([
       WorkOrder,
       WorkOrderStatusHistory,

@@ -1,3 +1,4 @@
+import type { ZonesService } from '../zones/zones.service.js';
 import { describe, it, expect, vi } from 'vitest';
 import { WorkOrdersController } from './work-orders.controller.js';
 import type { WorkOrdersService } from './work-orders.service.js';
@@ -23,6 +24,11 @@ describe('İş emri mapping yanıtı', () => {
     const controller = new WorkOrdersController(
         orders as unknown as WorkOrdersService,
         catalog as unknown as FailureCatalogService,
+        {
+          forLocation: vi
+            .fn()
+            .mockResolvedValue({ teamId: 9, teamName: 'Merkez' }),
+        } as unknown as ZonesService,
       ),
       dto = {} as never;
     for (const result of [
@@ -32,6 +38,9 @@ describe('İş emri mapping yanıtı', () => {
       await controller.changeStatus(dto),
     ])
       expect(result).toMatchObject({ reasonMappingCode: 'OMS_ARZ_01' });
+    expect(await controller.findOne(1)).toMatchObject({
+      zone: { teamId: 9, teamName: 'Merkez' },
+    });
     expect(await controller.findAll(dto)).toMatchObject({
       data: [{ reasonMappingCode: 'OMS_ARZ_01' }],
     });

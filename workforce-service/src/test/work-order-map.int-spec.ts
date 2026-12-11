@@ -154,6 +154,40 @@ describe('MWFM-48 — gerçek PostGIS harita sorguları', () => {
     ).toBe(false);
   });
 
+  it('iptaller varsayılan listede, açıkça istenince ve 2000 kayıt sınırında görünmez', async () => {
+    await insert([
+      { title: 'açık', lat: 40.99, lng: 29.03, status: WorkOrderStatus.OPEN },
+      {
+        title: 'tamamlandı',
+        lat: 40.99,
+        lng: 29.03,
+        status: WorkOrderStatus.COMPLETED,
+      },
+      ...Array.from({ length: 2001 }, (_, i) => ({
+        title: `iptal ${i}`,
+        lat: 40.99,
+        lng: 29.03,
+        status: WorkOrderStatus.CANCELLED,
+      })),
+    ]);
+    const result = await service.map({ bbox });
+    expect(result.items.map((item) => item.title)).toEqual([
+      'açık',
+      'tamamlandı',
+    ]);
+    expect(result.truncated).toBe(false);
+    expect(
+      await service.map({ bbox, status: [WorkOrderStatus.CANCELLED] }),
+    ).toEqual({ items: [], truncated: false });
+    expect(
+      (
+        await service.map({
+          bbox,
+          status: [WorkOrderStatus.CANCELLED, WorkOrderStatus.OPEN],
+        })
+      ).items.map((item) => item.title),
+    ).toEqual(['açık']);
+  });
   it('2001 eşleşmede truncated=true, tam 2000 eşleşmede false döner', async () => {
     await insert(
       Array.from({ length: 2001 }, (_, i) => ({

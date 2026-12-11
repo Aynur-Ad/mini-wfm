@@ -1,3 +1,4 @@
+import { Button } from "antd";
 import { useMemo } from "react";
 import { Marker, Popup } from "react-leaflet";
 import { MarkerClusters } from "./marker-clusters";
@@ -13,9 +14,11 @@ import "./map-markers.css";
 function OrderMarker({
   item,
   teamName,
+  onAssign,
 }: {
   item: WorkOrderMapItem;
   teamName: string;
+  onAssign?: (item: WorkOrderMapItem) => void;
 }) {
   const t = useTranslation();
   const icon = useMemo(
@@ -44,9 +47,20 @@ function OrderMarker({
           <p>
             {t("Ekip")}: {teamName}
           </p>
-          <ReturnLink to={`/work-orders/${item.id}`}>
-            {t("Detaya git")}
-          </ReturnLink>
+          <div className="work-order-map-actions">
+            <ReturnLink to={`/work-orders/${item.id}`}>
+              {t("Detaya git")}
+            </ReturnLink>
+            {onAssign && item.status === "OPEN" && (
+              <Button
+                size="small"
+                type="primary"
+                onClick={() => onAssign(item)}
+              >
+                {t("Ata")}
+              </Button>
+            )}
+          </div>
         </div>
       </Popup>
     </Marker>
@@ -56,9 +70,11 @@ function OrderMarker({
 export function WorkOrderLayer({
   items,
   teams,
+  onAssign,
 }: {
   items: WorkOrderMapItem[];
   teams: Team[];
+  onAssign?: (item: WorkOrderMapItem) => void;
 }) {
   const t = useTranslation();
   const names = new Map(teams.map((team) => [team.id, team.name]));
@@ -68,6 +84,7 @@ export function WorkOrderLayer({
         <OrderMarker
           key={item.id}
           item={item}
+          onAssign={onAssign}
           teamName={
             item.teamId === null
               ? t("Atanmamış")

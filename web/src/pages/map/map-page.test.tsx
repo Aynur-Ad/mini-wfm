@@ -1,15 +1,34 @@
-import { MemoryRouter } from "react-router-dom";
+import userEvent from "@testing-library/user-event";
+import { message } from "antd";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import {
   act,
   fireEvent,
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MapPage } from "./map-page";
 import { getWorkOrderMap } from "../../api/work-order-map";
+
+const assignment = vi.hoisted(() => ({
+  role: "VIEWER",
+  get: vi.fn(),
+  teams: vi.fn(),
+  change: vi.fn(),
+}));
+vi.mock("../../auth/use-session", () => ({
+  useSession: () => ({ account: { data: { role: assignment.role } } }),
+}));
+vi.mock("../../work-orders/work-orders.api", async (original) => ({
+  ...(await original<typeof import("../../work-orders/work-orders.api")>()),
+  getWorkOrder: assignment.get,
+  getActiveOrderTeams: assignment.teams,
+  changeWorkOrderStatus: assignment.change,
+}));
 
 vi.mock("../../hooks/use-workspace-records", () => ({
   useWorkspaceTeams: () => ({ data: [], isPending: false, isError: false }),
@@ -30,6 +49,11 @@ function setup(entry = "/map") {
   );
 }
 beforeEach(() => {
+  assignment.role = "VIEWER";
+  assignment.get.mockReset();
+  assignment.teams.mockReset();
+  assignment.change.mockReset();
+  vi.spyOn(message, "success").mockImplementation(() => undefined as never);
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1024);
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(768);
 });
@@ -39,6 +63,129 @@ afterEach(() => {
 });
 
 describe("map page with Leaflet", () => {
+  it.each(["ADMIN", "PLANNER"])(
+    "%s haritadan atar; harita alanı ve filtreler korunarak pinler yenilenir",
+    async (role) => {
+      assignment.role = role;
+      const row = {
+        id: 18,
+        code: "IE-18",
+        title: "Haritadan atama",
+        priority: "HIGH" as const,
+        status: "OPEN" as const,
+        teamId: null,
+        dueAt: "2099-01-01T00:00:00Z",
+        isOverdue: false,
+        address: null,
+        location: { lat: 41.0082, lng: 28.9784 },
+      };
+      let current = {
+        ...row,
+        description: null,
+        status: "OPEN" as "OPEN" | "ASSIGNED",
+        teamId: null as number | null,
+        version: 7,
+      };
+      assignment.get.mockImplementation(async () => current);
+      assignment.teams.mockResolvedValue([
+        { id: 7, name: "Saha Ekibi", isActive: true },
+      ]);
+      assignment.change.mockImplementation(async () => {
+        current = { ...current, status: "ASSIGNED", teamId: 7, version: 8 };
+        return current;
+      });
+      getMap.mockImplementation(async () => ({
+        items: current.status === "OPEN" ? [row] : [],
+        truncated: false,
+      }));
+      const view = setup("/map?status=OPEN&priority=HIGH");
+      const canvas = view.container.querySelector(".leaflet-container"),
+        user = userEvent.setup();
+      fireEvent.click(
+        await screen.findByRole("button", { name: "IE-18 · Yüksek" }),
+      );
+      const bbox = getMap.mock.calls[0][0];
+      await user.click(screen.getByRole("button", { name: "Ata" }));
+      const dialog = await screen.findByRole("dialog");
+      await waitFor(() =>
+        expect(within(dialog).getByRole("combobox")).not.toHaveProperty(
+          "disabled",
+          true,
+        ),
+      );
+      await user.click(within(dialog).getByRole("combobox"));
+      await user.click(
+        await screen.findByText("Saha Ekibi", {
+          selector: ".ant-select-item-option-content",
+        }),
+      );
+      await user.click(within(dialog).getByRole("button", { name: /Ata$/ }));
+      await screen.findByText("Bu alanda konumlu iş emri bulunamadı.");
+      expect(assignment.change).toHaveBeenCalledWith(18, 7, "ASSIGNED", {
+        teamId: 7,
+      });
+      expect(getMap).toHaveBeenCalledTimes(2);
+      expect(getMap.mock.calls[1][0]).toBe(bbox);
+      expect(getMap.mock.calls[1][2]).toEqual({
+        status: ["OPEN"],
+        priority: "HIGH",
+      });
+      expect(view.container.querySelector(".leaflet-container")).toBe(canvas);
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      view.unmount();
+    },
+  );
+  it("viewer harita popup'ında atama yapamaz", async () => {
+    getMap.mockResolvedValue({
+      items: [
+        {
+          id: 18,
+          code: "IE-18",
+          title: "İş emri",
+          priority: "HIGH",
+          status: "OPEN",
+          teamId: null,
+          dueAt: "2099-01-01T00:00:00Z",
+          isOverdue: false,
+          address: null,
+          location: { lat: 41.0082, lng: 28.9784 },
+        },
+      ],
+      truncated: false,
+    });
+    const view = setup();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "IE-18 · Yüksek" }),
+    );
+    await screen.findByRole("link", { name: "Detaya git" });
+    expect(screen.queryByRole("button", { name: "Ata" })).toBeNull();
+    expect(assignment.get).not.toHaveBeenCalled();
+    view.unmount();
+  });
+  it("haritaya doğrudan girildiğinde ve filtreler daraltıldığında ana sayfaya döner", async () => {
+    getMap.mockResolvedValue({ items: [], truncated: false });
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/map"]}>
+          <Routes>
+            <Route path="/map" element={<MapPage />} />
+            <Route path="/dashboard" element={<p>Ana sayfa açıldı</p>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(getMap).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole("link", { name: "Ana sayfaya dön" })).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Harita filtrelerini daralt" }),
+    );
+    fireEvent.click(screen.getByRole("link", { name: "Ana sayfaya dön" }));
+    expect(await screen.findByText("Ana sayfa açıldı")).toBeTruthy();
+    expect(view.container.querySelector(".leaflet-container")).toBeNull();
+    view.unmount();
+  });
+
   it("focuses the coordinates supplied by a work order detail link", async () => {
     getMap.mockResolvedValue({ items: [], truncated: false });
     const view = setup("/map?focusLat=39.93&focusLng=32.85");
@@ -103,6 +250,53 @@ describe("map page with Leaflet", () => {
       ),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "İstanbul'a dön" })).toBeTruthy();
+    view.unmount();
+  });
+
+  it("iptalleri eski yanıttan gelse de pin ve sayaçtan çıkarır; tamamlananlar korunur", async () => {
+    const open = {
+      id: 1,
+      code: "IE-OPEN",
+      title: "Açık iş",
+      priority: "MEDIUM" as const,
+      status: "OPEN" as const,
+      teamId: null,
+      dueAt: "2099-01-01T00:00:00Z",
+      isOverdue: false,
+      address: null,
+      location: { lat: 41.0082, lng: 28.9784 },
+    };
+    getMap.mockResolvedValue({
+      items: [
+        open,
+        {
+          ...open,
+          id: 2,
+          code: "IE-CANCELLED",
+          status: "CANCELLED",
+          location: { lat: 41.02, lng: 29.02 },
+        },
+        {
+          ...open,
+          id: 3,
+          code: "IE-COMPLETED",
+          status: "COMPLETED",
+          location: { lat: 41.04, lng: 29.05 },
+        },
+      ],
+      truncated: false,
+    });
+    const view = setup("/map?status=CANCELLED&status=OPEN");
+    await screen.findByText("Görünen alanda 2 konumlu iş emri");
+    expect(screen.getByRole("button", { name: "IE-OPEN · Orta" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "IE-COMPLETED · Orta" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /IE-CANCELLED/ })).toBeNull();
+    expect(getMap.mock.calls[0][2]).toEqual({ status: ["OPEN"] });
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Durum" }));
+    await screen.findByText("Tamamlandı");
+    expect(screen.queryByText("İptal")).toBeNull();
     view.unmount();
   });
 
