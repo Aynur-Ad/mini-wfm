@@ -1,4 +1,17 @@
 const english = {
+  Harita: "Map",
+  "İstanbul'a dön": "Return to Istanbul",
+  "Bu alanda çok fazla iş emri var, yakınlaştırın":
+    "Too many work orders in this area. Zoom in.",
+  "İş emirleri yalnızca Türkiye sınırları içinde sorgulanabilir.":
+    "Work orders can only be queried within Turkey.",
+  "Harita verileri yüklenemedi": "Could not load map data",
+  "Görünen alan yükleniyor…": "Loading visible area…",
+  "Bu alanda konumlu iş emri bulunamadı.":
+    "No work orders with a location in this area.",
+  "Görünen alanda {count} konumlu iş emri":
+    "{count} work orders with a location in the visible area",
+
   "Mapping Kodu": "Mapping Code",
   "Mapping Kodunu Kopyala": "Copy Mapping Code",
   "Mapping kodu kopyalandı": "Mapping code copied",
