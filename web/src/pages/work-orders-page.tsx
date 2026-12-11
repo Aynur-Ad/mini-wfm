@@ -338,7 +338,7 @@ export function WorkOrdersPage() {
       {creating && (
         <OrderForm
           pending={create.isPending}
-          onSave={(input) => create.mutate(input)}
+          onSave={(input) => create.mutateAsync(input)}
           onClose={() => setCreating(false)}
         />
       )}
