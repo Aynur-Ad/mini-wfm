@@ -44,7 +44,9 @@ export async function startPostgresTestDatabase(): Promise<PostgresTestDatabase>
     INITIAL_ADMIN_PASSWORD: initialAdmin.password,
   });
   // Her test dosyası yeni container ve rastgele host portu kullanır; reuse yoktur.
-  const container = await new PostgreSqlContainer('postgres:16-alpine')
+  const container = await new PostgreSqlContainer(
+    'postgis/postgis:16-3.7-alpine',
+  )
     .withDatabase(`mini_wfm_test_${randomUUID().replaceAll('-', '')}`)
     .withUsername('test_user')
     .withPassword(randomUUID())

@@ -81,7 +81,7 @@ export class WorkOrdersController {
   @ApiOperation({
     summary: 'İş emrini kısmi günceller',
     description:
-      'İzin verilen roller: ADMIN, PLANNER. version zorunludur. Yalnız title/description/priority/dueAt değişir; status ve teamId yok sayılır. Kapanmış iş emri güncellenemez.',
+      'İzin verilen roller: ADMIN, PLANNER. version zorunludur. Başlık, açıklama, öncelik, son tarih, arıza kodları, location ve address güncellenebilir; status ve teamId yok sayılır. Kapanmış iş emri güncellenemez.',
   })
   @ApiOkResponse({ type: WorkOrderResponseDto })
   @ApiConflictResponse({ description: 'Eski version veya kapanmış iş emri' })

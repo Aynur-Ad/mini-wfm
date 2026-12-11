@@ -1,3 +1,5 @@
+import { pointTransformer } from '../../common/geo/point.transformer.js';
+import type { Point } from '../../common/geo/point.transformer.js';
 import { managedFaultCodeCheck } from '../fault-codes.js';
 import {
   Check,
@@ -40,6 +42,17 @@ import { WorkOrderPriority, WorkOrderStatus } from '../work-order.enums.js';
   managedFaultCodeCheck('resolutionCode', 'resolution_code'),
 )
 export class WorkOrder {
+  @Index('IDX_work_order_location', { spatial: true })
+  @Column({
+    type: 'geography',
+    spatialFeatureType: 'Point',
+    srid: 4326,
+    nullable: true,
+    transformer: pointTransformer,
+  })
+  location: Point | null;
+  @Column({ type: 'varchar', length: 300, nullable: true }) address:
+    string | null;
   @PrimaryGeneratedColumn({ primaryKeyConstraintName: 'PK_work_order' })
   id: number;
   @Column({ type: 'varchar', length: 20 }) code: string;
