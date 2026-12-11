@@ -32,6 +32,7 @@ import {
   analysisTotals,
   distribution,
   identity,
+  normalizeAnalysisCode,
   largestSlices,
 } from "./failure-analysis";
 import type { Distribution, FailureAnalysisRow } from "./failure-analysis";
@@ -321,7 +322,7 @@ export function FailureAnalysisSection() {
   const reasonOptions = [
     ...new Set(
       (all.data ?? [])
-        .map((row) => row.reasonCode)
+        .map((row) => normalizeAnalysisCode(row.reasonCode))
         .filter((code): code is string => !!code),
     ),
   ]

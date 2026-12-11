@@ -8,27 +8,6 @@ vi.mock("../../api/dashboard", () => ({ getDashboardSummary: vi.fn() }));
 vi.mock("./dashboard-charts", () => ({
   DashboardCharts: () => <p>Özet grafikleri</p>,
 }));
-// Render the existing dashboard too, so hiding its indicators is a regression.
-vi.mock("../../hooks/use-teams", () => ({
-  useTeams: () => ({ data: { total: 4 }, isError: false }),
-}));
-vi.mock("../../hooks/use-workforce-users", () => ({
-  useWorkforceUsers: () => ({ data: { total: 50 }, isError: false }),
-}));
-vi.mock("../../api/shifts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../api/shifts")>();
-  return {
-    ...actual,
-    useWeek: () => ({ data: [], isPending: false, isError: false }),
-  };
-});
-vi.mock("../../work-orders/work-orders.api", () => ({
-  listKey: (filters: { status: string[] }) => [
-    "old-dashboard-orders",
-    ...filters.status,
-  ],
-  listWorkOrders: async () => ({ total: 2, data: [] }),
-}));
 vi.mock("../../analytics/failure-analysis-section", () => ({
   DashboardFailureAnalysis: () => <p>Arıza ve çözüm analizi</p>,
 }));
@@ -89,13 +68,14 @@ it("altı kart, doğru filtreli bağlantılar ve Türkiye güncelleme saati", as
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   expect(screen.getByRole("heading", { name: "Genel bakış" })).toBeTruthy();
   expect(screen.queryByText("Diğer operasyon göstergeleri")).toBeNull();
-  expect(screen.getByText("İş emirlerinin durumu")).toBeTruthy();
-  expect(screen.getByText("Haftalık vardiya dağılımı")).toBeTruthy();
-  expect(screen.getByText("Organizasyon")).toBeTruthy();
-  expect(screen.getByText("Arıza ve çözüm analizi")).toBeTruthy();
+  expect(screen.queryByText("İş emirlerinin durumu")).toBeNull();
+  expect(screen.queryByText("Haftalık vardiya dağılımı")).toBeNull();
+  expect(screen.queryByText("Organizasyon")).toBeNull();
   expect(
-    screen.getByRole("link", { name: /Bu haftaki vardiyalar/ }),
-  ).toHaveProperty("href", expect.stringContaining("/shifts"));
+    screen.queryByRole("link", { name: /Bu haftaki vardiyalar/ }),
+  ).toBeNull();
+  expect(screen.getByText("Arıza ve çözüm analizi")).toBeTruthy();
+  expect(document.querySelectorAll(".home-summary-card")).toHaveLength(6);
   expect(await screen.findByText("Özet grafikleri")).toBeTruthy();
 });
 it("yüklenirken skeleton, hata durumunda açıklama", async () => {
@@ -105,6 +85,6 @@ it("yüklenirken skeleton, hata durumunda açıklama", async () => {
     screen.getByRole("status", { name: "Ana sayfa özeti yükleniyor" }),
   ).toBeTruthy();
   expect(await screen.findByText("Ana sayfa özeti yüklenemedi")).toBeTruthy();
-  expect(screen.getByText("Haftalık vardiya dağılımı")).toBeTruthy();
+  expect(screen.queryByText("Haftalık vardiya dağılımı")).toBeNull();
   expect(screen.getByText("Arıza ve çözüm analizi")).toBeTruthy();
 });

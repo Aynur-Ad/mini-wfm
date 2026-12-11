@@ -1,5 +1,8 @@
 import { useCodeLookup } from "../catalog/use-code-options";
-import type { FailureAnalysisRow } from "./failure-analysis";
+import {
+  normalizeAnalysisCode,
+  type FailureAnalysisRow,
+} from "./failure-analysis";
 import { faultCodeFields } from "../work-orders/fault-codes";
 import { useLanguage, useTranslation } from "../i18n/language";
 import { useFailureCatalog } from "../catalog/use-failure-catalog";
@@ -17,7 +20,8 @@ export function useCodeLabel(rows: FailureAnalysisRow[] = []) {
   const { nodes } = useFailureCatalog();
   const language = useLanguage(),
     t = useTranslation();
-  return (field: FaultCodeField, code: string | null, version: string) => {
+  return (field: FaultCodeField, value: string | null, version: string) => {
+    const code = normalizeAnalysisCode(value);
     if (version === "other") return t("Diğer");
     if (!code) return t("Belirtilmedi");
     const legacy = version !== "edas-v2";

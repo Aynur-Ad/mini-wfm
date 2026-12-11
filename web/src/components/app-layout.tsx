@@ -245,9 +245,11 @@ export function AppLayout() {
       </nav>
       <Layout className="workspace-main">
         <Layout.Header className="workspace-header">
-          <div className="workspace-header-visual" aria-hidden="true">
-            <img src={energyHeader} alt="" draggable={false} />
-          </div>
+          <div
+            className="workspace-header-visual"
+            aria-hidden="true"
+            style={{ backgroundImage: `url("${energyHeader}")` }}
+          />
           {user && (
             <div className="workspace-account">
               <Button
