@@ -20,7 +20,7 @@
     "migration:create": "pnpm run typeorm migration:create",
     "mail:smoke": "tsx src/mail/mail-smoke.ts",
     "test:int": "vitest run --config ./vitest.config.int.ts",
-    "notifications:purge": "tsx src/notifications/purge-notifications.ts"
+    "notifications:purge": "pnpm run build && node dist/notifications/purge-notifications.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

@@ -26,7 +26,8 @@
     "migration:create": "pnpm run typeorm migration:create",
     "test:int": "vitest run --config ./vitest.config.int.ts",
     "seed:demo": "node --import tsx src/seed/demo.ts",
-    "seed:staff": "node --import tsx src/seed/staff-demo.ts"
+    "seed:staff": "node --import tsx src/seed/staff-demo.ts",
+    "dashboard:refresh": "pnpm run build && node dist/dashboard/refresh-summary.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

@@ -5,6 +5,7 @@ import {
   normalizeUsername,
 } from '../accounts/password-policy.js';
 export interface Environment {
+  DASHBOARD_SUMMARY_CRON: string;
   REDIS_URL: string;
   OVERDUE_CHECK_CRON: string;
   TIMEZONE_OFFSET_MINUTES: number;
@@ -34,6 +35,7 @@ type Setting = {
 
 // Her uygulama yalnızca kendi ihtiyaç duyduğu ayarları tanımlar.
 const schema: Record<keyof Environment, Setting> = {
+  DASHBOARD_SUMMARY_CRON: { type: 'string', default: '*/5 * * * *' },
   REDIS_URL: { type: 'string', default: 'redis://127.0.0.1:6379' },
   OVERDUE_CHECK_CRON: { type: 'string', default: '0 */15 * * * *' },
   TIMEZONE_OFFSET_MINUTES: {
@@ -132,6 +134,11 @@ export function validateEnvironment(
     }
   }
 
+  try {
+    new CronTime(String(result.DASHBOARD_SUMMARY_CRON), 'Europe/Istanbul');
+  } catch {
+    errors.push('DASHBOARD_SUMMARY_CRON: geçersiz cron ifadesi');
+  }
   if (typeof result.INITIAL_ADMIN_USERNAME === 'string') {
     result.INITIAL_ADMIN_USERNAME = normalizeUsername(
       result.INITIAL_ADMIN_USERNAME,
