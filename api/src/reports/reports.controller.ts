@@ -1,3 +1,4 @@
+import { QueryFailureAnalysisDto } from './query-failure-analysis.dto.js';
 import { Controller, Get, Inject, Query } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -45,5 +46,17 @@ export class ReportsController {
         to: query.to,
       })
       .pipe(timeout(3000));
+  }
+  @Get('failure-analysis')
+  @Roles(AccountRole.ADMIN, AccountRole.PLANNER, AccountRole.VIEWER)
+  @ApiOperation({
+    summary: 'Arıza kodu kırılımı ve durum geçmişinden müdahale süreleri',
+    description:
+      'Tarih aralığı iş emri oluşturulma zamanına uygulanır. Süre yalnız tamamlanan işlerde ilk IN_PROGRESS ile COMPLETED arasıdır. Tarihler yoksa tüm kayıtlar; varsa en fazla 366 gün.',
+  })
+  failureAnalysis(@Query() query: QueryFailureAnalysisDto) {
+    return this.workforce
+      .send('findFailureAnalysis', query)
+      .pipe(timeout(10000));
   }
 }

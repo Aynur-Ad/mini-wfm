@@ -1,4 +1,3 @@
-import { FAULT_CODE_VALUES } from '../fault-codes.js';
 import { ApiProperty } from '@nestjs/swagger';
 import { WorkOrderPriority, WorkOrderStatus } from '../work-order.enums.js';
 export class WorkOrderResponseDto {
@@ -15,12 +14,12 @@ export class WorkOrderResponseDto {
   @ApiProperty({ type: String, format: 'date-time' }) createdAt: string;
   @ApiProperty({ type: String, format: 'date-time' }) updatedAt: string;
   @ApiProperty({ enum: ['legacy-v1', 'edas-v2'] }) faultCodeVersion: string;
-  @ApiProperty({ enum: FAULT_CODE_VALUES.reasonCode, nullable: true })
+  @ApiProperty({ type: String, pattern: '^ARZ-[A-Z0-9]{2}$', nullable: true })
   reasonCode: string | null;
-  @ApiProperty({ enum: FAULT_CODE_VALUES.causeCode, nullable: true })
+  @ApiProperty({ type: String, pattern: '^SBP-[A-Z0-9]{2}$', nullable: true })
   causeCode: string | null;
-  @ApiProperty({ enum: FAULT_CODE_VALUES.rootCauseCode, nullable: true })
+  @ApiProperty({ type: String, pattern: '^KNK-[A-Z0-9]{2}$', nullable: true })
   rootCauseCode: string | null;
-  @ApiProperty({ enum: FAULT_CODE_VALUES.resolutionCode, nullable: true })
+  @ApiProperty({ type: String, pattern: '^CZM-[A-Z0-9]{2}$', nullable: true })
   resolutionCode: string | null;
 }

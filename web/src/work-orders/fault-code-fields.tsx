@@ -1,3 +1,4 @@
+import { useFailureCatalog } from "../catalog/use-failure-catalog";
 import { Alert, Button, Form, Input, Select, Spin } from "antd";
 import { DownOutlined, SearchOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
@@ -18,6 +19,9 @@ import type { FaultCodeSelection } from "./fault-codes";
 import "./fault-codes.css";
 
 export function FaultCodeFields({ disabled = false }: { disabled?: boolean }) {
+  const catalog = useFailureCatalog();
+  const selection = Form.useWatch([], Form.useFormInstance()) as
+    Record<string, string | null> | undefined;
   const t = useTranslation(),
     language = useLanguage(),
     form = Form.useFormInstance();
@@ -103,7 +107,11 @@ export function FaultCodeFields({ disabled = false }: { disabled?: boolean }) {
       <div className="order-form-grid">
         {faultCodeFields.map((field, index) => {
           const query = queries[index];
-          const options = modern
+          const options: {
+            value: string;
+            label: string;
+            disabled?: boolean;
+          }[] = modern
             ? (query.data ?? []).map((item) => ({
                 value: item.id,
                 label: `${item.code} - ${language === "en" ? item.descriptionEn : item.description}`,
@@ -112,6 +120,22 @@ export function FaultCodeFields({ disabled = false }: { disabled?: boolean }) {
                 value: item.code,
                 label: `${item.code} - ${t(item.description)}`,
               }));
+          const saved = selection?.[field.key];
+          if (
+            modern &&
+            saved &&
+            !options.some((option) => option.value === saved)
+          ) {
+            const archived = catalog.nodes.find(
+              (node) => node.id === saved && node.field === field.key,
+            );
+            if (archived)
+              options.push({
+                disabled: true,
+                value: saved,
+                label: `${archived.code} - ${language === "en" ? archived.descriptionEn : archived.description} (${t("Arşivlenmiş")})`,
+              });
+          }
           return (
             <div key={field.key}>
               <Form.Item name={field.key} label={t(field.label)}>

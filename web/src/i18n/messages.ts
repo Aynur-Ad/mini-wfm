@@ -1,4 +1,100 @@
 const english = {
+  "Ekip Performansı": "Team Performance",
+  "Neden Kodları": "Reason Codes",
+  "Sebep Kodları": "Cause Codes",
+  "Kök Neden Kodları": "Root Cause Codes",
+  "Çözüm Kodları": "Resolution Codes",
+  "Tarayıcı önbelleği kullanılamıyor. Veriler sunucuda saklanmaya devam eder.":
+    "Browser cache is unavailable. Data remains stored on the server.",
+  "Kod kataloğu sunucudan yüklenemedi.":
+    "Could not load the catalog from the server.",
+  Arşivlenmiş: "Archived",
+  "Önekten sonra 2 büyük harf veya rakam girin.":
+    "Enter two uppercase letters or digits after the prefix.",
+  "İş Emri": "Work Order",
+  Diğer: "Other",
+  Sıfırla: "Reset",
+  "Arıza ve Kök Neden Analizi": "Failure and Root Cause Analysis",
+  "En Sık Karşılaşılan Arıza Nedenleri": "Most Frequent Failure Reasons",
+  "Kök Neden Dağılımı": "Root Cause Distribution",
+  "Analiz için kayıt bulunamadı": "No records for analysis",
+  "Eski katalog": "Previous catalog",
+  "Arıza analizi yüklenemedi": "Could not load failure analysis",
+  "Operasyon analizi": "Operations analytics",
+  "Detaylı analiz": "Detailed analysis",
+  "Tüm iş emirleri · Bir neden seçerek kök neden dağılımını daraltın.":
+    "All work orders \u00b7 Select a reason to narrow the root cause distribution.",
+  "Seçimi temizle": "Clear selection",
+  "İş Emri Sayısı": "Work Order Count",
+  "Ortalama Süre": "Average Duration",
+  "Süre ölçülen iş emri": "Orders with measured duration",
+  "Katalog sürümü": "Catalog version",
+  dk: "min",
+  "Elektrik dağıtım operasyonları": "Electricity distribution operations",
+  "Tarih filtresi iş emrinin oluşturulma tarihine uygulanır. Süre, ilk çalışma başlangıcı ile tamamlanma arasındadır; eksik geçmişler ortalamaya dahil edilmez.":
+    "The date filter uses order creation time. Duration runs from the first start of work to completion; incomplete history is excluded from averages.",
+  "İş emri tarih aralığı": "Work order date range",
+  "Son 3 Ay": "Last 3 Months",
+  "Grafik seçimi aktif": "Chart filter active",
+  "Seçilen filtrelerde": "Within selected filters",
+  "Kapanmış iş emirleri": "Completed work orders",
+  "Çalışma başlangıcından tamamlanmaya": "From work start to completion",
+  "Geçerli durum geçmişi": "Valid status history",
+  "Neden → Kök Neden Kırılımı": "Reason \u2192 Root Cause Breakdown",
+  "Bir grafik bölümünü seçerek tabloyu daraltın.":
+    "Select a chart segment to narrow the table.",
+  "Çözüm Kodlarına Göre Ortalama Müdahale Süresi":
+    "Average Intervention Duration by Resolution Code",
+  "Çubuklar dakika cinsindendir. Adet, seçili çözüm koduna sahip tüm iş emirlerini gösterir.":
+    "Bars show minutes. Counts include all orders with that resolution code.",
+  adet: "orders",
+  "Özet Kırılım Tablosu": "Detailed Breakdown",
+  Kırılım: "Groups",
+  Ayarlar: "Settings",
+  "Bu sayfaya yalnızca Yönetici erişebilir.":
+    "Only administrators can access this page.",
+  "Yetkisiz erişim": "Access denied",
+  "Katalog güncellendi": "Catalog updated",
+  "Sadece Yönetici (Admin)": "Administrator Only",
+  "Varsayılan kataloğa dönülsün mü?": "Restore the default catalog?",
+  "Özel kodlar seçimlerden kaldırılır; kayıtlı iş emirlerinin geçmişi korunur.":
+    "Custom codes are removed from selections; existing order history is preserved.",
+  "Varsayılanlara Sıfırla": "Reset to Defaults",
+  "JSON kopyalandı": "JSON copied",
+  "Kopyalanamadı. JSON indirebilirsiniz.":
+    "Could not copy. You can download JSON instead.",
+  "JSON Kopyala": "Copy JSON",
+  "JSON İndir": "Download JSON",
+  "Operasyon sözlüğü": "Operations dictionary",
+  "Dört adımda tutarlı arıza sınıflandırması":
+    "Consistent failure classification in four steps",
+  "Soldan sağa ilerleyin. Her sütun, seçtiğiniz üst koda bağlı kayıtları gösterir.":
+    "Move left to right. Each column displays the children of your selected parent code.",
+  "Aktif kod": "Active codes",
+  "Tarayıcı önbelleği kullanılamıyor. Değişiklikleri kaydetmeden önce depolamayı kontrol edin.":
+    "Browser cache is unavailable. Check storage before saving changes.",
+  "Hiyerarşik kod yönetimi": "Hierarchical code management",
+  Bağlı: "Parent",
+  "Ana kategoriler": "Main categories",
+  "Üst kod seçilmedi": "No parent selected",
+  "Kod veya açıklama ara": "Search code or description",
+  "Soldaki sütundan bir kayıt seçiniz":
+    "Select a record from the column on the left",
+  "Alt kod": "Child codes",
+  "Kod silinsin mi?": "Delete this code?",
+  "{n} bağlı alt kod da seçimlerden kaldırılacak.":
+    "{n} child codes will also be removed from selections.",
+  "Kod seçimlerden kaldırılır; geçmiş kayıtlar korunur.":
+    "The code is removed from selections; historical records are preserved.",
+  "Kodu Düzenle": "Edit Code",
+  "Yeni Kod Ekle": "Add New Code",
+  "İş emirlerinde kullanılan kod numarası değiştirilemez.":
+    "A code used in work orders cannot be renamed.",
+  "Kod Numarası": "Code Number",
+  "Önekten sonra 2–12 büyük harf veya rakam girin.":
+    "Enter 2\u201312 uppercase letters or digits after the prefix.",
+  "İngilizce Açıklama (İsteğe Bağlı)": "English Description (Optional)",
+
   "Önce neden kodu seçiniz": "Select a reason code first",
   "Önce sebep kodu seçiniz": "Select a cause code first",
   "Önce kök neden kodu seçiniz": "Select a root cause code first",

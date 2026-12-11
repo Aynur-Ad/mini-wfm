@@ -1,3 +1,4 @@
+import { FailureCodeCatalog } from '../work-orders/entities/failure-code-catalog.entity.js';
 import { AuthSession } from '../accounts/entities/auth-session.entity.js';
 /// <reference types="vite/client" />
 import { WorkOrderStatusHistory } from '../work-orders/entities/work-order-status-history.entity.js';
@@ -59,6 +60,7 @@ export async function startPostgresTestDatabase(): Promise<PostgresTestDatabase>
       AuthSession,
       Shift,
       WorkOrder,
+      FailureCodeCatalog,
       WorkOrderStatusHistory,
     ],
     migrations: Object.values(migrationModules).flatMap(Object.values),

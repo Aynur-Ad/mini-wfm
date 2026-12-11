@@ -1,3 +1,5 @@
+import { FailureCatalogService } from './failure-catalog.service.js';
+import type { EntityManager } from 'typeorm';
 import {
   faultCodeError,
   faultCodeUpdateError,
@@ -34,15 +36,16 @@ export class WorkOrdersService {
   constructor(
     @InjectRepository(WorkOrder) private readonly orders: Repository<WorkOrder>,
     private readonly events?: WorkOrderEventsPublisher,
+    private readonly catalog?: FailureCatalogService,
   ) {}
 
   async create(dto: CreateWorkOrderDto): Promise<WorkOrder> {
     const actor = requestContext.getStore()?.actor;
     if (!actor) fail(401, 'İşlemi yapan kullanıcı bilgisi eksik');
-    this.checkFaultCodes(dto);
     const dueAt = new Date(dto.dueAt);
     this.checkDueAt(dueAt);
     return this.orders.manager.transaction(async (manager) => {
+      await this.checkFaultCodes(dto, manager);
       // SERIAL migration sırasında sahipli sequence üretir. Aynı sequence değerini
       // hem id hem kod için kullanırız; MAX(id)+1 gibi yarışa açık hesap yapılmaz.
       const rows = await manager.query<{ value: number }[]>(
@@ -226,7 +229,11 @@ export class WorkOrdersService {
         order.status === WorkOrderStatus.CANCELLED
       )
         fail(409, 'Kapanmış iş emri güncellenemez');
-      const codeError = faultCodeUpdateError(order, dto);
+      const codeError = faultCodeUpdateError(
+        order,
+        dto,
+        (await this.catalog?.snapshot(manager, true))?.nodes,
+      );
       if (codeError) fail(400, codeError);
       const changes: Partial<
         Pick<
@@ -295,7 +302,8 @@ export class WorkOrdersService {
           400,
           'İş emrini tamamlamak için Kök Neden Kodu ve Çözüm Kodu seçilmelidir',
         );
-      if (dto.status === WorkOrderStatus.COMPLETED) this.checkFaultCodes(order);
+      if (dto.status === WorkOrderStatus.COMPLETED)
+        await this.checkFaultCodes(order, manager, order);
       const reason = dto.reason?.trim() || null;
       if (rule.reasonRequired && !reason) fail(400, 'İptal nedeni zorunludur');
       if (reason && Array.from(reason).length > 500)
@@ -458,8 +466,13 @@ export class WorkOrdersService {
     return repository.findOneByOrFail({ id });
   }
 
-  private checkFaultCodes(dto: FaultSelection): void {
-    const error = faultCodeError(dto);
+  private async checkFaultCodes(
+    dto: FaultSelection,
+    manager: EntityManager,
+    current?: FaultSelection,
+  ): Promise<void> {
+    const nodes = (await this.catalog?.snapshot(manager, true))?.nodes;
+    const error = faultCodeError(dto, nodes, current);
     if (error) fail(400, error);
   }
 

@@ -1,4 +1,4 @@
-import { faultCodeCheck } from '../fault-codes.js';
+import { managedFaultCodeCheck } from '../fault-codes.js';
 import {
   Check,
   Column,
@@ -24,20 +24,20 @@ import { WorkOrderPriority, WorkOrderStatus } from '../work-order.enums.js';
   `"fault_code_version" IN ('legacy-v1', 'edas-v2')`,
 )
 @Check(
-  'CHK_work_order_reason_code_v2',
-  faultCodeCheck('reasonCode', 'reason_code'),
+  'CHK_work_order_reason_code_v3',
+  managedFaultCodeCheck('reasonCode', 'reason_code'),
 )
 @Check(
-  'CHK_work_order_cause_code_v2',
-  faultCodeCheck('causeCode', 'cause_code'),
+  'CHK_work_order_cause_code_v3',
+  managedFaultCodeCheck('causeCode', 'cause_code'),
 )
 @Check(
-  'CHK_work_order_root_cause_code_v2',
-  faultCodeCheck('rootCauseCode', 'root_cause_code'),
+  'CHK_work_order_root_cause_code_v3',
+  managedFaultCodeCheck('rootCauseCode', 'root_cause_code'),
 )
 @Check(
-  'CHK_work_order_resolution_code_v2',
-  faultCodeCheck('resolutionCode', 'resolution_code'),
+  'CHK_work_order_resolution_code_v3',
+  managedFaultCodeCheck('resolutionCode', 'resolution_code'),
 )
 export class WorkOrder {
   @PrimaryGeneratedColumn({ primaryKeyConstraintName: 'PK_work_order' })
