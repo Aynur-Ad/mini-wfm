@@ -197,3 +197,6 @@ describe('Geciken iş emri kontrolü', () => {
     }
   });
 });
+it('geciken iş emrinin oluşturucusunu hesap alıcısı olarak taşır, ekipsiz kaydı da kapsar',async()=>{
+ const s=setup([{id:1,code:'IE-2026-00001',teamId:null,createdById:12,status:'OPEN' as WorkOrder['status']}]);await s.service.checkOverdue(now);expect(s.publish).toHaveBeenCalledWith('workOrderOverdue',expect.objectContaining({recipientAccountIds:[12],workforceUserIds:[]}));
+});

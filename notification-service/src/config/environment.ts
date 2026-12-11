@@ -1,7 +1,9 @@
+import { CronTime } from 'cron';
 import { readMailSettings } from '../mail/mail-settings.js';
 import type { MailSettings } from '../mail/mail-settings.js';
 
 export interface Environment {
+  PURGE_NOTIFICATIONS_CRON: string;
   MAIL: MailSettings | null;
   RABBITMQ_URL: string;
   RABBITMQ_QUEUE: string;
@@ -71,5 +73,17 @@ export function validateEnvironment(
     errors.push('RABBITMQ_QUEUE: geçersiz kuyruk adı');
   if (errors.length)
     throw new Error(`Ortam ayarları geçersiz:\n${errors.join('\n')}`);
-  return { ...result, MAIL: readMailSettings(input) } as unknown as Environment;
+  const purgeCron = input.PURGE_NOTIFICATIONS_CRON ?? '0 3 * * *';
+  if (typeof purgeCron !== 'string')
+    throw new Error('PURGE_NOTIFICATIONS_CRON geçersiz');
+  try {
+    new CronTime(purgeCron, 'Europe/Istanbul');
+  } catch {
+    throw new Error('PURGE_NOTIFICATIONS_CRON geçersiz');
+  }
+  return {
+    ...result,
+    PURGE_NOTIFICATIONS_CRON: purgeCron,
+    MAIL: readMailSettings(input),
+  } as unknown as Environment;
 }

@@ -97,6 +97,7 @@ export class OverdueWorkOrdersService implements OnApplicationBootstrap {
               occurredAt: now.toISOString(),
               fromStatus: order.status,
               toStatus: order.status,
+              recipientAccountIds: order.createdById ? [order.createdById] : [],
               workforceUserIds:
                 order.teamId === null
                   ? []

@@ -53,21 +53,36 @@ export class NotificationsService {
       );
       if (!rows.length) return;
       const ids = [...new Set(event.workforceUserIds)];
-      if (!ids.length) return;
+      const accounts = [...new Set(event.recipientAccountIds ?? [])];
+      if (!ids.length && !accounts.length) return;
       await manager
         .getRepository(Notification)
         .createQueryBuilder()
         .insert()
         .into(Notification)
-        .values(
-          ids.map((workforceUserId) => ({
+        .values([
+          ...ids.map((workforceUserId) => ({
             eventId: event.eventId,
             type,
             workforceUserId,
             title,
             body,
+            entityType: 'WORK_ORDER',
+            entityId: event.workOrderId,
           })),
-        )
+          ...accounts.map((accountId) => ({
+            eventId: event.eventId,
+            type,
+            accountId,
+            title,
+            body:
+              type === 'workOrderOverdue'
+                ? `${event.workOrderCode} gecikti`
+                : body,
+            entityType: 'WORK_ORDER',
+            entityId: event.workOrderId,
+          })),
+        ])
         .orIgnore()
         .execute();
       // Marker ve bütün alıcılar aynı transaction'da yazılır; hata varsa hepsi geri alınır.

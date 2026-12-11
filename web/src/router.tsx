@@ -1,6 +1,6 @@
 import { MapRoute } from "./pages/map/map-route";
 import { FailureCodeAdminPage } from "./pages/failure-code-admin-page";
-import { NotificationsPage } from "./pages/notifications-page";
+import { AccountNotificationsPage } from "./pages/account-notifications-page";
 import { ReportsPage } from "./pages/reports-page";
 import { NavigationProvider } from "./navigation/navigation-provider";
 import { DetailListLayout } from "./components/detail-list-layout";
@@ -44,7 +44,7 @@ export const router = createBrowserRouter([
           },
           { path: "settings/failure-codes", element: <FailureCodeAdminPage /> },
           { path: "profile", element: <ProfilePage /> },
-          { path: "notifications", element: <NotificationsPage /> },
+          { path: "notifications", element: <AccountNotificationsPage /> },
           { path: "reports", element: <ReportsPage /> },
           { path: "shifts", element: <ShiftsPage /> },
           {

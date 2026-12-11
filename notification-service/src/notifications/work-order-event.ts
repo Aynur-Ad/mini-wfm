@@ -9,4 +9,5 @@ export interface WorkOrderEvent {
   fromStatus: string;
   toStatus: string;
   workforceUserIds: number[];
+  recipientAccountIds?: number[];
 }
