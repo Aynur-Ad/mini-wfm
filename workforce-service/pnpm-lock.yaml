@@ -31,7 +31,7 @@ importers:
         version: 12.0.4(@nestjs/common@12.1.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.1.2)
       '@nestjs/typeorm':
         specifier: ^12.0.2
-        version: 12.0.2(@nestjs/common@12.1.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.1.2)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@1.1.2(pg@8.23.1)(supports-color@7.2.0)(ts-node@10.9.2(@types/node@24.19.1)(typescript@6.0.3)))
+        version: 12.0.2(@nestjs/common@12.1.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.1.2)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@1.1.2(pg@8.23.1)(redis@5.12.5)(supports-color@7.2.0)(ts-node@10.9.2(@types/node@24.19.1)(typescript@6.0.3)))
       amqp-connection-manager:
         specifier: ^5.0.0
         version: 5.0.1(amqplib@0.10.9)
@@ -50,6 +50,9 @@ importers:
       pg:
         specifier: ^8.23.1
         version: 8.23.1
+      redis:
+        specifier: ^5.12.5
+        version: 5.12.5
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -58,10 +61,10 @@ importers:
         version: 7.8.2
       typeorm:
         specifier: ^1.1.2
-        version: 1.1.2(pg@8.23.1)(supports-color@7.2.0)(ts-node@10.9.2(@types/node@24.19.1)(typescript@6.0.3))
+        version: 1.1.2(pg@8.23.1)(redis@5.12.5)(supports-color@7.2.0)(ts-node@10.9.2(@types/node@24.19.1)(typescript@6.0.3))
       typeorm-naming-strategies:
         specifier: ^4.1.0
-        version: 4.1.0(typeorm@1.1.2(pg@8.23.1)(supports-color@7.2.0)(ts-node@10.9.2(@types/node@24.19.1)(typescript@6.0.3)))
+        version: 4.1.0(typeorm@1.1.2(pg@8.23.1)(redis@5.12.5)(supports-color@7.2.0)(ts-node@10.9.2(@types/node@24.19.1)(typescript@6.0.3)))
     devDependencies:
       '@nestjs/cli':
         specifier: ^12.0.0
@@ -878,6 +881,42 @@ packages:
   '@protobufjs/utf8@1.1.2':
     resolution: {integrity: sha512-b1UQwcEZ4yCnMCD8DAL1VlbvBJE9/IX4FTIp7BG1xYpf29SLazLSrqUkj4w7Y5y7cCVP6E5tcqqcI0xemPkHug==}
 
+  '@redis/bloom@5.12.5':
+    resolution: {integrity: sha512-+bPDFP7n495pPF0F4sNAZBXFJcvZ8oY3IhlDG2wMBbwgHV22sZa5rspQ0NNq4TcxCYETBvzZePMM3Gnqx2605g==}
+    engines: {node: '>= 18.19.0'}
+    peerDependencies:
+      '@redis/client': ^5.12.5
+
+  '@redis/client@5.12.5':
+    resolution: {integrity: sha512-7qaWn1/N8bvc1fnQE2UkiJ1h3FKTr9FX8XNec7xKCa8eCNdl5tQDv3vPBZulFmqeUCkswWLCf7y0We99iCTC8w==}
+    engines: {node: '>= 18.19.0'}
+    peerDependencies:
+      '@node-rs/xxhash': ^1.1.0
+      '@opentelemetry/api': '>=1 <2'
+    peerDependenciesMeta:
+      '@node-rs/xxhash':
+        optional: true
+      '@opentelemetry/api':
+        optional: true
+
+  '@redis/json@5.12.5':
+    resolution: {integrity: sha512-H0vmDsubtYun1VdcKIuKgfyzij6dF4X72l9/bllShUJo2VndUFz4ocQ8AVG4tfioqiNzV0Ox1InGVcSXTWmdMA==}
+    engines: {node: '>= 18.19.0'}
+    peerDependencies:
+      '@redis/client': ^5.12.5
+
+  '@redis/search@5.12.5':
+    resolution: {integrity: sha512-Fi1RnXNNF9RtEJr08M+qCTIU+G3ZJ1XAJL3we4MnDkArBBHjvQ8e94/HUmRjFMxFPKqCozRVNHwe6A7HeXWUqQ==}
+    engines: {node: '>= 18.19.0'}
+    peerDependencies:
+      '@redis/client': ^5.12.5
+
+  '@redis/time-series@5.12.5':
+    resolution: {integrity: sha512-0XoP5jbzYJ8eIIcCl4oiqQ5aYt8Z+5LZiRy2IP0stDa1vQdixMZ2SRihahBTRdTLU9e77UOkvPaih+7Rn0dtXA==}
+    engines: {node: '>= 18.19.0'}
+    peerDependencies:
+      '@redis/client': ^5.12.5
+
   '@rolldown/binding-android-arm-eabi@1.2.13':
     resolution: {integrity: sha512-Vu/NICrgdRvUOeaJZIyB2FP63s6fO/4ud5l8dXmxDx9yDyn+mN0y+gsvsVviSli+T361Aqo0h46EuMoobrwawA==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -1422,6 +1461,10 @@ packages:
   clone@1.0.4:
     resolution: {integrity: sha512-JQHZ2QMW6l3aH/j6xCqQThY/9OH4D/9ls34cgkUBiEeocRTU04tHfKPBsUK1PqZCUQM7GiA0IIXJSuXHI64Kbg==}
     engines: {node: '>=0.8'}
+
+  cluster-key-slot@1.1.2:
+    resolution: {integrity: sha512-RMr0FhtfXemyinomL4hrWcYJxmX6deFdCxpJzhDttxgO1+bcCnkk+9drydLVDmAMG7NE6aN/fl4F7ucU/90gAA==}
+    engines: {node: '>=0.10.0'}
 
   color-convert@2.0.1:
     resolution: {integrity: sha512-RRECPsj7iu/xb5oKYcsFHSppFNnsj/52OVTRKb4zP5onXwVF3zVmmToNcOfGC+CRDpfK/U584fMg38ZHCaElKQ==}
@@ -2354,6 +2397,10 @@ packages:
   readdirp@5.1.1:
     resolution: {integrity: sha512-Kko+Y5XQ6fM+Ce3dq3m9YGxnacYZYl9cA1wZjaF3Vbry2L3i1qVg8+CAgNPsXRArPMUMCaOR7oa9Nqntc43JKA==}
     engines: {node: '>= 20.19.0'}
+
+  redis@5.12.5:
+    resolution: {integrity: sha512-BtYbIVL3l4ebqvc3yRHAw6tfrO2pUk1E++L3TS+ntSeRfmb5sqDHMXc0oUBV4BMfNuwYn1AKUSIfj7W6Djf2rg==}
+    engines: {node: '>= 18.19.0'}
 
   reflect-metadata@0.2.2:
     resolution: {integrity: sha512-urBwgfrvVP/eAyXx4hluJivBKzuEbSQs9rKWCrCkbSxNv8mxPcUZKeuoF3Uy4mJl3Lwprp6yy5/39VWigZ4K6Q==}
@@ -3378,13 +3425,13 @@ snapshots:
       '@nestjs/microservices': 12.1.2(@grpc/grpc-js@1.14.7)(@nestjs/common@12.1.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.1.2)(amqp-connection-manager@5.0.1(amqplib@0.10.9))(amqplib@0.10.9)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/platform-express': 12.1.2(@nestjs/common@12.1.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.1.2)(supports-color@7.2.0)
 
-  '@nestjs/typeorm@12.0.2(@nestjs/common@12.1.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.1.2)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@1.1.2(pg@8.23.1)(supports-color@7.2.0)(ts-node@10.9.2(@types/node@24.19.1)(typescript@6.0.3)))':
+  '@nestjs/typeorm@12.0.2(@nestjs/common@12.1.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.1.2)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@1.1.2(pg@8.23.1)(redis@5.12.5)(supports-color@7.2.0)(ts-node@10.9.2(@types/node@24.19.1)(typescript@6.0.3)))':
     dependencies:
       '@nestjs/common': 12.1.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
       '@nestjs/core': 12.1.2(@nestjs/common@12.1.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/microservices@12.1.2)(@nestjs/platform-express@12.1.2)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       reflect-metadata: 0.2.2
       rxjs: 7.8.2
-      typeorm: 1.1.2(pg@8.23.1)(supports-color@7.2.0)(ts-node@10.9.2(@types/node@24.19.1)(typescript@6.0.3))
+      typeorm: 1.1.2(pg@8.23.1)(redis@5.12.5)(supports-color@7.2.0)(ts-node@10.9.2(@types/node@24.19.1)(typescript@6.0.3))
 
   '@noble/hashes@1.8.0': {}
 
@@ -3491,6 +3538,26 @@ snapshots:
   '@protobufjs/pool@1.1.0': {}
 
   '@protobufjs/utf8@1.1.2': {}
+
+  '@redis/bloom@5.12.5(@redis/client@5.12.5)':
+    dependencies:
+      '@redis/client': 5.12.5
+
+  '@redis/client@5.12.5':
+    dependencies:
+      cluster-key-slot: 1.1.2
+
+  '@redis/json@5.12.5(@redis/client@5.12.5)':
+    dependencies:
+      '@redis/client': 5.12.5
+
+  '@redis/search@5.12.5(@redis/client@5.12.5)':
+    dependencies:
+      '@redis/client': 5.12.5
+
+  '@redis/time-series@5.12.5(@redis/client@5.12.5)':
+    dependencies:
+      '@redis/client': 5.12.5
 
   '@rolldown/binding-android-arm-eabi@1.2.13':
     optional: true
@@ -4015,6 +4082,8 @@ snapshots:
       wrap-ansi: 9.0.2
 
   clone@1.0.4: {}
+
+  cluster-key-slot@1.1.2: {}
 
   color-convert@2.0.1:
     dependencies:
@@ -4932,6 +5001,17 @@ snapshots:
 
   readdirp@5.1.1: {}
 
+  redis@5.12.5:
+    dependencies:
+      '@redis/bloom': 5.12.5(@redis/client@5.12.5)
+      '@redis/client': 5.12.5
+      '@redis/json': 5.12.5(@redis/client@5.12.5)
+      '@redis/search': 5.12.5(@redis/client@5.12.5)
+      '@redis/time-series': 5.12.5(@redis/client@5.12.5)
+    transitivePeerDependencies:
+      - '@node-rs/xxhash'
+      - '@opentelemetry/api'
+
   reflect-metadata@0.2.2: {}
 
   require-directory@2.1.1: {}
@@ -5344,11 +5424,11 @@ snapshots:
     optionalDependencies:
       rxjs: 7.8.2
 
-  typeorm-naming-strategies@4.1.0(typeorm@1.1.2(pg@8.23.1)(supports-color@7.2.0)(ts-node@10.9.2(@types/node@24.19.1)(typescript@6.0.3))):
+  typeorm-naming-strategies@4.1.0(typeorm@1.1.2(pg@8.23.1)(redis@5.12.5)(supports-color@7.2.0)(ts-node@10.9.2(@types/node@24.19.1)(typescript@6.0.3))):
     dependencies:
-      typeorm: 1.1.2(pg@8.23.1)(supports-color@7.2.0)(ts-node@10.9.2(@types/node@24.19.1)(typescript@6.0.3))
+      typeorm: 1.1.2(pg@8.23.1)(redis@5.12.5)(supports-color@7.2.0)(ts-node@10.9.2(@types/node@24.19.1)(typescript@6.0.3))
 
-  typeorm@1.1.2(pg@8.23.1)(supports-color@7.2.0)(ts-node@10.9.2(@types/node@24.19.1)(typescript@6.0.3)):
+  typeorm@1.1.2(pg@8.23.1)(redis@5.12.5)(supports-color@7.2.0)(ts-node@10.9.2(@types/node@24.19.1)(typescript@6.0.3)):
     dependencies:
       '@sqltools/formatter': 1.2.5
       ansis: 4.4.0
@@ -5362,6 +5442,7 @@ snapshots:
       yargs: 18.2.0
     optionalDependencies:
       pg: 8.23.1
+      redis: 5.12.5
       ts-node: 10.9.2(@types/node@24.19.1)(typescript@6.0.3)
     transitivePeerDependencies:
       - babel-plugin-macros

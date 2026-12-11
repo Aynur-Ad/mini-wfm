@@ -1,8 +1,14 @@
 import { Public } from './common/decorators/public.decorator.js';
 import { Controller, Get } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { Observable } from 'rxjs';
+import type { Observable } from 'rxjs';
 import { AppService } from './app.service.js';
+
+export interface HealthResponse {
+  status: 'ok';
+  workforce: 'up';
+  redis: 'up' | 'down';
+}
 
 @ApiTags('Health')
 @Controller()
@@ -12,14 +18,22 @@ export class AppController {
   @Public()
   @Get('health')
   @ApiOperation({
-    summary: 'Workforce servis bağlantısını kontrol eder',
+    summary: 'Workforce ve Redis bağlantı durumunu gösterir',
     description: 'Herkese açık; token gerekmez.',
   })
   @ApiResponse({
     status: 200,
-    description: 'Workforce servisinden gelen pong yanıtı',
+    description: 'Redis down olsa da uygulama çalışır ve HTTP 200 döner.',
+    schema: {
+      type: 'object',
+      properties: {
+        status: { type: 'string', enum: ['ok'] },
+        workforce: { type: 'string', enum: ['up'] },
+        redis: { type: 'string', enum: ['up', 'down'] },
+      },
+    },
   })
-  getHealth(): Observable<string> {
+  getHealth(): Observable<HealthResponse> {
     return this.appService.getHealth();
   }
 }

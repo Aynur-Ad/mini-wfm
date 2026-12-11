@@ -1,4 +1,7 @@
 export interface Environment {
+  REDIS_URL: string;
+  NOMINATIM_URL: string;
+  NOMINATIM_USER_AGENT: string;
   JWT_SECRET: string;
   PORT: number;
   NOTIFICATION_HOST: string;
@@ -11,6 +14,15 @@ type Setting = { type: 'string' | 'port'; default?: string | number };
 
 // Her uygulama yalnızca kendi ihtiyaç duyduğu ayarları tanımlar.
 const schema: Record<keyof Environment, Setting> = {
+  REDIS_URL: { type: 'string', default: 'redis://127.0.0.1:6379' },
+  NOMINATIM_URL: {
+    type: 'string',
+    default: 'https://nominatim.openstreetmap.org/search',
+  },
+  NOMINATIM_USER_AGENT: {
+    type: 'string',
+    default: 'Ekipera-MiniWFM/1.0 (internship project)',
+  },
   JWT_SECRET: { type: 'string' },
   PORT: { type: 'port', default: 3000 },
   NOTIFICATION_HOST: { type: 'string', default: '127.0.0.1' },
@@ -63,6 +75,47 @@ export function validateEnvironment(
   ) {
     errors.push('JWT_SECRET: en az 32 karakter olmalıdır.');
   }
+
+  if (typeof result.REDIS_URL === 'string') {
+    try {
+      const url = new URL(result.REDIS_URL);
+      if (
+        !['redis:', 'rediss:'].includes(url.protocol) ||
+        !url.hostname ||
+        url.search ||
+        url.hash ||
+        (url.pathname && url.pathname !== '/' && !/^\/\d+$/.test(url.pathname))
+      )
+        throw new Error();
+    } catch {
+      errors.push(
+        'REDIS_URL: geçerli bir redis:// veya rediss:// adresi olmalıdır.',
+      );
+    }
+  }
+  if (typeof result.NOMINATIM_URL === 'string') {
+    try {
+      const url = new URL(result.NOMINATIM_URL);
+      if (
+        !['https:', 'http:'].includes(url.protocol) ||
+        !url.hostname ||
+        url.username ||
+        url.password ||
+        url.hash
+      )
+        throw new Error();
+    } catch {
+      errors.push('NOMINATIM_URL: geçerli bir HTTP(S) arama adresi olmalıdır.');
+    }
+  }
+  if (
+    typeof result.NOMINATIM_USER_AGENT === 'string' &&
+    (result.NOMINATIM_USER_AGENT.trim().length < 3 ||
+      /[\r\n]/.test(result.NOMINATIM_USER_AGENT))
+  )
+    errors.push(
+      'NOMINATIM_USER_AGENT: uygulamayı tanıtan geçerli bir değer olmalıdır.',
+    );
 
   if (errors.length > 0) {
     // Değerleri yazdırma: hata mesajında şifreler görünmemeli.

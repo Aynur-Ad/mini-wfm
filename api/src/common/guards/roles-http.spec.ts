@@ -1,3 +1,6 @@
+import { RedisConnection } from '../redis/redis.connection.js';
+import { RedisService } from '../redis/redis.service.js';
+import { GeocodeService } from '../../geo/geocode.service.js';
 import { Controller, Get, ValidationPipe } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -30,6 +33,8 @@ class DefaultPolicyController {
   }
 }
 
+const geocodeSearch = vi.fn();
+const cacheGet = vi.fn();
 const allRoles = Object.values(AccountRole);
 const adminOnly = [AccountRole.ADMIN];
 const routes = [
@@ -325,6 +330,16 @@ describe('HTTP rol izinleri — gerçek global guard ve controller akışı', ()
       imports: [AppModule],
       controllers: [DefaultPolicyController],
     })
+      .overrideProvider(RedisConnection)
+      .useValue({ client: {} })
+      .overrideProvider(RedisService)
+      .useValue({
+        get: cacheGet,
+        set: async () => undefined,
+        del: async () => undefined,
+      })
+      .overrideProvider(GeocodeService)
+      .useValue({ search: geocodeSearch })
       .overrideProvider('WORKFORCE_TCP')
       .useValue({ send, close: vi.fn() })
       .compile();
@@ -352,6 +367,10 @@ describe('HTTP rol izinleri — gerçek global guard ve controller akışı', ()
       tokens.set(role, await jwt.signAsync(user));
   });
   beforeEach(() => {
+    cacheGet.mockReset().mockResolvedValue(null);
+    geocodeSearch
+      .mockReset()
+      .mockResolvedValue({ results: [], source: 'provider' });
     send.mockReset();
     send.mockImplementation((pattern: string) =>
       of(
@@ -514,7 +533,7 @@ describe('HTTP rol izinleri — gerçek global guard ve controller akışı', ()
       .get('/api/health')
       .set('Authorization', 'Bearer bozuk-token');
     expect(result.status).toBe(200);
-    expect(result.text).toBe('pong');
+    expect(result.body).toEqual({ status: 'ok', workforce: 'up', redis: 'up' });
     expect(send).toHaveBeenCalledWith(
       'ping',
       expect.objectContaining({ actor: null }),
@@ -894,6 +913,48 @@ describe('HTTP rol izinleri — gerçek global guard ve controller akışı', ()
       .send({ version: 1, title: 'Yeni' });
     expect(response.status).toBe(409);
     expect(response.body).toEqual(error);
+  });
+
+  it.each(allRoles)(
+    'adres arama geçerli %s oturumuyla çalışır',
+    async (role) => {
+      const result = await request(app.getHttpServer())
+        .get('/api/geo/geocode')
+        .query({ q: '  KIRIKKALE  ' })
+        .set('Authorization', `Bearer ${tokens.get(role)}`);
+      expect(result.status).toBe(200);
+      expect(result.body).toEqual({ results: [], source: 'provider' });
+      expect(geocodeSearch).toHaveBeenCalledWith('kırıkkale');
+      expect(send).not.toHaveBeenCalled();
+    },
+  );
+  it.each([undefined, 'bozuk-token'])(
+    'adres arama oturumsuz/geçersiz token ile provider çağırmaz',
+    async (token) => {
+      const call = request(app.getHttpServer())
+        .get('/api/geo/geocode')
+        .query({ q: 'taksim' });
+      if (token) call.set('Authorization', `Bearer ${token}`);
+      expect((await call).status).toBe(401);
+      expect(geocodeSearch).not.toHaveBeenCalled();
+    },
+  );
+  it.each(['ab', 'a'.repeat(201)])(
+    'adres arama geçersiz q ile 400 verir',
+    async (q) => {
+      const result = await request(app.getHttpServer())
+        .get('/api/geo/geocode')
+        .query({ q })
+        .set('Authorization', `Bearer ${tokens.get(AccountRole.ADMIN)}`);
+      expect(result.status).toBe(400);
+      expect(geocodeSearch).not.toHaveBeenCalled();
+    },
+  );
+  it('health Redis kapalıyken de HTTP 200 ve down gösterir', async () => {
+    cacheGet.mockRejectedValue(new Error('cache unavailable'));
+    const result = await request(app.getHttpServer()).get('/api/health');
+    expect(result.status).toBe(200);
+    expect(result.body.redis).toBe('down');
   });
 
   it('Swagger mevcut tüm endpointler için rolleri ve public istisnaları açıklar', () => {
