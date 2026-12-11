@@ -14,7 +14,11 @@ import {
   Tooltip,
 } from "antd";
 import type { TableColumnsType } from "antd";
-import { DownloadOutlined, ReloadOutlined } from "@ant-design/icons";
+import {
+  ClearOutlined,
+  DownloadOutlined,
+  ReloadOutlined,
+} from "@ant-design/icons";
 import dayjs from "dayjs";
 import { http } from "../api/http";
 import { useWorkspaceTeams } from "../hooks/use-workspace-records";
@@ -77,9 +81,10 @@ export function DashboardFailureAnalysis() {
     );
   const rows = report.data ?? [],
     visible = selected
-      ? rows.filter(
-          (row) =>
-            identity(row.faultCodeVersion, row.reasonCode) === selected.key,
+      ? rows.filter((row) =>
+          (selected.memberKeys ?? [selected.key]).includes(
+            identity(row.faultCodeVersion, row.reasonCode),
+          ),
         )
       : rows;
   return (
@@ -126,7 +131,20 @@ export function DashboardFailureAnalysis() {
             }}
           />
         </Card>
-        <Card title={t("Kök Neden Dağılımı")}>
+        <Card
+          title={t("Kök Neden Dağılımı")}
+          extra={
+            root && (
+              <Button
+                size="small"
+                icon={<ClearOutlined aria-hidden />}
+                onClick={() => setRoot(null)}
+              >
+                {t("Seçimi temizle")}
+              </Button>
+            )
+          }
+        >
           <FailureDonut
             items={distribution(visible, "rootCauseCode")}
             label={(item) => label("rootCauseCode", item.code, item.version)}
@@ -135,8 +153,10 @@ export function DashboardFailureAnalysis() {
           />
           {root && (
             <p className="failure-analysis-caption">
-              {label("rootCauseCode", root.code, root.version)} · {root.count}{" "}
-              {t("İş Emri")}
+              {root.key === "other"
+                ? t("Diğer")
+                : label("rootCauseCode", root.code, root.version)}{" "}
+              · {root.count} {t("İş Emri")}
             </p>
           )}
         </Card>
@@ -161,15 +181,25 @@ export function FailureAnalysisSection() {
   const [focus, setFocus] = useState<{
     field: "rootCauseCode" | "resolutionCode";
     key: string;
+    reasonKey?: string;
+    keys?: string[];
   } | null>(null);
+  const [page, setPage] = useState(1);
   const rows = (report.data ?? []).filter(
       (row) =>
         !focus ||
-        identity(row.faultCodeVersion, row[focus.field]) === focus.key,
+        ((focus.keys ?? [focus.key]).includes(
+          identity(row.faultCodeVersion, row[focus.field]),
+        ) &&
+          (!focus.reasonKey ||
+            identity(row.faultCodeVersion, row.reasonCode) ===
+              focus.reasonKey)),
     ),
     totals = analysisTotals(rows);
-  const reasons = distribution(rows, "reasonCode"),
-    roots = distribution(rows, "rootCauseCode"),
+  // Sol grafik seçimi geri alabilmek için sabit kalır; sağ grafik, tablo ve özetler birlikte daralır.
+  const chartRows = report.data ?? [];
+  const reasons = distribution(chartRows, "reasonCode"),
+    roots = distribution(chartRows, "rootCauseCode"),
     solutions = distribution(rows, "resolutionCode");
   const topRoots = roots.slice(0, 5),
     maxMinutes = Math.max(1, ...solutions.map((x) => x.averageMinutes ?? 0));
@@ -177,8 +207,29 @@ export function FailureAnalysisSection() {
     value === null
       ? "—"
       : value.toLocaleString(language, { maximumFractionDigits: 1 });
-  const change = (patch: Partial<FailureFilters>) => {
+  const clearFocus = () => {
     setFocus(null);
+    setPage(1);
+  };
+  const toggleFocus = (next: NonNullable<typeof focus>) => {
+    setFocus((old) =>
+      old?.field === next.field &&
+      old.key === next.key &&
+      old.reasonKey === next.reasonKey
+        ? null
+        : next,
+    );
+    setPage(1);
+  };
+  const resetFilters = () => {
+    clearFocus();
+    setFilters({
+      from: dayjs().startOf("month").toISOString(),
+      to: dayjs().add(1, "month").startOf("month").toISOString(),
+    });
+  };
+  const change = (patch: Partial<FailureFilters>) => {
+    clearFocus();
     setFilters((old) => ({ ...old, ...patch }));
   };
   const quick = (kind: "week" | "month" | "quarter") => {
@@ -289,7 +340,10 @@ export function FailureAnalysisSection() {
           </span>
           <h2 id="failure-analysis-title">{t("Arıza ve Kök Neden Analizi")}</h2>
         </div>
-        <Space>
+        <Space wrap>
+          <Button icon={<ClearOutlined aria-hidden />} onClick={resetFilters}>
+            {t("Filtreleri temizle")}
+          </Button>
           <Button
             icon={<ReloadOutlined aria-hidden />}
             loading={report.isFetching}
@@ -373,7 +427,7 @@ export function FailureAnalysisSection() {
         </div>
       </Card>
       {focus && (
-        <Tag closable onClose={() => setFocus(null)} style={{ marginTop: 16 }}>
+        <Tag closable onClose={clearFocus} style={{ marginTop: 16 }}>
           {t("Grafik seçimi aktif")}
         </Tag>
       )}
@@ -416,20 +470,38 @@ export function FailureAnalysisSection() {
             ))}
           </div>
           <div className="failure-analysis-grid">
-            <Card title={t("Neden → Kök Neden Kırılımı")}>
+            <Card
+              title={t("Neden → Kök Neden Kırılımı")}
+              extra={
+                focus?.field === "rootCauseCode" && (
+                  <Button
+                    size="small"
+                    icon={<ClearOutlined aria-hidden />}
+                    onClick={clearFocus}
+                  >
+                    {t("Seçimi temizle")}
+                  </Button>
+                )
+              }
+            >
               <p className="failure-analysis-caption">
                 {t("Bir grafik bölümünü seçerek tabloyu daraltın.")}
               </p>
-              {!rows.length ? (
+              {!chartRows.length ? (
                 <Empty description={t("Analiz için kayıt bulunamadı")} />
               ) : (
                 reasons.map((reason) => {
-                  const group = rows.filter(
+                  const group = chartRows.filter(
                       (row) =>
                         identity(row.faultCodeVersion, row.reasonCode) ===
                         reason.key,
                     ),
-                    segments = [
+                    segments: {
+                      key: string;
+                      label: string;
+                      count: number;
+                      keys?: string[];
+                    }[] = [
                       ...topRoots.map((root) => ({
                         key: root.key,
                         label: label("rootCauseCode", root.code, root.version),
@@ -451,6 +523,18 @@ export function FailureAnalysisSection() {
                       key: "other",
                       label: t("Diğer"),
                       count: other,
+                      keys: [
+                        ...new Set(
+                          group
+                            .map((row) =>
+                              identity(row.faultCodeVersion, row.rootCauseCode),
+                            )
+                            .filter(
+                              (key) =>
+                                !topRoots.some((root) => root.key === key),
+                            ),
+                        ),
+                      ],
                     });
                   return (
                     <div key={reason.key} className="failure-stack-row">
@@ -476,12 +560,18 @@ export function FailureAnalysisSection() {
                               >
                                 <button
                                   type="button"
-                                  aria-label={`${segment.label}: ${segment.count}`}
-                                  disabled={segment.key === "other"}
+                                  aria-label={`${label("reasonCode", reason.code, reason.version)} → ${segment.label}: ${segment.count}`}
+                                  aria-pressed={
+                                    focus?.field === "rootCauseCode" &&
+                                    focus.key === segment.key &&
+                                    focus.reasonKey === reason.key
+                                  }
                                   onClick={() =>
-                                    setFocus({
+                                    toggleFocus({
                                       field: "rootCauseCode",
                                       key: segment.key,
+                                      reasonKey: reason.key,
+                                      keys: segment.keys,
                                     })
                                   }
                                   style={{
@@ -530,7 +620,20 @@ export function FailureAnalysisSection() {
                 )}
               </div>
             </Card>
-            <Card title={t("Çözüm Kodlarına Göre Ortalama Müdahale Süresi")}>
+            <Card
+              title={t("Çözüm Kodlarına Göre Ortalama Müdahale Süresi")}
+              extra={
+                focus && (
+                  <Button
+                    size="small"
+                    icon={<ClearOutlined aria-hidden />}
+                    onClick={clearFocus}
+                  >
+                    {t("Seçimi temizle")}
+                  </Button>
+                )
+              }
+            >
               <p className="failure-analysis-caption">
                 {t(
                   "Çubuklar dakika cinsindendir. Adet, seçili çözüm koduna sahip tüm iş emirlerini gösterir.",
@@ -547,8 +650,21 @@ export function FailureAnalysisSection() {
                     >
                       <button
                         type="button"
+                        aria-pressed={
+                          focus?.field === "resolutionCode" &&
+                          focus.key === item.key
+                        }
+                        className={
+                          focus?.field === "resolutionCode" &&
+                          focus.key === item.key
+                            ? "selected"
+                            : undefined
+                        }
                         onClick={() =>
-                          setFocus({ field: "resolutionCode", key: item.key })
+                          toggleFocus({
+                            field: "resolutionCode",
+                            key: item.key,
+                          })
                         }
                       >
                         <span className="failure-bar-heading">
@@ -599,7 +715,12 @@ export function FailureAnalysisSection() {
               }
               dataSource={rows}
               columns={columns}
-              pagination={{ pageSize: 10, hideOnSinglePage: true }}
+              pagination={{
+                current: page,
+                pageSize: 10,
+                hideOnSinglePage: true,
+                onChange: setPage,
+              }}
               tableLayout="fixed"
               scroll={{ x: 1220 }}
             />

@@ -358,3 +358,22 @@
     flex-direction: column;
   }
 }
+
+.failure-stack-track button[aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 3px #fff,
+    inset 0 0 0 5px var(--strong);
+}
+.failure-count-bars button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.failure-count-bars button[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.failure-stack-track button:focus-visible,
+.failure-count-bars button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}

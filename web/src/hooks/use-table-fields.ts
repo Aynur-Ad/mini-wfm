@@ -1,3 +1,5 @@
+import { priorityVisuals } from "../work-orders/priority-visuals";
+import type { Priority } from "../work-orders/work-orders";
 import type { FieldSpec } from "../utils/table-view";
 import { useTranslation } from "../i18n/language";
 import { statusOptions, priorityOptions } from "../work-orders/work-orders";
@@ -20,6 +22,7 @@ export function useOrderFields(teams: Team[]): FieldSpec<WorkOrderListItem>[] {
       value: (o) => o.priority,
       sortValue: (o) => ({ LOW: 0, MEDIUM: 1, HIGH: 2, URGENT: 3 })[o.priority],
       options: priorityOptions(t),
+      optionIcon: (value) => priorityVisuals[value as Priority]?.icon,
     },
     {
       key: "status",

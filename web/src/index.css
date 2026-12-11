@@ -900,27 +900,17 @@ body {
 
 /* Status colors are shared by chart marks and record labels. */
 [data-status="OPEN"],
-[data-priority="LOW"],
 [data-status="CANCELLED"] {
   --state-ink: var(--quiet);
   --state-fill: var(--quiet-bg);
 }
-[data-status="IN_PROGRESS"],
-[data-priority="MEDIUM"] {
+[data-status="IN_PROGRESS"] {
   --state-ink: var(--accent);
   --state-fill: var(--wash);
 }
 [data-status="COMPLETED"] {
   --state-ink: var(--success);
   --state-fill: var(--success-bg);
-}
-[data-priority="HIGH"] {
-  --state-ink: var(--warning);
-  --state-fill: var(--warning-bg);
-}
-[data-priority="URGENT"] {
-  --state-ink: var(--danger);
-  --state-fill: var(--danger-bg);
 }
 .ant-tag.order-chip {
   color: var(--state-ink);
@@ -2737,4 +2727,16 @@ body {
   font-size: 14px;
   font-weight: 400;
   color: var(--strong);
+}
+
+/* PNG assets and priorityVisuals supply the same palette in tags and selectors. */
+.priority-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+}
+.priority-label img {
+  flex: 0 0 20px;
+  object-fit: contain;
 }

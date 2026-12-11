@@ -17,6 +17,7 @@ export interface FieldSpec<T> {
   sortValue?: (row: T) => string | number | null | undefined;
   disabled?: boolean;
   options?: { value: string; label: string }[];
+  optionIcon?: (value: string) => string | undefined;
 }
 export interface TableSort {
   key: string;

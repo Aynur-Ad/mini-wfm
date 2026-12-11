@@ -14,6 +14,7 @@ import {
 } from "antd";
 import {
   CalendarOutlined,
+  ClearOutlined,
   LeftOutlined,
   RightOutlined,
   PlusOutlined,
@@ -49,7 +50,7 @@ export function ShiftsPage() {
     setCalendar((old) => ({ ...old, period }));
   const setWeek = (week: Dayjs) => setCalendar((old) => ({ ...old, week }));
   const setTeam = (team: number | undefined) =>
-    setCalendar((old) => ({ ...old, team }));
+    setCalendar((old) => ({ ...old, team, person: undefined }));
   const setPerson = (person: number | undefined) =>
     setCalendar((old) => ({ ...old, person }));
   const setView = (view: "week" | "agenda") =>
@@ -198,6 +199,20 @@ export function ShiftsPage() {
                 }))}
               onChange={setPerson}
             />
+            <Button
+              icon={<ClearOutlined aria-hidden />}
+              onClick={() =>
+                setCalendar((old) => ({
+                  ...old,
+                  team: undefined,
+                  person: undefined,
+                  period: "week",
+                  week: monday(),
+                }))
+              }
+            >
+              {t("Filtreleri temizle")}
+            </Button>
           </Space>
         </div>
         <div

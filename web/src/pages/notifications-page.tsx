@@ -15,6 +15,7 @@ import {
 } from "antd";
 import {
   BellOutlined,
+  ClearOutlined,
   ClockCircleOutlined,
   ReloadOutlined,
   ArrowRightOutlined,
@@ -105,14 +106,22 @@ export function NotificationsPage() {
       <PageHeader
         title={t("Bildirimler")}
         actions={
-          <Button
-            icon={<ReloadOutlined aria-hidden />}
-            disabled={!filters.person}
-            loading={notifications.isFetching}
-            onClick={() => void notifications.refetch()}
-          >
-            {t("Yenile")}
-          </Button>
+          <Space wrap>
+            <Button
+              icon={<ClearOutlined aria-hidden />}
+              onClick={() => setFilters({ page: 1 })}
+            >
+              {t("Filtreleri temizle")}
+            </Button>
+            <Button
+              icon={<ReloadOutlined aria-hidden />}
+              disabled={!filters.person}
+              loading={notifications.isFetching}
+              onClick={() => void notifications.refetch()}
+            >
+              {t("Yenile")}
+            </Button>
+          </Space>
         }
       />
       <div className="operations-intro">

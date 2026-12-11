@@ -11,6 +11,7 @@ export interface FailureAnalysisRow {
   averageMinutes: number | null;
 }
 export interface Distribution {
+  memberKeys?: string[];
   key: string;
   code: string | null;
   version: string;
@@ -87,6 +88,7 @@ export function largestSlices(
     ...items.slice(0, limit - 1),
     {
       key: "other",
+      memberKeys: rest.flatMap((item) => item.memberKeys ?? [item.key]),
       code: null,
       version: "other",
       count,
