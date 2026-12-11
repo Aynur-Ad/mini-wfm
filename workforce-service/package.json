@@ -24,7 +24,8 @@
     "migration:generate": "pnpm run typeorm migration:generate -d ./src/data-source.ts",
     "migration:revert": "pnpm run typeorm migration:revert -d ./src/data-source.ts",
     "migration:create": "pnpm run typeorm migration:create",
-    "test:int": "vitest run --config ./vitest.config.int.ts"
+    "test:int": "vitest run --config ./vitest.config.int.ts",
+    "seed:demo": "node --import tsx src/seed/demo.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
