@@ -42,6 +42,8 @@ describe('Durum ve geçmiş — gerçek PostgreSQL', () => {
     run(() =>
       service.create({
         title: 'Durum testi',
+        rootCauseCode: 'KNK-02',
+        resolutionCode: 'CZM-05',
         dueAt: new Date(Date.now() + 48 * 3_600_000).toISOString(),
       }),
     );

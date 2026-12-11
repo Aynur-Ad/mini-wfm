@@ -1,7 +1,9 @@
+import { FAULT_CODE_VALUES } from '../fault-codes.js';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsEnum,
+  IsIn,
   IsISO8601,
   IsNotEmpty,
   IsOptional,
@@ -41,4 +43,26 @@ export class CreateWorkOrderDto {
     message: 'dueAt saat dilimi içermelidir',
   })
   dueAt: string;
+  @ApiPropertyOptional({ enum: FAULT_CODE_VALUES.reasonCode, nullable: true })
+  @IsOptional()
+  @IsIn(FAULT_CODE_VALUES.reasonCode)
+  reasonCode?: string | null;
+  @ApiPropertyOptional({ enum: FAULT_CODE_VALUES.causeCode, nullable: true })
+  @IsOptional()
+  @IsIn(FAULT_CODE_VALUES.causeCode)
+  causeCode?: string | null;
+  @ApiPropertyOptional({
+    enum: FAULT_CODE_VALUES.rootCauseCode,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsIn(FAULT_CODE_VALUES.rootCauseCode)
+  rootCauseCode?: string | null;
+  @ApiPropertyOptional({
+    enum: FAULT_CODE_VALUES.resolutionCode,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsIn(FAULT_CODE_VALUES.resolutionCode)
+  resolutionCode?: string | null;
 }

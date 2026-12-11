@@ -1,3 +1,5 @@
+import { FaultCodesCard } from "../work-orders/fault-codes-card";
+import { needsCompletionCodes } from "../work-orders/fault-codes";
 import { PageHeader } from "../components/page-header";
 import { BackNavigation } from "../components/back-navigation";
 import { useTranslation } from "../i18n/language";
@@ -188,6 +190,7 @@ function OrderDetails({ id }: { id: number }) {
   const order = detail.data;
   if (!order) return null;
 
+  const missingCompletionCodes = needsCompletionCodes(order);
   const role = account.data?.role;
   const actions = allowedTransitions(order.status, role);
   const locked =
@@ -238,50 +241,52 @@ function OrderDetails({ id }: { id: number }) {
           }
         />
       )}
-      <Descriptions
-        bordered
-        column={1}
-        items={[
-          { key: "team", label: t("Ekip"), children: teamName(order.teamId) },
-          {
-            key: "dueAt",
-            label: t("Bitiş zamanı"),
-            children: displayDate(order.dueAt),
-          },
-          {
-            key: "description",
-            label: t("Açıklama"),
-            children: (
-              <span className="order-description">
-                {order.description || "—"}
-              </span>
-            ),
-          },
-        ]}
-      />
-      {canWriteOrders(role) && actions.length > 0 && (
-        <Space wrap className="order-actions">
-          <Button
-            icon={<EditOutlined aria-hidden />}
-            disabled={locked}
-            onClick={() => setEditing(order)}
-          >
-            {t("Düzenle")}
-          </Button>
-          {actions.map((target) => (
+      <section className="order-main-card">
+        <Descriptions
+          bordered
+          column={1}
+          items={[
+            { key: "team", label: t("Ekip"), children: teamName(order.teamId) },
+            {
+              key: "dueAt",
+              label: t("Bitiş zamanı"),
+              children: displayDate(order.dueAt),
+            },
+            {
+              key: "description",
+              label: t("Açıklama"),
+              children: (
+                <span className="order-description">
+                  {order.description || "—"}
+                </span>
+              ),
+            },
+          ]}
+        />
+        {canWriteOrders(role) && actions.length > 0 && (
+          <Space wrap className="order-actions">
             <Button
-              key={target}
+              icon={<EditOutlined aria-hidden />}
               disabled={locked}
-              type={target === actions[0] ? "primary" : "default"}
-              danger={target === "CANCELLED"}
-              onClick={() => openTransition(target, order.version)}
+              onClick={() => setEditing(order)}
             >
-              {t(actionLabels[target])}
+              {t("Düzenle")}
             </Button>
-          ))}
-        </Space>
-      )}
-
+            {actions.map((target) => (
+              <Button
+                key={target}
+                disabled={locked}
+                type={target === actions[0] ? "primary" : "default"}
+                danger={target === "CANCELLED"}
+                onClick={() => openTransition(target, order.version)}
+              >
+                {t(actionLabels[target])}
+              </Button>
+            ))}
+          </Space>
+        )}
+      </section>
+      <FaultCodesCard order={order} />
       <section className="order-history" aria-labelledby="history-title">
         <h2 id="history-title">{t("Durum geçmişi")}</h2>
         {history.isPending ? (
@@ -343,8 +348,9 @@ function OrderDetails({ id }: { id: number }) {
           okButtonProps={{
             danger: transition.target === "CANCELLED",
             disabled:
-              transition.target === "ASSIGNED" &&
-              (!teams.data?.some((team) => team.isActive) || teams.isError),
+              (transition.target === "COMPLETED" && missingCompletionCodes) ||
+              (transition.target === "ASSIGNED" &&
+                (!teams.data?.some((team) => team.isActive) || teams.isError)),
           }}
           cancelButtonProps={{ disabled: change.isPending }}
           onCancel={() => {
@@ -358,6 +364,8 @@ function OrderDetails({ id }: { id: number }) {
             preserve={false}
             layout="vertical"
             onFinish={({ teamId, reason }) => {
+              if (transition.target === "COMPLETED" && missingCompletionCodes)
+                return;
               change.mutate({
                 ...transition,
                 values: {
@@ -369,7 +377,26 @@ function OrderDetails({ id }: { id: number }) {
               });
             }}
           >
-            {transition.target === "ASSIGNED" ? (
+            {transition.target === "COMPLETED" && missingCompletionCodes ? (
+              <Alert
+                type="warning"
+                showIcon
+                title={t("Kök Neden Kodu ve Çözüm Kodu seçilmelidir")}
+                description={t(
+                  "İş emrini tamamlamadan önce eksik kodları düzenleyip kaydedin.",
+                )}
+                action={
+                  <Button
+                    onClick={() => {
+                      setTransition(undefined);
+                      setEditing(order);
+                    }}
+                  >
+                    {t("Kodları düzenle")}
+                  </Button>
+                }
+              />
+            ) : transition.target === "ASSIGNED" ? (
               <>
                 {teams.isError && (
                   <Alert

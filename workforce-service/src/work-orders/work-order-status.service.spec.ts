@@ -78,6 +78,8 @@ describe('İş emri durum/geçmiş service', () => {
     current = Object.assign(new WorkOrder(), {
       id: 1,
       status: S.OPEN,
+      rootCauseCode: 'KNK-02',
+      resolutionCode: 'CZM-05',
       teamId: null,
       version: 1,
     });
@@ -324,5 +326,18 @@ describe('İş emri durum/geçmiş service', () => {
     });
     await change(S.ASSIGNED);
     expect(events.publish).toHaveBeenCalledTimes(2);
+  });
+  it.each([
+    { rootCauseCode: null },
+    { resolutionCode: null },
+    { rootCauseCode: null, resolutionCode: null },
+  ])('tamamlama eksik kodlarla engellenir: %j', async (missing) => {
+    Object.assign(current, { status: S.IN_PROGRESS }, missing);
+    await expect(change(S.COMPLETED)).rejects.toMatchObject({
+      error: { statusCode: 400 },
+    });
+    expect(mutation.execute).not.toHaveBeenCalled();
+    expect(history.save).not.toHaveBeenCalled();
+    expect(events.publish).not.toHaveBeenCalled();
   });
 });
