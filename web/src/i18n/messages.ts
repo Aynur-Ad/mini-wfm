@@ -1,4 +1,16 @@
 const english = {
+  "İş emri konumu": "Work order location",
+  Boylam: "Longitude",
+  Enlem: "Latitude",
+  Konum: "Location",
+  "Filtreleri sıfırla": "Reset filters",
+  "Tüm öncelikler": "All priorities",
+  "Tüm durumlar": "All statuses",
+  "Harita filtreleri": "Map filters",
+  "Kırmızı halka: gecikmiş iş emri": "Red ring: overdue work order",
+  "Harita açıklaması": "Map legend",
+  "Detaya git": "View details",
+  Gecikmiş: "Overdue",
   Harita: "Map",
   "İstanbul'a dön": "Return to Istanbul",
   "Bu alanda çok fazla iş emri var, yakınlaştırın":

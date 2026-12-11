@@ -19,9 +19,25 @@ export interface WorkOrderMapResponse {
   truncated: boolean;
 }
 
-export async function getWorkOrderMap(bbox: string, signal?: AbortSignal) {
+export interface WorkOrderMapFilters {
+  status?: Status[];
+  priority?: Priority;
+  teamId?: number;
+  overdue?: boolean;
+}
+
+export async function getWorkOrderMap(
+  bbox: string,
+  signal?: AbortSignal,
+  filters: WorkOrderMapFilters = {},
+) {
+  const params = new URLSearchParams({ bbox });
+  filters.status?.forEach((status) => params.append("status", status));
+  if (filters.priority) params.set("priority", filters.priority);
+  if (filters.teamId) params.set("teamId", String(filters.teamId));
+  if (filters.overdue) params.set("overdue", "true");
   const { data } = await http.get<WorkOrderMapResponse>("/work-orders/map", {
-    params: { bbox },
+    params,
     signal,
   });
   return data;

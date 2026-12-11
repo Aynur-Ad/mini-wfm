@@ -1,0 +1,121 @@
+.work-order-pin {
+  background: none;
+  border: 0;
+}
+.work-order-pin-body {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: 2px 1px;
+  border: 3px solid;
+  border-radius: 50% 50% 50% 0;
+  background: #fff;
+  transform: rotate(-45deg);
+  box-shadow: 0 2px 5px #102d4c40;
+}
+.work-order-pin-body img {
+  width: 26px;
+  height: 26px;
+  transform: rotate(45deg);
+}
+.work-order-pin.is-overdue .work-order-pin-body {
+  box-shadow:
+    0 0 0 3px #d92d20,
+    0 3px 8px #102d4c40;
+}
+.work-order-cluster {
+  display: grid;
+  place-items: center;
+  border: 5px solid #a7d9d1;
+  border-radius: 50%;
+  background: #134e4a;
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px #102d4c30;
+}
+.work-order-map-popup {
+  min-width: 210px;
+  max-width: 290px;
+  color: var(--strong);
+}
+.work-order-map-popup h2 {
+  font-size: 15px;
+  margin: 7px 0 12px;
+  overflow-wrap: anywhere;
+}
+.work-order-map-popup p {
+  margin: 10px 0;
+}
+.work-order-map-popup .ant-tag {
+  margin: 0 4px 4px 0;
+}
+.work-order-map-popup a {
+  color: var(--accent);
+  font-weight: 600;
+}
+.work-order-map-popup .map-overdue-label {
+  display: block;
+  color: var(--danger);
+  font-weight: 600;
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--surface);
+}
+.map-legend {
+  position: absolute;
+  bottom: 24px;
+  left: 16px;
+  z-index: 1;
+  max-width: calc(100% - 260px);
+  padding: 12px 14px;
+  background: var(--surface);
+  color: var(--strong);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 3px 12px #102d4c18;
+  font-size: 12px;
+}
+.map-legend > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 7px 0;
+}
+.map-overdue-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.map-overdue-legend i {
+  width: 14px;
+  height: 14px;
+  border: 3px solid #d92d20;
+  border-radius: 50%;
+}
+.order-location-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  margin-block: 16px;
+}
+.order-location-card h2 {
+  margin-top: 0;
+  font-size: 16px;
+}
+.order-location-card p {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.order-location-card small {
+  color: var(--muted);
+}
+.order-location-map {
+  height: 240px;
+  overflow: hidden;
+  border-radius: 8px;
+  margin-top: 12px;
+}

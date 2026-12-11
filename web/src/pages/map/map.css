@@ -17,12 +17,6 @@
   min-width: 0;
   min-height: 0;
 }
-.work-order-map-canvas {
-  height: 100%;
-  width: 100%;
-  z-index: 0;
-  font-family: inherit;
-}
 .map-information {
   position: absolute;
   top: 16px;
@@ -61,10 +55,37 @@
   right: 16px;
   z-index: 1000;
 }
-.work-order-map-canvas .leaflet-control-attribution {
-  background: #fffffff0;
-  color: #243746;
+
+.map-information {
+  max-height: calc(100% - 155px);
+  overflow-y: auto;
 }
-.work-order-map-canvas .leaflet-control-attribution a {
-  color: #134e4a;
+.map-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.map-filters > label {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  min-width: 0;
+}
+.map-filters > label:first-child {
+  grid-column: 1 / -1;
+}
+.map-filters .ant-select {
+  width: 100%;
+}
+.map-filters > .ant-checkbox-wrapper {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+}
+.map-filters > button {
+  grid-column: 1 / -1;
+  justify-self: start;
 }
