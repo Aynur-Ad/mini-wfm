@@ -1,4 +1,25 @@
 const english = {
+  "Canlı personel": "Live staff",
+  Ekipsiz: "No team",
+  "{minutes} dk önce": "{minutes} min ago",
+  "Canlı personel yüklenemedi": "Could not load live staff",
+  "Konumlar güncel olmayabilir. Yeniden bağlantı kurulunca otomatik yenilenir.":
+    "Locations may be outdated. Updates resume automatically when the connection is restored.",
+  "Canlı personel yükleniyor": "Loading live staff",
+  "{count} çevrimiçi personel": "{count} online staff",
+  "Çevrimiçi personel bulunamadı.": "No online staff found.",
+  "10 saniyede bir yenilenir · 3 dakikadan eski konumlar gri":
+    "Refreshes every 10 seconds · Locations older than 3 minutes are grey",
+  "Yakındaki personel": "Nearby staff",
+  "Yakındaki personeli görmek için iş emrine konum ekleyin.":
+    "Add a location to this work order to see nearby staff.",
+  "5 km içindeki çevrimiçi personel · 10 saniyede bir yenilenir":
+    "Online staff within 5 km · Refreshes every 10 seconds",
+  "Yakındaki personel yüklenemedi": "Could not load nearby staff",
+  "Yakındaki personel yükleniyor": "Loading nearby staff",
+  "5 km içinde çevrimiçi personel bulunamadı.":
+    "No online staff found within 5 km.",
+
   "Bu yoldaki alt bağlantılar da kaldırılır. Kod tanımları korunur.":
     "Descendant links on this path are also removed. Code definitions are preserved.",
   "Yeni bir bölge çizin veya kaydedilmiş çizime dönün.":
