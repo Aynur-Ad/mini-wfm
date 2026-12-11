@@ -299,7 +299,7 @@ export function TeamsPage() {
           type="error"
           showIcon
           title={t("Ekip listesi yüklenemedi")}
-          description={t("Sunucu bağlantısını kontrol edip yeniden deneyin.")}
+          description={t("Bağlantınızı kontrol ederek yeniden deneyin.")}
           action={
             <Button
               loading={isFetching}

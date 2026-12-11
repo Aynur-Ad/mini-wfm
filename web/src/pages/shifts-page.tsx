@@ -252,6 +252,7 @@ export function ShiftsPage() {
           <Spin />
         ) : (
           <ShiftWeekBoard
+            period={period}
             view={view}
             setView={setView}
             days={days}

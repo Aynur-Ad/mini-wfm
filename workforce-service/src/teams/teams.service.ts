@@ -4,7 +4,7 @@ import { WorkOrderStatus } from '../work-orders/work-order.enums.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, ILike, In, Not, Repository } from 'typeorm';
+import { FindOptionsWhere, ILike, In, Not, Raw, Repository } from 'typeorm';
 import { CreateTeamDto } from './dto/create-team.dto.js';
 import { QueryTeamsDto } from './dto/query-teams.dto.js';
 import { UpdateTeamDto } from './dto/update-team.dto.js';
@@ -49,7 +49,7 @@ export class TeamsService {
   }> {
     const page = queryTeamsDto.page ?? 1;
     const limit = queryTeamsDto.limit ?? 10;
-    const { search, isActive } = queryTeamsDto;
+    const { search, isActive, hasActiveMembers } = queryTeamsDto;
 
     // 1. Dinamik filtre (where) koşullarını hazırla
     const where: FindOptionsWhere<Team> = {};
@@ -60,6 +60,15 @@ export class TeamsService {
 
     if (isActive !== undefined) {
       where.isActive = isActive;
+    }
+
+    if (hasActiveMembers !== undefined) {
+      where.id = Raw(
+        (alias) => `${hasActiveMembers ? '' : 'NOT '}EXISTS (
+        SELECT 1 FROM workforce.workforce_user AS member
+        WHERE member.team_id = ${alias} AND member.is_active = TRUE
+      )`,
+      );
     }
 
     // 2. Kayıtları ve filtreye uyan toplam sayıyı (total) tek sorguda çek

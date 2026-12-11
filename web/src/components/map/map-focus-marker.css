@@ -1,0 +1,31 @@
+.work-order-map-canvas .leaflet-marker-icon.map-focus-marker {
+  background: transparent;
+  border: 0;
+  pointer-events: none;
+}
+.map-focus-frame {
+  display: flex;
+  width: 64px;
+  height: 64px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid #b45309;
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 2px white,
+    0 2px 8px #0f4c4540;
+}
+.map-focus-point {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #0f4c45;
+  border: 2px solid white;
+}
+.leaflet-tooltip.map-focus-label {
+  color: #0f4c45;
+  background: #fffbeb;
+  border: 1px solid #b45309;
+  text-align: center;
+}

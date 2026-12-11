@@ -32,8 +32,12 @@ import type { CreateWorkOrderDto } from './dto/create-work-order.dto.js';
 import type { UpdateWorkOrderDto } from './dto/update-work-order.dto.js';
 import { requestContext } from '../common/logging/request-context.js';
 
-function fail(statusCode: number, message: string): never {
-  throw new RpcException({ statusCode, message });
+function fail(statusCode: number, message: string, code?: string): never {
+  throw new RpcException({
+    statusCode,
+    message,
+    ...(code ? { details: { code } } : {}),
+  });
 }
 
 @Injectable()
@@ -462,7 +466,11 @@ export class WorkOrdersService {
   }
 
   private versionConflict(): never {
-    fail(409, 'Kayıt siz düzenlerken değişti, sayfayı yenileyin');
+    fail(
+      409,
+      'Kayıt siz düzenlerken değişti, sayfayı yenileyin',
+      'WORK_ORDER_VERSION_CONFLICT',
+    );
   }
 
   private checkVersion(current: number, requested: number): void {

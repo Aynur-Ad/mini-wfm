@@ -1,9 +1,12 @@
+import { useSearchParams } from "react-router-dom";
+import { readMapFocus } from "../../components/map/map-focus";
+import { MapFocusMarker } from "../../components/map/map-focus-marker";
 import { MapFilters } from "./map-filters";
 import { useMapFilters } from "../../hooks/use-map-filters";
 import { useWorkspaceTeams } from "../../hooks/use-workspace-records";
 import { WorkOrderLayer } from "../../components/map/work-order-layer";
 import { MapLegend } from "../../components/map/map-legend";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Alert, Button, Spin } from "antd";
 import { useMap } from "react-leaflet";
 import {
@@ -38,11 +41,22 @@ function IstanbulControl() {
   );
 }
 
+function MapFocus({ lat, lng }: { lat?: number; lng?: number }) {
+  const map = useMap();
+  useEffect(() => {
+    if (lat !== undefined && lng !== undefined)
+      map.setView([lat, lng], 16, { animate: false });
+  }, [map, lat, lng]);
+  return null;
+}
+
 export function MapPage() {
   const t = useTranslation();
   const [bounds, setBounds] = useState<MapBounds | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   const filterId = useId();
+  const [searchParams] = useSearchParams();
+  const focus = readMapFocus(searchParams);
   const { filters, setFilters, resetFilters } = useMapFilters();
   const teams = useWorkspaceTeams();
   const query = useWorkOrderMap(bounds, filters);
@@ -52,12 +66,18 @@ export function MapPage() {
     query.isDebouncing || query.isFetching || query.area.kind === "pending";
   return (
     <section className="work-order-map-page" aria-label={t("Harita")}>
-      <BaseMap onBounds={setBounds}>
+      <BaseMap
+        onBounds={setBounds}
+        center={focus ? [focus.lat, focus.lng] : undefined}
+        zoom={focus ? 16 : undefined}
+      >
+        <MapFocus lat={focus?.lat} lng={focus?.lng} />
         <IstanbulControl />
         <WorkOrderLayer
           items={query.layerData?.items ?? []}
           teams={teams.data ?? []}
         />
+        {focus && <MapFocusMarker lat={focus.lat} lng={focus.lng} />}
       </BaseMap>
       <MapLegend />
       <div

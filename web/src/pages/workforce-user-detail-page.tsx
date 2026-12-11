@@ -54,7 +54,7 @@ export function WorkforceUserDetailPage() {
       <Result
         status="error"
         title={t("Personel bilgileri yüklenemedi")}
-        subTitle={t("Sunucu bağlantısını kontrol edip yeniden deneyin.")}
+        subTitle={t("Bağlantınızı kontrol ederek yeniden deneyin.")}
         extra={
           <Space>
             {back}

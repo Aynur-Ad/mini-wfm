@@ -22,8 +22,10 @@ export function LoginWelcomePanel() {
       <WorkspaceBrand />
       <div className="welcome-panel-body">
         <div className="login-cover-copy">
-          <h2>{t("Ekibiniz ve planınız aynı yerde.")}</h2>
-          <p>{t("Ekipler, personel ve iş emirleri bir arada.")}</p>
+          <h2>{t("İş gücünüzü planlayın, saha operasyonlarınızı yönetin.")}</h2>
+          <p>
+            {t("Ekip, vardiya ve iş emri süreçlerini tek merkezden yönetin.")}
+          </p>
         </div>
         <figure className="welcome-scene">
           <figcaption className="scene-caption">

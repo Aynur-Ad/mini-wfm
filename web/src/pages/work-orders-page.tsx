@@ -331,7 +331,9 @@ export function WorkOrdersPage() {
           loading={orders.isFetching}
           rowClassName={(row) => (row.isOverdue ? "order-overdue" : "")}
           scroll={{ x: 850 }}
-          locale={{ emptyText: t("Bu filtrelere uyan iş emri yok.") }}
+          locale={{
+            emptyText: t("Seçili filtrelerle eşleşen iş emri bulunamadı."),
+          }}
           pagination={table.pagination}
         />
       )}

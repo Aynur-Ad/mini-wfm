@@ -29,6 +29,7 @@ import { OrderForm } from "../work-orders/order-form";
 import { PriorityTag, StatusTag } from "../work-orders/order-ui";
 import {
   changeWorkOrderStatus,
+  getActiveOrderTeams,
   getOrderTeams,
   getWorkOrder,
   getWorkOrderHistory,
@@ -97,6 +98,15 @@ function OrderDetails({ id }: { id: number }) {
     queryFn: getOrderTeams,
     enabled: detail.isSuccess,
   });
+  const assignmentTeams = useQuery({
+    queryKey: [
+      TEAMS_QUERY_KEY,
+      "order-options",
+      { isActive: true, hasActiveMembers: true },
+    ],
+    queryFn: ({ signal }) => getActiveOrderTeams(signal),
+    enabled: detail.isSuccess && transition?.target === "ASSIGNED",
+  });
 
   function saved(updated: WorkOrder) {
     setEditing(undefined);
@@ -107,7 +117,13 @@ function OrderDetails({ id }: { id: number }) {
   }
 
   function onConflict(error: unknown) {
-    if (isAxiosError(error) && error.response?.status === 409) {
+    if (
+      isAxiosError<{ details?: { code?: string }; message?: string }>(error) &&
+      error.response?.status === 409 &&
+      (error.response.data.details?.code === "WORK_ORDER_VERSION_CONFLICT" ||
+        error.response.data.message ===
+          "Kayıt siz düzenlerken değişti, sayfayı yenileyin")
+    ) {
       setEditing(undefined);
       setTransition(undefined);
       setConflict(
@@ -148,7 +164,13 @@ function OrderDetails({ id }: { id: number }) {
       values: ChangeFields;
     }) => changeWorkOrderStatus(id, version, target, values),
     onSuccess: saved,
-    onError: onConflict,
+    onError: (error, { target }) => {
+      onConflict(error);
+      if (target === "ASSIGNED") {
+        form.setFieldValue("teamId", undefined);
+        void assignmentTeams.refetch();
+      }
+    },
   });
 
   async function refresh() {
@@ -203,6 +225,8 @@ function OrderDetails({ id }: { id: number }) {
         t("Ekip #{id}", { id: teamId }));
 
   function openTransition(target: Status, version: number) {
+    change.reset();
+    form.resetFields();
     setTransition({ target, version });
   }
 
@@ -328,7 +352,7 @@ function OrderDetails({ id }: { id: number }) {
             }))}
           />
         ) : (
-          <p>{t("Henüz bir geçmiş kaydı yok.")}</p>
+          <p>{t("Bu iş emri için henüz durum geçmişi oluşmadı.")}</p>
         )}
       </section>
 
@@ -352,7 +376,8 @@ function OrderDetails({ id }: { id: number }) {
             disabled:
               (transition.target === "COMPLETED" && missingCompletionCodes) ||
               (transition.target === "ASSIGNED" &&
-                (!teams.data?.some((team) => team.isActive) || teams.isError)),
+                (!assignmentTeams.data?.some((team) => team.isActive) ||
+                  assignmentTeams.isError)),
           }}
           cancelButtonProps={{ disabled: change.isPending }}
           onCancel={() => {
@@ -379,6 +404,13 @@ function OrderDetails({ id }: { id: number }) {
               });
             }}
           >
+            {change.isError && (
+              <Alert
+                type="error"
+                showIcon
+                title={apiErrorMessage(change.error)}
+              />
+            )}
             {transition.target === "COMPLETED" && missingCompletionCodes ? (
               <Alert
                 type="warning"
@@ -400,12 +432,12 @@ function OrderDetails({ id }: { id: number }) {
               />
             ) : transition.target === "ASSIGNED" ? (
               <>
-                {teams.isError && (
+                {assignmentTeams.isError && (
                   <Alert
                     title={t("Ekipler yüklenemedi")}
                     type="error"
                     action={
-                      <Button onClick={() => void teams.refetch()}>
+                      <Button onClick={() => void assignmentTeams.refetch()}>
                         {t("Yenile")}
                       </Button>
                     }
@@ -414,15 +446,17 @@ function OrderDetails({ id }: { id: number }) {
                 <Form.Item
                   name="teamId"
                   label={t("Ekip")}
-                  rules={[{ required: true, message: t("Bir ekip seç.") }]}
+                  rules={[
+                    { required: true, message: t("Atanacak ekibi seçin.") },
+                  ]}
                 >
                   <Select
                     showSearch
                     optionFilterProp="label"
-                    loading={teams.isPending}
-                    placeholder={t("Aktif ekip seç")}
-                    notFoundContent={t("Aktif ekip bulunamadı")}
-                    options={teams.data
+                    loading={assignmentTeams.isPending}
+                    placeholder={t("Atamaya uygun ekip seç")}
+                    notFoundContent={t("Atamaya uygun ekip bulunamadı")}
+                    options={assignmentTeams.data
                       ?.filter((team) => team.isActive)
                       .map((team) => ({ value: team.id, label: team.name }))}
                   />
@@ -436,7 +470,7 @@ function OrderDetails({ id }: { id: number }) {
                   {
                     required: true,
                     whitespace: true,
-                    message: t("İptal nedeni gir."),
+                    message: t("İptal nedenini girin."),
                   },
                   { max: 500 },
                 ]}

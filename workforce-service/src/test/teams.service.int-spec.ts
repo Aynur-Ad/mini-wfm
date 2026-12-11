@@ -44,6 +44,78 @@ describe('TeamsService — gerçek PostgreSQL', () => {
     }
   });
 
+  it('aktif üyeli aktif ekipleri sayfalar; boş/pasif üyeli/pasif ekipleri dışlar ve çoklu üyeleri bir kez sayar', async () => {
+    const [empty, inactiveOnly, eligibleA, eligibleB, inactiveTeam] =
+      await teams.save([
+        { name: 'Boş', isActive: true },
+        { name: 'Pasif üyeli', isActive: true },
+        { name: 'Uygun A', isActive: true, createdAt: new Date('2026-01-01T00:00:00Z') },
+        { name: 'Uygun B', isActive: true, createdAt: new Date('2026-01-02T00:00:00Z') },
+        { name: 'Pasif ekip', isActive: false },
+      ]);
+    await people.insert([
+      {
+        firstName: 'A',
+        lastName: 'Test',
+        registrationNumber: 'U1',
+        teamId: inactiveOnly.id,
+        isActive: false,
+      },
+      {
+        firstName: 'B',
+        lastName: 'Test',
+        registrationNumber: 'U2',
+        teamId: eligibleA.id,
+        isActive: true,
+      },
+      {
+        firstName: 'C',
+        lastName: 'Test',
+        registrationNumber: 'U3',
+        teamId: eligibleA.id,
+        isActive: true,
+      },
+      {
+        firstName: 'D',
+        lastName: 'Test',
+        registrationNumber: 'U4',
+        teamId: eligibleB.id,
+        isActive: true,
+      },
+      {
+        firstName: 'E',
+        lastName: 'Test',
+        registrationNumber: 'U5',
+        teamId: inactiveTeam.id,
+        isActive: true,
+      },
+    ]);
+    const first = await service.findAll({
+      isActive: true,
+      hasActiveMembers: true,
+      limit: 1,
+      page: 1,
+    });
+    const second = await service.findAll({
+      isActive: true,
+      hasActiveMembers: true,
+      limit: 1,
+      page: 2,
+    });
+    expect([first.total, second.total]).toEqual([2, 2]);
+    expect(new Set([...first.data, ...second.data].map((t) => t.id))).toEqual(
+      new Set([eligibleA.id, eligibleB.id]),
+    );
+    const withoutActiveMembers = await service.findAll({
+      isActive: true,
+      hasActiveMembers: false,
+    });
+    expect(new Set(withoutActiveMembers.data.map((t) => t.id))).toEqual(
+      new Set([empty.id, inactiveOnly.id]),
+    );
+    expect((await service.findAll()).total).toBe(5);
+  });
+
   it('aynı isimde ikinci ekip oluşturulmasını 409 ile reddeder', async () => {
     await service.create({ name: 'Backend Ekibi' });
     await expect(service.create({ name: 'Backend Ekibi' })).rejects.toMatchObject({

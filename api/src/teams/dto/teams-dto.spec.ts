@@ -155,3 +155,19 @@ describe('Teams DTO Doğrulama Testleri', () => {
     });
   });
 });
+describe('QueryTeamsDto aktif üye filtresi', () => {
+  it.each(['true', 'false'])(
+    '%s değerini boolean olarak kabul eder',
+    async (value) => {
+      const dto = plainToInstance(QueryTeamsDto, { hasActiveMembers: value });
+      expect(await validate(dto)).toHaveLength(0);
+      expect(dto.hasActiveMembers).toBe(value === 'true');
+    },
+  );
+  it('geçersiz değeri reddeder', async () => {
+    const errors = await validate(
+      plainToInstance(QueryTeamsDto, { hasActiveMembers: 'yes' }),
+    );
+    expect(errors.some((e) => e.property === 'hasActiveMembers')).toBe(true);
+  });
+});

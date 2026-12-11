@@ -21,7 +21,9 @@ export function ShiftWeekBoard({
   shifts,
   view,
   setView,
+  period = "week",
 }: {
+  period?: "day" | "week" | "month";
   days: Dayjs[];
   people: WorkforceUser[];
   shifts: Shift[];
@@ -150,7 +152,15 @@ export function ShiftWeekBoard({
               </section>
             ))}
           {!entries.length && (
-            <Empty description={t("Seçili haftada vardiya yok")} />
+            <Empty
+              description={t(
+                period === "day"
+                  ? "Seçili gün için planlanmış vardiya bulunamadı."
+                  : period === "month"
+                    ? "Seçili ay için planlanmış vardiya bulunamadı."
+                    : "Seçili hafta için planlanmış vardiya bulunamadı.",
+              )}
+            />
           )}
         </div>
       ) : (
