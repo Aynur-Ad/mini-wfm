@@ -1,4 +1,21 @@
 const english = {
+  "Bu yoldaki alt bağlantılar da kaldırılır. Kod tanımları korunur.":
+    "Descendant links on this path are also removed. Code definitions are preserved.",
+  "Tüm zincirler": "All chains",
+  "Zincir eklemek veya ayırmak için bu sütunun solundaki tüm kodları seçin.":
+    "Select all preceding codes to add or remove a chain link.",
+  "Herhangi bir koddan başlayabilirsiniz. Diğer seçenekler seçimlerinize göre daralır.":
+    "Start with any code. Other options are filtered by your selections.",
+  "Mevcut kodu zincire bağla": "Link existing code to chain",
+  "Bu zincir bağlantısı kaldırılsın mı?": "Remove this chain link?",
+  "Zincirden ayır": "Unlink from chain",
+  Bağla: "Link",
+  "Bağlanacak kod": "Code to link",
+  "Kodun kullanıldığı zincirler seçimde sunulmaz. Diğer kodların aktiflik durumu korunur.":
+    "Chains using this code will be unavailable. Other code definitions keep their active status.",
+  "Kod tüm zincirlerde seçimlerden kaldırılır; diğer kod tanımları ve geçmiş kayıtlar korunur.":
+    "The code is removed from selection in all chains; other definitions and historical records are preserved.",
+
   "Seçili gün için planlanmış vardiya bulunamadı.":
     "No shifts are scheduled for the selected day.",
   "Seçili ay için planlanmış vardiya bulunamadı.":

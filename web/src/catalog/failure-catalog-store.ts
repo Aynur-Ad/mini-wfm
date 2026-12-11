@@ -1,35 +1,27 @@
-import type { CatalogNode } from "./catalog-model";
+import type { CatalogNode } from "./catalog-types";
 import type { FaultCodeField } from "../work-orders/fault-codes";
-export type { CatalogAction, CatalogNode } from "./catalog-model";
+export type { CatalogAction, CatalogNode } from "./catalog-types";
 export const collectionKeys: Record<FaultCodeField, string> = {
-  reasonCode: "work_order_reasons",
-  causeCode: "work_order_causes",
-  rootCauseCode: "work_order_root_causes",
-  resolutionCode: "work_order_resolutions",
+  reasonCode: "reason_code",
+  causeCode: "cause_code",
+  rootCauseCode: "root_cause_code",
+  resolutionCode: "solution_code",
 };
 export interface NormalizedCode {
   mappingCode?: string | null;
   updatedAt?: string;
   updatedBy?: string | null;
-  id: string;
+  id: number;
   code: string;
   name: string;
   nameEn: string;
   isActive: boolean;
-  reasonId?: string;
-  causeId?: string;
-  rootCauseId?: string;
 }
 const fields = Object.keys(collectionKeys) as FaultCodeField[];
-const parentKeys = {
-  causeCode: "reasonId",
-  rootCauseCode: "causeId",
-  resolutionCode: "rootCauseId",
-} as const;
 export function createCatalogStore(
   storage?: Pick<Storage, "getItem" | "setItem" | "removeItem">,
 ) {
-  const collections = new Map<FaultCodeField, Map<string, CatalogNode>>();
+  const collections = new Map<FaultCodeField, Map<number, CatalogNode>>();
   let snapshot = {
     revision: 0,
     nodes: [] as CatalogNode[],
@@ -56,9 +48,6 @@ export function createCatalogStore(
         name: node.description,
         nameEn: node.descriptionEn,
         isActive: node.active,
-        ...(field !== "reasonCode"
-          ? { [parentKeys[field]]: node.parentId }
-          : {}),
       }));
       storage?.setItem(collectionKeys[field], JSON.stringify(rows));
     } catch {
@@ -76,7 +65,7 @@ export function createCatalogStore(
     hasStorageError: () => snapshot.storageError,
     // Only the addressed collection is merged/persisted. No default tree is hydrated.
     merge(field: FaultCodeField, nodes: CatalogNode[]) {
-      const map = collections.get(field) ?? new Map<string, CatalogNode>();
+      const map = collections.get(field) ?? new Map<number, CatalogNode>();
       for (const node of nodes)
         if (node.field === field) map.set(node.id, node);
       collections.set(field, map);

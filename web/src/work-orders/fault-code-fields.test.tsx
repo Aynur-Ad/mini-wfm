@@ -13,7 +13,16 @@ vi.mock("../api/http", () => ({
       async (
         path: string,
         config?: {
-          params?: { parentId?: string; search?: string; page?: number };
+          params?: {
+            parentId?: string;
+            search?: string;
+            page?: number;
+            reasonCode?: string;
+            causeCode?: string;
+            rootCauseCode?: string;
+            resolutionCode?: string;
+            flexible?: boolean;
+          };
         },
       ) => {
         const fields = {
@@ -23,8 +32,34 @@ vi.mock("../api/http", () => ({
           "work-order-resolutions": "resolutionCode",
         };
         const field = fields[path.split("/").at(-1) as keyof typeof fields];
-        const data = defaultCatalog()
-          .nodes.map((n) =>
+        const seed = defaultCatalog().nodes;
+        const chains = seed
+          .filter((n) => n.field === "resolutionCode")
+          .map((leaf) => {
+            const result: Record<string, string> = {};
+            let node = leaf;
+            while (node) {
+              result[node.field] = node.code;
+              node = seed.find((n) => n.id === node.parentId)!;
+            }
+            return result;
+          });
+        const matching = chains.filter((chain) =>
+          Object.entries(config?.params ?? {}).every(
+            ([key, value]) =>
+              ![
+                "reasonCode",
+                "causeCode",
+                "rootCauseCode",
+                "resolutionCode",
+              ].includes(key) ||
+              key === field ||
+              chain[key] === value,
+          ),
+        );
+        const allowed = new Set(matching.map((chain) => chain[field]));
+        const data = seed
+          .map((n) =>
             mockState.inactive && n.id === "ARZ-08"
               ? { ...n, active: false }
               : n,
@@ -33,8 +68,10 @@ vi.mock("../api/http", () => ({
             (n) =>
               n.active &&
               n.field === field &&
-              (field === "reasonCode" ||
-                n.parentId === config?.params?.parentId) &&
+              (config?.params?.flexible
+                ? allowed.has(n.code)
+                : field === "reasonCode" ||
+                  n.parentId === config?.params?.parentId) &&
               (!config?.params?.search ||
                 (n.code + " " + n.description)
                   .toLowerCase()
@@ -69,6 +106,13 @@ function renderForm(
       <ConfigProvider theme={{ token: { motion: false } }}>
         <Form initialValues={initialValues}>
           <FaultCodeFields />
+          <Form.Item shouldUpdate noStyle>
+            {({ getFieldsValue }) => (
+              <output data-testid="selection">
+                {JSON.stringify(getFieldsValue())}
+              </output>
+            )}
+          </Form.Item>
         </Form>
       </ConfigProvider>
     </QueryClientProvider>,
@@ -80,59 +124,79 @@ describe("Kod seçimi arayüzü", () => {
     mockState.inactive = false;
     failureCodeService.invalidate();
   });
-  it("alt alanları kilitler, yalnız çocukları açar ve üst seçim temizlenince tekrar kilitler", async () => {
+  it("çözümden başlayabilir ve kök nedeni seçili çözüme göre daraltır", async () => {
     const user = renderForm();
-    const reason = screen.getByRole("combobox", {
-      name: "Neden Kodu",
-    });
-    let cause = screen.getByRole("combobox", {
-      name: "Sebep Kodu",
-    });
-    let root = screen.getByRole("combobox", {
-      name: "Kök Neden Kodu",
-    });
-    expect(cause).toHaveProperty("disabled", true);
-    expect(root).toHaveProperty("disabled", true);
-    await user.click(reason);
-    await user.click(
-      await screen.findByText("ARZ-01 - OG (Orta Gerilim) Şebeke Kesintisi"),
-    );
-    cause = screen.getByRole("combobox", { name: "Sebep Kodu" });
-    await waitFor(() => expect(cause).toHaveProperty("disabled", false));
-    await user.click(cause);
-    await user.click(await screen.findByText("SBP-01 - Yeraltı kablo arızası"));
-    root = screen.getByRole("combobox", { name: "Kök Neden Kodu" });
-    await waitFor(() => expect(root).toHaveProperty("disabled", false));
-    await user.click(root);
-    await user.type(root, "izolasyon");
-    await user.click(
-      await screen.findByText("KNK-02 - Kablo izolasyon eskimesi"),
-    );
-    let resolution = screen.getByRole("combobox", {
-      name: "Çözüm Kodu",
-    });
-    await waitFor(() => expect(resolution).toHaveProperty("disabled", false));
-    await user.click(resolution);
+    for (const field of [
+      "Neden Kodu",
+      "Sebep Kodu",
+      "Kök Neden Kodu",
+      "Çözüm Kodu",
+    ])
+      expect(screen.getByRole("combobox", { name: field })).toHaveProperty(
+        "disabled",
+        false,
+      );
+    await user.click(screen.getByRole("combobox", { name: "Çözüm Kodu" }));
     await user.click(
       await screen.findByText("CZM-02 - Kablo eki ve izolasyon yenileme"),
     );
-    await user.click(reason);
-    await user.click(
-      await screen.findByText(
-        "ARZ-02 - AG (Alçak Gerilim) Şebeke / Branşman Arızası",
-      ),
-    );
-    cause = screen.getByRole("combobox", { name: "Sebep Kodu" });
-    root = screen.getByRole("combobox", { name: "Kök Neden Kodu" });
-    resolution = screen.getByRole("combobox", { name: "Çözüm Kodu" });
-    await waitFor(() => expect(root).toHaveProperty("disabled", true));
-    expect(resolution).toHaveProperty("disabled", true);
-    await user.click(cause);
+    await user.click(screen.getByRole("combobox", { name: "Kök Neden Kodu" }));
     expect(
-      await screen.findByText("SBP-05 - Saha dağıtım kutusu arızası"),
+      await screen.findByText("KNK-02 - Kablo izolasyon eskimesi"),
     ).toBeTruthy();
-    expect(screen.queryByText("SBP-01 - Yeraltı kablo arızası")).toBeNull();
-  }, 15000);
+    const options = document.querySelector(
+      ".ant-select-dropdown:not(.ant-select-dropdown-hidden)",
+    );
+    expect(options?.textContent).not.toContain("KNK-01 -");
+    await user.click(screen.getByText("KNK-02 - Kablo izolasyon eskimesi"));
+    expect(
+      JSON.parse(screen.getByTestId("selection").textContent!),
+    ).toMatchObject({ resolutionCode: "CZM-02", rootCauseCode: "KNK-02" });
+    expect(
+      JSON.parse(screen.getByTestId("selection").textContent!).reasonCode,
+    ).toBeUndefined();
+  });
+  it("bir seçimi temizlerken diğer seçimleri korur", async () => {
+    const user = renderForm({
+      faultCodeVersion: "edas-v2",
+      reasonCode: "ARZ-01",
+      causeCode: "SBP-01",
+      rootCauseCode: "KNK-02",
+      resolutionCode: "CZM-02",
+    });
+    const reason = screen.getByRole("combobox", { name: "Neden Kodu" });
+    await user.click(
+      reason.closest(".ant-select")!.querySelector(".ant-select-clear")!,
+    );
+    expect(
+      JSON.parse(screen.getByTestId("selection").textContent!),
+    ).toMatchObject({
+      reasonCode: null,
+      causeCode: "SBP-01",
+      rootCauseCode: "KNK-02",
+      resolutionCode: "CZM-02",
+    });
+  });
+  it("son filtre temizlenince diğer alanın seçeneklerini yeniden genişletir", async () => {
+    const user = renderForm({
+      faultCodeVersion: "edas-v2",
+      resolutionCode: "CZM-02",
+    });
+    const root = screen.getByRole("combobox", { name: "Kök Neden Kodu" });
+    await user.click(root);
+    expect(
+      await screen.findByText("KNK-02 - Kablo izolasyon eskimesi"),
+    ).toBeTruthy();
+    await user.keyboard("{Escape}");
+    const resolution = screen.getByRole("combobox", { name: "Çözüm Kodu" });
+    await user.click(
+      resolution.closest(".ant-select")!.querySelector(".ant-select-clear")!,
+    );
+    await user.click(root);
+    expect(
+      await screen.findByText("KNK-01 - Üçüncü şahıs kazı hasarı"),
+    ).toBeTruthy();
+  });
   it("dolu düzenleme formunda bile alt koleksiyonlar kullanıcı açana kadar yüklenmez", async () => {
     failureCodeService.invalidate();
     vi.mocked(http.get).mockClear();
@@ -143,14 +207,7 @@ describe("Kod seçimi arayüzü", () => {
       rootCauseCode: "KNK-02",
       resolutionCode: "CZM-02",
     });
-    await waitFor(() =>
-      expect(vi.mocked(http.get).mock.calls.length).toBeGreaterThan(0),
-    );
-    expect(
-      vi
-        .mocked(http.get)
-        .mock.calls.every(([path]) => path === "/work-order-reasons"),
-    ).toBe(true);
+    expect(vi.mocked(http.get)).not.toHaveBeenCalled();
     await user.click(screen.getByRole("combobox", { name: "Sebep Kodu" }));
     await waitFor(() =>
       expect(
@@ -204,7 +261,7 @@ describe("Kod seçimi arayüzü", () => {
     );
     expect(screen.getByRole("combobox", { name: "Sebep Kodu" })).toHaveProperty(
       "disabled",
-      true,
+      false,
     );
   });
   it("kayıt sürerken neden alanı da kilitlenir", () => {

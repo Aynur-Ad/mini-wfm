@@ -1,3 +1,4 @@
+import { CatalogMetadata } from './entities/catalog-metadata.entity.js';
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
 import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
@@ -20,6 +21,7 @@ describe('Normalize katalog ORM şeması', () => {
         WorkOrderRootCause,
         WorkOrderResolution,
         CatalogFilter,
+        CatalogMetadata,
       ],
     });
     // Build metadata without connecting to a real database.
@@ -27,17 +29,21 @@ describe('Normalize katalog ORM şeması', () => {
       source as unknown as { buildMetadatas(): Promise<void> }
     ).buildMetadatas();
     const tables = source.entityMetadatas;
-    expect(
-      tables.filter((t) => t.tableName.startsWith('work_order_')),
-    ).toHaveLength(4);
-    const meta = source.getMetadata(CatalogFilter);
+    const codeNames = [
+      'reason_code',
+      'cause_code',
+      'root_cause_code',
+      'solution_code',
+    ];
+    expect(tables.filter((t) => codeNames.includes(t.tableName))).toHaveLength(
+      4,
+    );
+    const meta = source.getMetadata(CatalogMetadata);
     expect(meta.columns.map((c) => c.databaseName).sort()).toEqual([
       'id',
       'revision',
     ]);
-    for (const table of tables.filter((t) =>
-      t.tableName.startsWith('work_order_'),
-    )) {
+    for (const table of tables.filter((t) => codeNames.includes(t.tableName))) {
       expect(table.findColumnWithPropertyName('mappingCode')?.isNullable).toBe(
         true,
       );
@@ -59,15 +65,24 @@ describe('Normalize katalog ORM şeması', () => {
       );
     }
     for (const entity of [
+      WorkOrderReason,
       WorkOrderCause,
       WorkOrderRootCause,
       WorkOrderResolution,
     ]) {
       const table = source.getMetadata(entity);
-      expect(table.foreignKeys).toHaveLength(1);
-      expect(table.foreignKeys[0].onUpdate).toBe('CASCADE');
-      expect(table.foreignKeys[0].onDelete).toBe('RESTRICT');
-      expect(table.indices.some((i) => i.columns.length === 3)).toBe(true);
+      expect(table.foreignKeys).toHaveLength(0);
+      expect(table.primaryColumns[0].type).toBe('int');
+      expect(table.primaryColumns[0].isGenerated).toBe(true);
     }
+    const chain = source.getMetadata(CatalogFilter);
+    expect(
+      chain.foreignKeys
+        .map((key) => key.referencedEntityMetadata.tableName)
+        .sort(),
+    ).toEqual([...codeNames].sort());
+    expect(chain.foreignKeys).toHaveLength(4);
+    expect(chain.findColumnWithPropertyName('revision')).toBeUndefined();
+    expect(chain.primaryColumns[0].isGenerated).toBe(true);
   });
 });

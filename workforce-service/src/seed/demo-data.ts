@@ -52,13 +52,14 @@ export function parseDemoArgs(args: string[]): {
 }
 
 // Büyük çember üzerinde hedef nokta: düzlem yaklaşımı yerine mesafeyi metreyle hesaplar.
-// Yuvarlamanın 3 km sınırını aşırmaması için 1 metre pay bırakılır.
+// PostGIS geography varsayılan olarak WGS84 elipsoidini kullanır.
+// Küre/elipsoid farkı ve 6 haneli yuvarlama için 20 metre pay bırakılır.
 export function randomLocation(
   center: { lat: number; lng: number },
   random: () => number = Math.random,
 ) {
   const angle = random() * 2 * Math.PI;
-  const distance = (Math.sqrt(random()) * 2999) / 6371008.8;
+  const distance = (Math.sqrt(random()) * 2980) / 6371008.8;
   const lat1 = (center.lat * Math.PI) / 180;
   const lng1 = (center.lng * Math.PI) / 180;
   const lat2 = Math.asin(

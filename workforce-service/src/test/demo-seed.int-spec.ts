@@ -1,3 +1,4 @@
+import { randomLocation } from '../seed/demo-data.js';
 import {
   afterAll,
   afterEach,
@@ -53,6 +54,31 @@ describe('MWFM-47 — gerçek PostGIS demo seed', () => {
     });
     return id;
   }
+
+  it('her merkezde sınırdaki konumlar PostGIS WGS84 elipsoidinde de 3 km içinde kalır', async () => {
+    const points = ISTANBUL_CENTERS.flatMap((center) =>
+      Array.from({ length: 72 }, (_, i) => {
+        let calls = 0;
+        const point = randomLocation(center, () =>
+          calls++ === 0 ? i / 72 : 1,
+        );
+        return {
+          lat: point.lat,
+          lng: point.lng,
+          centerLat: center.lat,
+          centerLng: center.lng,
+        };
+      }),
+    );
+    const [result] = await db!.dataSource.query(
+      `SELECT count(*) FILTER(WHERE NOT ST_DWithin(
+      ST_SetSRID(ST_MakePoint(p.lng,p.lat),4326)::geography,
+      ST_SetSRID(ST_MakePoint(p."centerLng",p."centerLat"),4326)::geography,3000))::int AS invalid
+      FROM jsonb_to_recordset($1::jsonb) AS p(lat float8,lng float8,"centerLat" float8,"centerLng" float8)`,
+      [JSON.stringify(points)],
+    );
+    expect(result.invalid).toBe(0);
+  });
 
   it('2000 kaydı 4 grupta, gerçek geography ve her iş için geçmiş ile ekler', async () => {
     const result = await seedDemo(db!.dataSource, {

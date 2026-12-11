@@ -1,3 +1,10 @@
+import {
+  WorkOrderReason,
+  WorkOrderCause,
+  WorkOrderRootCause,
+  WorkOrderResolution,
+} from './entities/work-order-codes.entity.js';
+import { CatalogMetadata } from './entities/catalog-metadata.entity.js';
 import { CatalogFilter } from './entities/catalog-filter.entity.js';
 import { WorkOrderMapService } from './work-order-map.service.js';
 import { WorkOrderMapController } from './work-order-map.controller.js';
@@ -19,6 +26,11 @@ import { WorkOrdersService } from './work-orders.service.js';
       WorkOrder,
       WorkOrderStatusHistory,
       CatalogFilter,
+      CatalogMetadata,
+      WorkOrderReason,
+      WorkOrderCause,
+      WorkOrderRootCause,
+      WorkOrderResolution,
     ]),
   ],
   controllers: [

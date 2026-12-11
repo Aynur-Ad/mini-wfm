@@ -1,6 +1,6 @@
 import { http } from "../api/http";
 import { getCatalogStore } from "../catalog/failure-catalog-store";
-import type { CatalogAction, CatalogNode } from "../catalog/catalog-model";
+import type { CatalogAction, CatalogNode } from "../catalog/catalog-types";
 import type { FaultCodeField } from "../work-orders/fault-codes";
 export type FailureCode = CatalogNode;
 export interface CodePage {
@@ -11,6 +11,12 @@ export interface CodePage {
   revision: number;
 }
 export interface PageOptions {
+  resolutionCode?: string;
+  flexible?: boolean;
+  reasonCode?: string;
+  causeCode?: string;
+  rootCauseCode?: string;
+  definitionsOnly?: boolean;
   search?: string;
   page?: number;
   limit?: number;
@@ -60,6 +66,12 @@ export function createFailureCodeService(
       options.page ?? 1,
       options.limit ?? 40,
       options.includeInactive ?? false,
+      options.reasonCode,
+      options.causeCode,
+      options.rootCauseCode,
+      options.definitionsOnly ?? false,
+      options.resolutionCode,
+      options.flexible ?? false,
     ]);
     const entry = cache.get(key);
     if (entry && entry.expires > Date.now()) return entry.data;

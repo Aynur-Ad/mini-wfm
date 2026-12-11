@@ -11,6 +11,7 @@ import {
   Post,
   Query,
   Param,
+  ParseIntPipe,
   Patch,
 } from '@nestjs/common';
 import {
@@ -41,6 +42,44 @@ import { Roles } from '../common/decorators/roles.decorator.js';
 import { WorkforceClient } from '../common/clients/workforce-client.js';
 import { AccountRole } from '../accounts/account-role.js';
 export class CodePageQuery {
+  @ApiPropertyOptional({ example: 'CZM-01' })
+  @IsOptional()
+  @Matches(/^CZM-[A-Z0-9]{2}$/)
+  resolutionCode?: string;
+  @ApiPropertyOptional({
+    type: Boolean,
+    description: 'Seçili tüm alanlarla, seçim sırası olmadan filtrele',
+  })
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean()
+  flexible?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(/^ARZ-[A-Z0-9]{2}$/)
+  reasonCode?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(/^SBP-[A-Z0-9]{2}$/)
+  causeCode?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(/^KNK-[A-Z0-9]{2}$/)
+  rootCauseCode?: string;
+  @ApiPropertyOptional({
+    type: Boolean,
+    description: 'Yalnız Admin: zincirden bağımsız kod tanımları',
+  })
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean()
+  definitionsOnly?: boolean;
+
   @ApiPropertyOptional({
     type: Boolean,
     description: 'Yalnız Admin: pasif kayıtları da getir',
@@ -96,7 +135,10 @@ class MappingLookupQuery {
   field?: string;
 }
 export class ParentCodeQuery extends CodePageQuery {
-  @IsString() @Matches(/^(ARZ|SBP|KNK)-[A-Z0-9]{2}$/) parentId: string;
+  @IsOptional()
+  @IsString()
+  @Matches(/^(ARZ|SBP|KNK)-[A-Z0-9]{2}$/)
+  parentId?: string;
 }
 @ApiTags('Work Order Codes')
 @ApiBearerAuth('access-token')
@@ -125,9 +167,17 @@ export class FailureCodesController {
   }
   @Get('work-order-causes')
   @ApiOkResponse({ type: WorkOrderCodePageDto })
-  @ApiQuery({ name: 'parentId', example: 'ARZ-01' })
+  @ApiQuery({ name: 'parentId', required: false, example: 'ARZ-01' })
   causes(@Query() query: ParentCodeQuery) {
     return this.find('causeCode', query.parentId, {
+      ...(query.flexible !== undefined ? { flexible: query.flexible } : {}),
+      ...(query.resolutionCode ? { resolutionCode: query.resolutionCode } : {}),
+      ...(query.reasonCode ? { reasonCode: query.reasonCode } : {}),
+      ...(query.causeCode ? { causeCode: query.causeCode } : {}),
+      ...(query.rootCauseCode ? { rootCauseCode: query.rootCauseCode } : {}),
+      ...(query.definitionsOnly !== undefined
+        ? { definitionsOnly: query.definitionsOnly }
+        : {}),
       search: query.search,
       page: query.page,
       limit: query.limit,
@@ -136,9 +186,17 @@ export class FailureCodesController {
   }
   @Get('work-order-root-causes')
   @ApiOkResponse({ type: WorkOrderCodePageDto })
-  @ApiQuery({ name: 'parentId', example: 'SBP-01' })
+  @ApiQuery({ name: 'parentId', required: false, example: 'SBP-01' })
   roots(@Query() query: ParentCodeQuery) {
     return this.find('rootCauseCode', query.parentId, {
+      ...(query.flexible !== undefined ? { flexible: query.flexible } : {}),
+      ...(query.resolutionCode ? { resolutionCode: query.resolutionCode } : {}),
+      ...(query.reasonCode ? { reasonCode: query.reasonCode } : {}),
+      ...(query.causeCode ? { causeCode: query.causeCode } : {}),
+      ...(query.rootCauseCode ? { rootCauseCode: query.rootCauseCode } : {}),
+      ...(query.definitionsOnly !== undefined
+        ? { definitionsOnly: query.definitionsOnly }
+        : {}),
       search: query.search,
       page: query.page,
       limit: query.limit,
@@ -147,9 +205,17 @@ export class FailureCodesController {
   }
   @Get('work-order-resolutions')
   @ApiOkResponse({ type: WorkOrderCodePageDto })
-  @ApiQuery({ name: 'parentId', example: 'KNK-02' })
+  @ApiQuery({ name: 'parentId', required: false, example: 'KNK-02' })
   resolutions(@Query() query: ParentCodeQuery) {
     return this.find('resolutionCode', query.parentId, {
+      ...(query.flexible !== undefined ? { flexible: query.flexible } : {}),
+      ...(query.resolutionCode ? { resolutionCode: query.resolutionCode } : {}),
+      ...(query.reasonCode ? { reasonCode: query.reasonCode } : {}),
+      ...(query.causeCode ? { causeCode: query.causeCode } : {}),
+      ...(query.rootCauseCode ? { rootCauseCode: query.rootCauseCode } : {}),
+      ...(query.definitionsOnly !== undefined
+        ? { definitionsOnly: query.definitionsOnly }
+        : {}),
       search: query.search,
       page: query.page,
       limit: query.limit,
@@ -170,7 +236,7 @@ export class FailureCodesController {
       })
       .pipe(timeout(3000));
   }
-  private updateCode(field: string, id: string, dto: UpdateWorkOrderCodeDto) {
+  private updateCode(field: string, id: number, dto: UpdateWorkOrderCodeDto) {
     const { expectedRevision, ...values } = dto;
     const patch = {
       code: values.code,
@@ -185,18 +251,24 @@ export class FailureCodesController {
   }
   @Patch('work-order-reasons/:id')
   @Roles(AccountRole.ADMIN)
-  updateReason(@Param('id') id: string, @Body() dto: UpdateWorkOrderCodeDto) {
+  updateReason(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateWorkOrderCodeDto,
+  ) {
     return this.updateCode('reasonCode', id, dto);
   }
   @Patch('work-order-causes/:id')
   @Roles(AccountRole.ADMIN)
-  updateCause(@Param('id') id: string, @Body() dto: UpdateWorkOrderCodeDto) {
+  updateCause(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateWorkOrderCodeDto,
+  ) {
     return this.updateCode('causeCode', id, dto);
   }
   @Patch('work-order-root-causes/:id')
   @Roles(AccountRole.ADMIN)
   updateRootCause(
-    @Param('id') id: string,
+    @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateWorkOrderCodeDto,
   ) {
     return this.updateCode('rootCauseCode', id, dto);
@@ -204,7 +276,7 @@ export class FailureCodesController {
   @Patch('work-order-resolutions/:id')
   @Roles(AccountRole.ADMIN)
   updateResolution(
-    @Param('id') id: string,
+    @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateWorkOrderCodeDto,
   ) {
     return this.updateCode('resolutionCode', id, dto);
@@ -236,8 +308,7 @@ export class FailureCodesController {
   @Post('catalog-filters/actions')
   @Roles(AccountRole.ADMIN)
   @ApiOperation({
-    summary:
-      'Yalnız Admin: ekle, düzenle, alt ağacı arşivle veya varsayılanlara sıfırla',
+    summary: 'Yalnız Admin: kod tanımı veya zincir bağlantısı yönetimi',
   })
   mutate(@Body() dto: CatalogMutationDto) {
     const { expectedRevision, ...action } = dto;

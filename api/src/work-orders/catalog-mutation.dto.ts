@@ -1,7 +1,9 @@
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsIn,
+  IsOptional,
+  ValidateNested,
   IsInt,
   IsString,
   IsBoolean,
@@ -14,32 +16,52 @@ const text = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 const upper = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim().toUpperCase() : value;
+export class ChainContextDto {
+  @ApiPropertyOptional({ example: 'ARZ-01' })
+  @IsOptional()
+  @Matches(/^ARZ-[A-Z0-9]{2}$/)
+  reasonCode?: string;
+  @ApiPropertyOptional({ example: 'SBP-01' })
+  @IsOptional()
+  @Matches(/^SBP-[A-Z0-9]{2}$/)
+  causeCode?: string;
+  @ApiPropertyOptional({ example: 'KNK-01' })
+  @IsOptional()
+  @Matches(/^KNK-[A-Z0-9]{2}$/)
+  rootCauseCode?: string;
+}
 export class CatalogMutationDto {
-  @ApiProperty({ enum: ['add', 'edit', 'delete', 'reset'] })
-  @IsIn(['add', 'edit', 'delete', 'reset'])
-  kind: 'add' | 'edit' | 'delete' | 'reset';
+  @ApiPropertyOptional({ type: ChainContextDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ChainContextDto)
+  context?: ChainContextDto;
+  @ApiProperty({ enum: ['add', 'edit', 'delete', 'link', 'unlink', 'reset'] })
+  @IsIn(['add', 'edit', 'delete', 'link', 'unlink', 'reset'])
+  kind: 'add' | 'edit' | 'delete' | 'link' | 'unlink' | 'reset';
   @ApiProperty({ minimum: 1 }) @IsInt() @Min(1) expectedRevision: number;
   @ApiPropertyOptional({
     enum: ['reasonCode', 'causeCode', 'rootCauseCode', 'resolutionCode'],
   })
-  @ValidateIf((dto: CatalogMutationDto) => dto.kind === 'add')
+  @ValidateIf((dto: CatalogMutationDto) => dto.kind !== 'reset')
   @IsIn(['reasonCode', 'causeCode', 'rootCauseCode', 'resolutionCode'])
   field?: string;
   @ApiPropertyOptional({ nullable: true })
   @ValidateIf(
     (dto: CatalogMutationDto, value: unknown) =>
-      dto.kind === 'add' && value !== null,
+      dto.kind === 'add' && value !== null && value !== undefined,
   )
   @IsString()
   @Matches(/^(ARZ|SBP|KNK)-[A-Z0-9]{2}$/)
   parentId?: string | null;
   @ApiPropertyOptional()
-  @ValidateIf(
-    (dto: CatalogMutationDto) => dto.kind === 'edit' || dto.kind === 'delete',
+  @ValidateIf((dto: CatalogMutationDto) =>
+    ['edit', 'delete', 'link', 'unlink'].includes(dto.kind),
   )
-  @IsString()
-  @Matches(/^(ARZ|SBP|KNK|CZM)-[A-Z0-9]{2}$/)
-  id?: string;
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  id?: number;
   @ApiPropertyOptional()
   @Transform(upper)
   @ValidateIf(

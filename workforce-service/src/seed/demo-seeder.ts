@@ -32,11 +32,12 @@ export async function seedDemo(
     if (!teams.length) throw new Error('Önce en az bir aktif ekip oluştur.');
     const chains = await manager.query<DemoFaultChain[]>(
       `SELECT r.code AS reason, c.code AS cause, k.code AS root, s.code AS resolution
-       FROM workforce.work_order_reasons r
-       JOIN workforce.work_order_causes c ON c.reason_id=r.id
-       JOIN workforce.work_order_root_causes k ON k.cause_id=c.id
-       JOIN workforce.work_order_resolutions s ON s.root_cause_id=k.id
-       WHERE r.is_active AND c.is_active AND k.is_active AND s.is_active
+       FROM workforce.catalog_filter f
+       JOIN workforce.reason_code r ON r.id=f.reason_id
+       JOIN workforce.cause_code c ON c.id=f.cause_id
+       JOIN workforce.root_cause_code k ON k.id=f.root_cause_id
+       JOIN workforce.solution_code s ON s.id=f.resolution_id
+       WHERE f.is_active AND r.is_active AND c.is_active AND k.is_active AND s.is_active
        ORDER BY r.code,c.code,k.code,s.code`,
     );
     if (!chains.length)

@@ -3,7 +3,7 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import type { CatalogPageQuery } from './failure-catalog.service.js';
 import { FailureCatalogService } from './failure-catalog.service.js';
 import type { FaultCodeField } from './fault-codes.js';
-import type { CatalogAction } from './catalog-model.js';
+import type { CatalogAction } from './catalog-types.js';
 @Controller()
 export class FailureCodesController {
   constructor(private readonly catalog: FailureCatalogService) {}
@@ -26,7 +26,7 @@ export class FailureCodesController {
     @Payload()
     query: {
       field: FaultCodeField;
-      id: string;
+      id: number;
       patch: Parameters<FailureCatalogService['update']>[2];
       expectedRevision: number;
     },

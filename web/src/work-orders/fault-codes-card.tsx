@@ -29,7 +29,7 @@ export function FaultCodesCard({ order }: { order: FaultCodeSelection }) {
           const modern =
             order.faultCodeVersion === "edas-v2"
               ? catalog.nodes.find(
-                  (item) => item.field === field.key && item.id === code,
+                  (item) => item.field === field.key && item.code === code,
                 )
               : undefined;
           const description =
