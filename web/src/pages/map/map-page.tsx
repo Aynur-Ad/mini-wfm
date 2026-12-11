@@ -1,3 +1,4 @@
+import { MapZonesLayer } from "../../components/zones/map-zones-layer";
 import { allowedTransitions } from "../../work-orders/work-orders";
 import { useSession } from "../../auth/use-session";
 import { MapAssignmentModal } from "../../components/map/map-assignment-modal";
@@ -85,6 +86,7 @@ export function MapPage() {
       >
         <MapFocus lat={focus?.lat} lng={focus?.lng} />
         <MapControls />
+        <MapZonesLayer />
         <WorkOrderLayer
           items={query.layerData?.items ?? []}
           teams={teams.data ?? []}

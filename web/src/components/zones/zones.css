@@ -1,0 +1,59 @@
+.team-zone-panel {
+  display: grid;
+  gap: 14px;
+}
+.zone-panel-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.zone-panel-heading h2 {
+  margin: 0;
+  color: var(--strong);
+  font-size: 20px;
+}
+.team-zone-panel > p {
+  margin: 0;
+  color: var(--muted);
+}
+.zone-map {
+  position: relative;
+  height: 480px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.zone-draw-controls {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1000;
+  max-width: calc(100% - 70px);
+  background: var(--surface);
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 3px 12px #134e4a20;
+}
+.zone-panel-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.map-zones-message {
+  position: absolute;
+  right: 12px;
+  bottom: 85px;
+  width: min(300px, calc(100% - 24px));
+  z-index: 1000;
+}
+
+.work-order-map-canvas .leaflet-control-layers {
+  background: var(--surface);
+  color: var(--strong);
+  border-color: var(--line);
+  border-radius: 8px;
+}
+.work-order-map-canvas .leaflet-control-layers input[type="checkbox"] {
+  accent-color: #134e4a;
+}

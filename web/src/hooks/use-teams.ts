@@ -1,3 +1,4 @@
+import { zonesKey } from "../api/zones.api";
 // web/src/hooks/use-teams.ts
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -52,6 +53,7 @@ export function useUpdateTeam() {
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: [TEAMS_QUERY_KEY] }),
+        queryClient.invalidateQueries({ queryKey: zonesKey }),
         queryClient.invalidateQueries({
           queryKey: [WORKFORCE_USERS_QUERY_KEY],
         }),
@@ -65,8 +67,11 @@ export function useDeleteTeam() {
 
   return useMutation({
     mutationFn: (id: number) => deleteTeam(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [TEAMS_QUERY_KEY] });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: [TEAMS_QUERY_KEY] }),
+        queryClient.invalidateQueries({ queryKey: zonesKey }),
+        queryClient.invalidateQueries({ queryKey: ["work-orders"] }),
+      ]),
   });
 }

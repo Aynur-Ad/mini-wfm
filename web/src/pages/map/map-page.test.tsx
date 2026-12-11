@@ -30,6 +30,11 @@ vi.mock("../../work-orders/work-orders.api", async (original) => ({
   changeWorkOrderStatus: assignment.change,
 }));
 
+vi.mock("../../api/zones.api", async (original) => ({
+  ...(await original<typeof import("../../api/zones.api")>()),
+  getZones: vi.fn(async () => []),
+}));
+
 vi.mock("../../hooks/use-workspace-records", () => ({
   useWorkspaceTeams: () => ({ data: [], isPending: false, isError: false }),
 }));
