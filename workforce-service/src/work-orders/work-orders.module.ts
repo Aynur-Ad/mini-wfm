@@ -1,3 +1,7 @@
+import { WorkOrderAttachment } from './entities/work-order-attachment.entity.js';
+import { AttachmentsController } from './attachments.controller.js';
+import { AttachmentsService } from './attachments.service.js';
+import { AttachmentStorage } from './attachment-storage.js';
 import { WorkOrderComment } from './entities/work-order-comment.entity.js';
 import { CommentsController } from './comments.controller.js';
 import { CommentsService } from './comments.service.js';
@@ -30,6 +34,7 @@ import { WorkOrdersService } from './work-orders.service.js';
     TypeOrmModule.forFeature([
       WorkOrder,
       WorkOrderComment,
+      WorkOrderAttachment,
       WorkOrderStatusHistory,
       CatalogFilter,
       CatalogMetadata,
@@ -41,6 +46,7 @@ import { WorkOrdersService } from './work-orders.service.js';
   ],
   controllers: [
     CommentsController,
+    AttachmentsController,
     WorkOrderMapController,
     FailureCodesController,
     WorkOrdersController,
@@ -48,6 +54,8 @@ import { WorkOrdersService } from './work-orders.service.js';
   ],
   providers: [
     CommentsService,
+    AttachmentsService,
+    AttachmentStorage,
     WorkOrderMapService,
     FailureCatalogService,
     OverdueWorkOrdersService,

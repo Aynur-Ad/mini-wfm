@@ -20,5 +20,6 @@ WORKDIR /app
 COPY --from=production-dependencies /app/package.json ./
 COPY --from=production-dependencies /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+RUN mkdir -p /data/attachments && chown node:node /data/attachments
 USER node
 CMD ["node", "dist/main.js"]

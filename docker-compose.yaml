@@ -11,7 +11,11 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}",
+        ]
       interval: 5s
       timeout: 3s
       start_period: 10s
@@ -52,11 +56,14 @@ services:
     env_file: ./workforce-service/.env
     environment:
       REDIS_URL: redis://redis:6379
+      ATTACHMENT_DIRECTORY: /data/attachments
       WORKFORCE_HOST: "0.0.0.0"
       WORKFORCE_PORT: "4001"
       DB_HOST: postgres
       DB_PORT: "5432"
       RABBITMQ_URL: &rabbitmq-url amqp://mini_wfm:local_dev_only@rabbitmq:5672
+    volumes:
+      - work_order_attachments:/data/attachments
     depends_on: &infrastructure-ready
       postgres:
         condition: service_healthy
@@ -134,4 +141,5 @@ services:
 
 volumes:
   rabbitmq_data:
+  work_order_attachments:
   postgres_data:
