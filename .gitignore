@@ -2,8 +2,10 @@
 .env
 
 # Bağımlılıklar (Klasörlerin git'e gitmesini engeller)
+uploads/
 node_modules/
-**/node_modules/
+**/uploads/
+node_modules/
 
 # Derleme Çıktıları
 dist/
