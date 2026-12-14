@@ -39,6 +39,21 @@ export class NotificationsService {
       `${event.workOrderCode} numaralı iş emrinin süresi doldu.`,
     );
   }
+  async handleCommented(input: WorkOrderEvent): Promise<void> {
+    const event = readEvent(input, 'commented');
+    return this.store(
+      {
+        ...event,
+        workforceUserIds: [],
+        recipientAccountIds: (event.recipientAccountIds ?? []).filter(
+          (id) => id !== event.authorAccountId,
+        ),
+      },
+      'workOrderCommented',
+      'İş emrine yorum eklendi',
+      `${event.workOrderCode} numaralı iş emrine yeni yorum eklendi.`,
+    );
+  }
   private async store(
     event: WorkOrderEvent,
     type: string,

@@ -1,3 +1,6 @@
+import { WorkOrderComment } from './entities/work-order-comment.entity.js';
+import { CommentsController } from './comments.controller.js';
+import { CommentsService } from './comments.service.js';
 import { ZonesModule } from '../zones/zones.module.js';
 import {
   WorkOrderReason,
@@ -26,6 +29,7 @@ import { WorkOrdersService } from './work-orders.service.js';
     ZonesModule,
     TypeOrmModule.forFeature([
       WorkOrder,
+      WorkOrderComment,
       WorkOrderStatusHistory,
       CatalogFilter,
       CatalogMetadata,
@@ -36,12 +40,14 @@ import { WorkOrdersService } from './work-orders.service.js';
     ]),
   ],
   controllers: [
+    CommentsController,
     WorkOrderMapController,
     FailureCodesController,
     WorkOrdersController,
     TeamSuggestionsController,
   ],
   providers: [
+    CommentsService,
     WorkOrderMapService,
     FailureCatalogService,
     OverdueWorkOrdersService,

@@ -13,6 +13,7 @@ import {
 import { CatalogFilter } from '../work-orders/entities/catalog-filter.entity.js';
 import { AuthSession } from '../accounts/entities/auth-session.entity.js';
 import { WorkOrderStatusHistory } from '../work-orders/entities/work-order-status-history.entity.js';
+import { WorkOrderComment } from '../work-orders/entities/work-order-comment.entity.js';
 import { WorkOrder } from '../work-orders/entities/work-order.entity.js';
 import { Shift } from '../shifts/entities/shift.entity.js';
 import 'reflect-metadata';
@@ -75,6 +76,7 @@ export async function startPostgresTestDatabase(): Promise<PostgresTestDatabase>
       AuthSession,
       Shift,
       WorkOrder,
+      WorkOrderComment,
       CatalogFilter,
       CatalogMetadata,
       WorkOrderReason,

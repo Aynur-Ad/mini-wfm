@@ -35,10 +35,14 @@ export class NotificationsController {
   handleOverdue(@Payload() data: unknown, @Ctx() context: RmqContext) {
     return this.consume(data, context, 'overdue');
   }
+  @EventPattern<string>('workOrderCommented', Transport.RMQ)
+  handleCommented(@Payload() data: unknown, @Ctx() context: RmqContext) {
+    return this.consume(data, context, 'commented');
+  }
   private async consume(
     data: unknown,
     context: RmqContext,
-    kind: 'assigned' | 'status' | 'overdue',
+    kind: 'assigned' | 'status' | 'overdue' | 'commented',
   ) {
     const channel = context.getChannelRef() as Channel,
       message = context.getMessage() as ConsumeMessage;
@@ -52,8 +56,14 @@ export class NotificationsController {
         try {
           const event = readEvent(
             data,
-            kind === 'overdue' ? 'overdue' : kind === 'assigned',
+            kind === 'commented'
+              ? 'commented'
+              : kind === 'overdue'
+                ? 'overdue'
+                : kind === 'assigned',
           );
+          if (kind === 'commented')
+            await this.notifications.handleCommented(event);
           if (kind === 'assigned')
             await this.notifications.handleAssigned(event);
           if (kind === 'overdue') await this.notifications.handleOverdue(event);
@@ -61,11 +71,13 @@ export class NotificationsController {
             JSON.stringify({
               eventId: event.eventId,
               type:
-                kind === 'assigned'
-                  ? 'workOrderAssigned'
-                  : kind === 'overdue'
-                    ? 'workOrderOverdue'
-                    : 'workOrderStatusChanged',
+                kind === 'commented'
+                  ? 'workOrderCommented'
+                  : kind === 'assigned'
+                    ? 'workOrderAssigned'
+                    : kind === 'overdue'
+                      ? 'workOrderOverdue'
+                      : 'workOrderStatusChanged',
               phase: kind === 'status' ? 'received' : 'stored',
             }),
           );

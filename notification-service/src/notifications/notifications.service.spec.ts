@@ -179,3 +179,30 @@ describe('Hesap alıcıları — mevcut personel bildirimi korunur', () => {
     expect(s.transaction).not.toHaveBeenCalled();
   });
 });
+
+describe('MWFM-61 yorum bildirimi', () => {
+  it('yorum yazan hesabı alıcıdan çıkarır', async () => {
+    const s = setup();
+    await s.service.handleCommented({
+      ...event,
+      fromStatus: event.toStatus,
+      commentId: 7,
+      authorAccountId: 9,
+      recipientAccountIds: [9, 10, 10],
+    });
+    expect(s.values).toHaveBeenCalledWith([
+      expect.objectContaining({ accountId: 10, type: 'workOrderCommented' }),
+    ]);
+  });
+  it('kendi yorumuna bildirim oluşturmaz', async () => {
+    const s = setup();
+    await s.service.handleCommented({
+      ...event,
+      fromStatus: event.toStatus,
+      commentId: 7,
+      authorAccountId: 9,
+      recipientAccountIds: [9],
+    });
+    expect(s.execute).not.toHaveBeenCalled();
+  });
+});

@@ -1,5 +1,7 @@
 // B10: Her servisin olay sözleşmesi kendi kodunda tutulur.
 export interface WorkOrderEvent {
+  commentId?: number;
+  authorAccountId?: number;
   eventId: string;
   correlationId: string;
   workOrderId: number;

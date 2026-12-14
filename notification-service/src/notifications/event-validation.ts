@@ -2,7 +2,7 @@ import type { WorkOrderEvent } from './work-order-event.js';
 export class InvalidEventError extends Error {}
 export function readEvent(
   value: unknown,
-  assigned: boolean | 'overdue',
+  assigned: boolean | 'overdue' | 'commented',
 ): WorkOrderEvent {
   const e = value as Partial<WorkOrderEvent> | null;
   const id = (v: unknown) =>
@@ -30,6 +30,10 @@ export function readEvent(
     (e.recipientAccountIds !== undefined &&
       (!Array.isArray(e.recipientAccountIds) ||
         !e.recipientAccountIds.every(id))) ||
+    (assigned === 'commented' &&
+      (!id(e.authorAccountId) ||
+        !id(e.commentId) ||
+        e.fromStatus !== e.toStatus)) ||
     (assigned === true && (e.toStatus !== 'ASSIGNED' || !id(e.teamId))) ||
     (assigned === 'overdue' &&
       (e.fromStatus !== e.toStatus ||

@@ -10,7 +10,11 @@ export class WorkOrderEventsPublisher {
   private readonly logger = new Logger(WorkOrderEventsPublisher.name);
   constructor(private readonly config: ConfigService<Environment, true>) {}
   async publish(
-    type: 'workOrderStatusChanged' | 'workOrderAssigned' | 'workOrderOverdue',
+    type:
+      | 'workOrderCommented'
+      | 'workOrderStatusChanged'
+      | 'workOrderAssigned'
+      | 'workOrderOverdue',
     event: WorkOrderEvent,
   ): Promise<void> {
     let client: ClientProxy | undefined;
