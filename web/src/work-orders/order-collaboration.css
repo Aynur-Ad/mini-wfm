@@ -1,0 +1,95 @@
+.order-collaboration {
+  margin-top: 24px;
+  background: #fff;
+  border: 1px solid #dfe8e4;
+  border-radius: 14px;
+  padding: 8px 24px 24px;
+}
+.collaboration-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.comment-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border-bottom: 1px solid #edf1ef;
+  padding: 0 0 16px;
+}
+.comment-content {
+  min-width: 0;
+  flex: 1;
+}
+.comment-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.comment-meta time,
+.comment-meta small,
+.comment-compose small,
+.attachment-card > small {
+  color: #6e7e78;
+  font-size: 12px;
+}
+.comment-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 10px 0 4px;
+  line-height: 1.7;
+}
+.comment-compose {
+  padding-top: 8px;
+}
+.comment-compose-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin: 24px 0 12px;
+}
+.attachment-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+.attachment-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #e2eae6;
+  border-radius: 10px;
+  min-width: 0;
+}
+.attachment-preview {
+  height: 128px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f3f7f5;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.attachment-preview .ant-image {
+  width: 100%;
+  height: 128px;
+}
+.attachment-preview img {
+  object-fit: cover;
+}
+.attachment-preview > .anticon {
+  font-size: 48px;
+  color: #b74e4e;
+}
+.attachment-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.order-collaboration .ant-upload-drag {
+  background: #f8fbfa;
+  border-color: #b6cdc5;
+}

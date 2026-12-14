@@ -32,6 +32,13 @@ vi.mock("../work-orders/work-orders.api", async (original) => ({
   changeWorkOrderStatus: mock.change,
 }));
 
+vi.mock("../work-orders/order-collaboration.api", async (original) => ({
+  ...(await original<
+    typeof import("../work-orders/order-collaboration.api")
+  >()),
+  getComments: async () => ({ data: [], total: 0, page: 1, limit: 20 }),
+  getAttachments: async () => [],
+}));
 const order: WorkOrder = {
   id: 1,
   code: "IE-2026-00001",
