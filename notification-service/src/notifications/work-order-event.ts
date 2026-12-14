@@ -1,5 +1,7 @@
 // B10: olay sözleşmesi yayıncıdan bağımsız tanımlanır.
 export interface WorkOrderEvent {
+  commentId?: number;
+  authorAccountId?: number;
   eventId: string;
   correlationId: string;
   workOrderId: number;

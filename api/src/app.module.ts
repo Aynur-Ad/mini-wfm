@@ -1,3 +1,4 @@
+import { CommentsController } from './work-orders/comments.controller.js';
 import { DashboardController } from './dashboard/dashboard.controller.js';
 import { DashboardService } from './dashboard/dashboard.service.js';
 import { MyNotificationsController } from './notifications/my-notifications.controller.js';
@@ -87,6 +88,7 @@ import { WorkforceUsersController } from './workforce_users/workforce_users.cont
     ]),
   ],
   controllers: [
+    CommentsController,
     DashboardController,
     MyNotificationsController,
     LiveController,
