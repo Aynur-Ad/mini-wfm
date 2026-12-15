@@ -27,7 +27,8 @@
     "test:int": "vitest run --config ./vitest.config.int.ts",
     "seed:demo": "node --import tsx src/seed/demo.ts",
     "seed:staff": "node --import tsx src/seed/staff-demo.ts",
-    "dashboard:refresh": "pnpm run build && node dist/dashboard/refresh-summary.js"
+    "dashboard:refresh": "pnpm run build && node dist/dashboard/refresh-summary.js",
+    "leaves:expire": "node --import tsx src/leaves/expire-pending-leaves.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

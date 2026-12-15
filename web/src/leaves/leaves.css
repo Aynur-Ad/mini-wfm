@@ -1,0 +1,330 @@
+.leaves-page,
+.leave-detail-page,
+.leaves-panel {
+  min-width: 0;
+}
+.leaves-heading {
+  margin-bottom: 14px;
+}
+.leaves-page-description {
+  margin: -5px 0 22px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.leaves-filter-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 18px;
+  padding: 20px;
+  margin-bottom: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--card-shadow);
+}
+.leaves-filter-fields {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.7fr) minmax(190px, 1fr) minmax(
+      280px,
+      1.35fr
+    );
+  gap: 16px;
+  flex: 1 1 660px;
+  min-width: 0;
+}
+.leaves-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.leaves-filter-field > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.leaves-filter-field .ant-select,
+.leaves-filter-field .ant-picker {
+  width: 100%;
+  min-width: 0;
+}
+.leaves-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.leaves-filter-actions .ant-btn {
+  font-size: 12px;
+}
+.leaves-panel > .ant-alert {
+  margin-bottom: 16px;
+}
+.leaves-table-card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+.leaves-table-card .ant-table {
+  border-radius: 14px;
+}
+.leaves-table-card .ant-table-thead > tr > th {
+  font-size: 12px;
+  font-weight: 600;
+}
+.leaves-table-card .ant-table-tbody > tr > td {
+  padding-block: 17px;
+  font-size: 13px;
+  vertical-align: middle;
+}
+.leaves-table-card .ant-pagination {
+  margin: 0 !important;
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+}
+.leave-table-row {
+  cursor: pointer;
+}
+.leave-person-link {
+  color: var(--strong);
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+.leave-person-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.leave-date-range {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.leave-workdays {
+  display: inline-flex;
+  min-width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  color: var(--strong);
+  background: var(--panel);
+  font-weight: 600;
+}
+.leave-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--quiet-bg);
+  color: var(--quiet);
+}
+.leave-status > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.leave-status--approved {
+  color: var(--success);
+  background: var(--success-bg);
+}
+.leave-status--pending {
+  color: var(--warning);
+  background: var(--warning-bg);
+}
+.leave-status--rejected {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+.leave-detail-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--accent);
+  background: var(--surface);
+}
+.leave-detail-link:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--wash);
+}
+.leaves-panel--embedded .leaves-filter-fields {
+  grid-template-columns: minmax(130px, 0.7fr) minmax(240px, 1.3fr);
+}
+.leaves-embedded-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 4px 0 16px;
+}
+.leave-detail-card {
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+.leave-person-overview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-bottom: 24px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.leave-person-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  background: var(--wash);
+  color: var(--accent);
+  font-size: 22px;
+}
+.leave-person-overview h2 {
+  margin: 4px 0 0;
+  font-size: 18px;
+  line-height: 1.4;
+  color: var(--strong);
+  overflow-wrap: anywhere;
+}
+.leave-person-overview > .leave-status {
+  margin-left: auto;
+}
+.leave-eyebrow {
+  color: var(--muted);
+  font-size: 12px;
+}
+.leave-descriptions .ant-descriptions-item-label {
+  color: var(--muted);
+  font-size: 12px;
+  padding-bottom: 6px;
+}
+.leave-descriptions .ant-descriptions-item-content {
+  color: var(--strong);
+  font-size: 14px;
+  line-height: 1.8;
+}
+.leave-long-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.leave-back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--accent);
+  background: var(--surface);
+  text-decoration: none;
+}
+.leave-back-link:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--wash);
+}
+.leave-back-link:focus-visible,
+.leave-detail-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.leave-detail-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+}
+.leave-modal-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.leave-modal-title-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  width: 32px;
+  border-radius: 9px;
+  background: var(--wash);
+  color: var(--accent);
+  font-size: 17px;
+}
+.leave-modal-description {
+  margin: 0 0 22px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.leave-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.leave-request-modal .ant-alert,
+.leave-decision-modal .ant-alert {
+  margin-bottom: 18px;
+}
+.leave-decision-copy {
+  margin: 4px 0 12px;
+  color: var(--muted);
+}
+@media (max-width: 1150px) {
+  .leaves-filter-fields {
+    flex-basis: 100%;
+    grid-template-columns: minmax(150px, 1fr) minmax(190px, 1fr);
+  }
+  .leaves-filter-field--dates {
+    grid-column: 1/-1;
+  }
+  .leaves-filter-actions {
+    margin-left: auto;
+  }
+}
+@media (max-width: 650px) {
+  .leaves-filter-card {
+    padding: 16px;
+    gap: 14px;
+  }
+  .leaves-filter-fields,
+  .leaves-panel--embedded .leaves-filter-fields {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+  .leaves-filter-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .leave-detail-card {
+    padding: 18px;
+  }
+  .leave-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .leave-person-overview > .leave-status {
+    margin-left: 0;
+  }
+}

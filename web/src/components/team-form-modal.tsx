@@ -1,8 +1,7 @@
-import { BackNavigation } from "./back-navigation";
 import { useTranslation } from "../i18n/language";
 // web/src/components/team-form-modal.tsx
 import { useEffect } from "react";
-import { Form, Input, Modal, message } from "antd";
+import { Button, Form, Input, Modal, message } from "antd";
 import { useCreateTeam, useUpdateTeam } from "../hooks/use-teams";
 import type { CreateTeamDto, Team } from "../types";
 
@@ -76,10 +75,12 @@ export function TeamFormModal({ open, team, onClose }: TeamFormModalProps) {
       open={open}
       onOk={handleSubmit}
       onCancel={handleCancel}
-      okText={t("Kaydet")}
+      okText={t(isEditing ? "Kaydet" : "Oluştur")}
       footer={(_, { OkBtn }) => (
         <>
-          <BackNavigation onBack={handleCancel} disabled={isSubmitting} />
+          <Button onClick={handleCancel} disabled={isSubmitting}>
+            {t("Vazgeç")}
+          </Button>
           <OkBtn />
         </>
       )}

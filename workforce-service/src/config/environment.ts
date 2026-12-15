@@ -5,6 +5,7 @@ import {
   normalizeUsername,
 } from '../accounts/password-policy.js';
 export interface Environment {
+  LEAVE_EXPIRY_CRON: string;
   ATTACHMENT_DIRECTORY: string;
   DASHBOARD_SUMMARY_CRON: string;
   REDIS_URL: string;
@@ -36,6 +37,7 @@ type Setting = {
 
 // Her uygulama yalnızca kendi ihtiyaç duyduğu ayarları tanımlar.
 const schema: Record<keyof Environment, Setting> = {
+  LEAVE_EXPIRY_CRON: { type: 'string', default: '5 0 * * *' },
   ATTACHMENT_DIRECTORY: { type: 'string', default: './uploads/work-orders' },
   DASHBOARD_SUMMARY_CRON: { type: 'string', default: '*/5 * * * *' },
   REDIS_URL: { type: 'string', default: 'redis://127.0.0.1:6379' },
@@ -136,6 +138,11 @@ export function validateEnvironment(
     }
   }
 
+  try {
+    new CronTime(String(result.LEAVE_EXPIRY_CRON), 'Europe/Istanbul');
+  } catch {
+    errors.push('LEAVE_EXPIRY_CRON: geçersiz cron ifadesi');
+  }
   try {
     new CronTime(String(result.DASHBOARD_SUMMARY_CRON), 'Europe/Istanbul');
   } catch {

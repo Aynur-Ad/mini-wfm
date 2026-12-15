@@ -41,7 +41,10 @@ const groups = [
   {
     name: "Planlama",
     icon: <CalendarOutlined />,
-    pages: [{ path: "/shifts", label: "Vardiya takvimi" }],
+    pages: [
+      { path: "/shifts", label: "Vardiya takvimi" },
+      { path: "/leaves", label: "İzinler" },
+    ],
   },
   {
     name: "İş yönetimi",

@@ -1,7 +1,6 @@
-import { BackNavigation } from "./back-navigation";
 import { useTranslation } from "../i18n/language";
 import { useEffect, useRef } from "react";
-import { Form, Input, Modal, message } from "antd";
+import { Button, Form, Input, Modal, message } from "antd";
 import {
   useCreateWorkforceUser,
   useUpdateWorkforceUser,
@@ -94,10 +93,12 @@ export function WorkforceUserFormModal({
         open={open}
         onOk={() => form.submit()}
         onCancel={handleClose}
-        okText={t("Kaydet")}
+        okText={t(person ? "Kaydet" : "Oluştur")}
         footer={(_, { OkBtn }) => (
           <>
-            <BackNavigation onBack={handleClose} disabled={isSubmitting} />
+            <Button onClick={handleClose} disabled={isSubmitting}>
+              {t("Vazgeç")}
+            </Button>
             <OkBtn />
           </>
         )}

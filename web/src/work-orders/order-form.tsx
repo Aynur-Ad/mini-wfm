@@ -3,9 +3,8 @@ import { apiErrorMessage } from "../api/http";
 import { PriorityLabel } from "./order-ui";
 import { faultCodeFields } from "./fault-codes";
 import { FaultCodeFields } from "./fault-code-fields";
-import { BackNavigation } from "../components/back-navigation";
 import { dateTimeFormat, useTranslation } from "../i18n/language";
-import { DatePicker, Form, Input, Modal, Select } from "antd";
+import { Button, DatePicker, Form, Input, Modal, Select } from "antd";
 import dayjs from "dayjs";
 import type { Dayjs } from "dayjs";
 import { priorityOptions } from "./work-orders";
@@ -35,7 +34,9 @@ export function OrderForm({
       okText={order ? t("Kaydet") : t("Oluştur")}
       footer={(_, { OkBtn }) => (
         <>
-          <BackNavigation onBack={onClose} disabled={pending} />
+          <Button onClick={onClose} disabled={pending}>
+            {t("Vazgeç")}
+          </Button>
           <OkBtn />
         </>
       )}
