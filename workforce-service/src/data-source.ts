@@ -35,6 +35,7 @@ export const dbConfig: DataSourceOptions = {
   // 5.madde: Servis açılırken bekleyen migration'lar otomatik çalışır.
   migrationsRun: true,
 
+  subscribers: [path.join(currentDir, 'common/audit/*.subscriber{.ts,.js}')],
   entities: [path.join(currentDir, '/**/*.entity{.ts,.js}')],
   migrations: [path.join(currentDir, '/migrations/*{.ts,.js}')],
 };

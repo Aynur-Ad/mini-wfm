@@ -32,7 +32,11 @@ import { isCancel } from "axios";
 import { apiErrorMessage } from "../api/http";
 import { useSession } from "../auth/use-session";
 import { useTranslation } from "../i18n/language";
-import { attachmentRejection, canChangeComment } from "./collaboration-policy";
+import {
+  attachmentRejection,
+  canChangeComment,
+  canDeleteComment,
+} from "./collaboration-policy";
 import {
   attachmentsKey,
   commentsKey,
@@ -441,6 +445,7 @@ function CommentRow({
     onSuccess: () => onSaved(true),
   });
   const allowed = canChangeComment(account, comment, now);
+  const deletable = canDeleteComment(account, comment, now);
   return (
     <article className="comment-row" role="listitem">
       <Avatar className="comment-avatar">
@@ -459,36 +464,40 @@ function CommentRow({
             </time>
             {comment.edited && <small>{t("(düzenlendi)")}</small>}
           </div>
-          {allowed && !editing && (
+          {(allowed || deletable) && !editing && (
             <Space size={2} className="comment-row-actions">
-              <Button
-                size="small"
-                type="text"
-                icon={<EditOutlined aria-hidden />}
-                onClick={() => {
-                  setDraft(comment.body);
-                  setEditing(true);
-                  update.reset();
-                }}
-              >
-                {t("Düzenle")}
-              </Button>
-              <Popconfirm
-                title={t("Yorum silinsin mi?")}
-                onConfirm={() => remove.mutateAsync()}
-                okText={t("Sil")}
-                cancelText={t("Vazgeç")}
-              >
+              {allowed && (
                 <Button
                   size="small"
                   type="text"
-                  danger
-                  icon={<DeleteOutlined aria-hidden />}
-                  loading={remove.isPending}
+                  icon={<EditOutlined aria-hidden />}
+                  onClick={() => {
+                    setDraft(comment.body);
+                    setEditing(true);
+                    update.reset();
+                  }}
                 >
-                  {t("Sil")}
+                  {t("Düzenle")}
                 </Button>
-              </Popconfirm>
+              )}
+              {deletable && (
+                <Popconfirm
+                  title={t("Yorum silinsin mi?")}
+                  onConfirm={() => remove.mutateAsync()}
+                  okText={t("Sil")}
+                  cancelText={t("Vazgeç")}
+                >
+                  <Button
+                    size="small"
+                    type="text"
+                    danger
+                    icon={<DeleteOutlined aria-hidden />}
+                    loading={remove.isPending}
+                  >
+                    {t("Sil")}
+                  </Button>
+                </Popconfirm>
+              )}
             </Space>
           )}
         </div>

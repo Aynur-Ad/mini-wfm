@@ -108,9 +108,10 @@ export class AuthSessionsService {
   }
   async revoke(dto: SessionKey) {
     valid(dto);
-    await this.sessions.delete({
-      sessionId: dto.sessionId,
-      tokenHash: dto.tokenHash,
+    await this.sessions.manager.transaction(async (manager) => {
+      await manager
+        .getRepository(AuthSession)
+        .delete({ sessionId: dto.sessionId, tokenHash: dto.tokenHash });
     });
     return { revoked: true };
   }

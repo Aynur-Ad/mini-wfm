@@ -32,6 +32,7 @@ export async function createDatabaseOptions(
     namingStrategy: new SnakeNamingStrategy(),
     synchronize: false,
     migrationsRun: true,
+    subscribers: [path.join(sourceDir, 'common/audit/*.subscriber{.ts,.js}')],
     entities: [path.join(sourceDir, '**/*.entity{.ts,.js}')],
     migrations: [path.join(sourceDir, 'migrations/*{.ts,.js}')],
   };

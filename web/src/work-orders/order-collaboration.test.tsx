@@ -57,6 +57,7 @@ beforeEach(() => {
   mock.attachments.mockResolvedValue([]);
   mock.create.mockResolvedValue({});
   mock.removeAttachment.mockResolvedValue(undefined);
+  mock.remove.mockResolvedValue(undefined);
   mock.download.mockResolvedValue(new Blob(["image"], { type: "image/png" }));
   Object.defineProperty(URL, "createObjectURL", {
     value: vi.fn(() => "blob:preview"),
@@ -359,6 +360,33 @@ describe("MWFM-63 yorum ve ek ekranları", () => {
         )
       ).length,
     ).toBeGreaterThan(0);
+  });
+  it("admin deletes another authors old comment while edit stays hidden", async () => {
+    mock.role = "ADMIN";
+    mock.comments.mockResolvedValue({
+      data: [
+        {
+          id: 77,
+          authorId: 9,
+          authorName: "other",
+          body: "eski kayıt",
+          createdAt: "2020-01-01T00:00:00Z",
+          updatedAt: "2020-01-01T00:00:00Z",
+          edited: false,
+        },
+      ],
+      total: 1,
+      page: 1,
+      limit: 20,
+    });
+    const user = userEvent.setup();
+    show();
+    await screen.findByText("eski kayıt");
+    expect(screen.queryByRole("button", { name: "Düzenle" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Sil" }));
+    const confirm = await screen.findByRole("tooltip");
+    await user.click(within(confirm).getByRole("button", { name: "Sil" }));
+    await waitFor(() => expect(mock.remove).toHaveBeenCalledWith(2, 77));
   });
   it("5 MB üstü yüklenmeden reddedilir", async () => {
     const user = userEvent.setup();

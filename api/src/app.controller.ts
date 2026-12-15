@@ -1,6 +1,22 @@
 import { Public } from './common/decorators/public.decorator.js';
-import { Controller, Get } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { WorkforceClient } from './common/clients/workforce-client.js';
+import { Roles } from './common/decorators/roles.decorator.js';
+import { AccountRole } from './accounts/account-role.js';
+import { AuditQueryDto } from './audit/audit-query.dto.js';
+import {
+  Controller,
+  Get,
+  Inject,
+  Optional,
+  Query,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import {
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import type { Observable } from 'rxjs';
 import { AppService } from './app.service.js';
 
@@ -13,7 +29,24 @@ export interface HealthResponse {
 @ApiTags('Health')
 @Controller()
 export class AppController {
-  constructor(private readonly appService: AppService) {}
+  constructor(
+    private readonly appService: AppService,
+    @Optional()
+    @Inject('WORKFORCE_SERVICE')
+    private readonly workforce?: WorkforceClient,
+  ) {}
+  @Get('audit-logs')
+  @Roles(AccountRole.ADMIN)
+  @ApiTags('Audit')
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Yönetici için kalıcı denetim kayıtları' })
+  audit(@Query() q: AuditQueryDto) {
+    if (!this.workforce)
+      throw new ServiceUnavailableException(
+        'Denetim kaydı servisine erişilemiyor',
+      );
+    return this.workforce.send('listAuditLogs', q);
+  }
 
   @Public()
   @Get('health')

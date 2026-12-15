@@ -34,3 +34,13 @@ export function attachmentRejection(
     return "type";
   return null;
 }
+
+export function canDeleteComment(
+  account: Account | undefined,
+  comment: OrderComment,
+  now: number,
+) {
+  return Boolean(
+    account?.role === "ADMIN" || canChangeComment(account, comment, now),
+  );
+}
