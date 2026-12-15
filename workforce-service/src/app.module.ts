@@ -1,3 +1,4 @@
+import { LeavesModule } from './leaves/leaves.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
 import { LiveModule } from './live/live.module.js';
 import { ZonesModule } from './zones/zones.module.js';
@@ -18,6 +19,7 @@ import { WorkforceUsersModule } from './workforce_users/workforce_users.module.j
 
 @Module({
   imports: [
+    LeavesModule,
     DashboardModule,
     LiveModule,
     ZonesModule,

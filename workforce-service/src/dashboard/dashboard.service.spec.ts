@@ -19,7 +19,13 @@ it('ekip sayısından bağımsız 4 sorgu, aynı snapshot ve saat parametresi', 
   const query = vi
     .fn()
     .mockResolvedValueOnce([
-      { openWorkOrders: 3, overdueWorkOrders: 2, completedToday: 1 },
+      {
+        openWorkOrders: 3,
+        overdueWorkOrders: 2,
+        completedToday: 1,
+        pendingLeaves: 2,
+        onLeaveToday: 1,
+      },
     ])
     .mockResolvedValueOnce([{ count: 2, totalActive: 4 }])
     .mockResolvedValueOnce(days)
@@ -43,8 +49,8 @@ it('ekip sayısından bağımsız 4 sorgu, aynı snapshot ve saat parametresi', 
     overdueWorkOrders: 2,
     completedToday: 1,
     staffOnShiftToday: { count: 2, totalActive: 4 },
-    pendingLeaves: 0,
-    onLeaveToday: 0,
+    pendingLeaves: 2,
+    onLeaveToday: 1,
     last7Days: days,
     generatedAt: now.toISOString(),
   });

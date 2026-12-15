@@ -1,3 +1,4 @@
+import { LeaveEventsController } from './leave-events.controller.js';
 import { AccountNotificationsService } from './account-notifications.service.js';
 import { AccountNotificationsController } from './account-notifications.controller.js';
 import { NotificationCleanupService } from './notification-cleanup.service.js';
@@ -8,7 +9,11 @@ import { NotificationsService } from './notifications.service.js';
 import { NotificationsController } from './notifications.controller.js';
 @Module({
   imports: [TypeOrmModule.forFeature([Notification])],
-  controllers: [NotificationsController, AccountNotificationsController],
+  controllers: [
+    LeaveEventsController,
+    NotificationsController,
+    AccountNotificationsController,
+  ],
   providers: [
     NotificationsService,
     AccountNotificationsService,

@@ -1,3 +1,4 @@
+import { LeavesModule } from '../leaves/leaves.module.js';
 import { ShiftPlanningController } from './shift-planning.controller.js';
 import { ShiftPlanningService } from './shift-planning.service.js';
 import { ConfigService } from '@nestjs/config';
@@ -12,7 +13,7 @@ import { ShiftsController } from './shifts.controller.js';
 import { ShiftsService } from './shifts.service.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Shift])],
+  imports: [LeavesModule, TypeOrmModule.forFeature([Shift])],
   controllers: [ShiftsController, ShiftPlanningController],
   providers: [
     ShiftsService,
