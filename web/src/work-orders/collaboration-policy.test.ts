@@ -31,13 +31,80 @@ describe("yorum ve ek ekranı kuralları", () => {
   });
   it("5 MB sınır dahil, desteklenmeyen tür reddedilir", () => {
     expect(
-      attachmentRejection({ size: 5242880, type: "application/pdf" }),
+      attachmentRejection({
+        name: "file.pdf",
+        size: 5242880,
+        type: "application/pdf",
+      }),
     ).toBeNull();
-    expect(attachmentRejection({ size: 5242881, type: "image/jpeg" })).toBe(
-      "size",
-    );
     expect(
-      attachmentRejection({ size: 2, type: "application/x-msdownload" }),
+      attachmentRejection({
+        name: "file.jpg",
+        size: 5242881,
+        type: "image/jpeg",
+      }),
+    ).toBe("size");
+    expect(
+      attachmentRejection({
+        name: "file.exe",
+        size: 2,
+        type: "application/x-msdownload",
+      }),
     ).toBe("type");
   });
 });
+
+it.each([
+  "xls",
+  "xlsx",
+  "txt",
+  "csv",
+  "doc",
+  "docx",
+  "ppt",
+  "pptx",
+  "gif",
+  "webp",
+  "svg",
+  "zip",
+  "rar",
+  "7z",
+  "exe",
+  "js",
+  "html",
+  "mp4",
+  "mp3",
+  "heic",
+  "bat",
+  "ps1",
+  "unknown",
+])(
+  "rejects every non-allowlisted extension, including a misleading MIME: %s",
+  (ext) => {
+    expect(
+      attachmentRejection({ name: `file.${ext}`, type: "image/png", size: 1 }),
+    ).toBe("type");
+  },
+);
+it.each(["file", "file.", ".env", "image.png.exe"])(
+  "rejects absent or disguised extensions: %s",
+  (name) => {
+    expect(attachmentRejection({ name, type: "image/png", size: 1 })).toBe(
+      "type",
+    );
+  },
+);
+it.each([
+  ["A.JPG", "image/jpeg"],
+  ["A.JPEG", "image/jpeg"],
+  ["A.PNG", "image/png"],
+  ["A.PDF", "application/pdf"],
+  ["A.pdf", ""],
+  ["A.png", "application/octet-stream"],
+])("accepts supported files with a usable or missing MIME: %s", (name, type) =>
+  expect(attachmentRejection({ name, type, size: 10 })).toBeNull(),
+);
+it("rejects inconsistent reported types", () =>
+  expect(
+    attachmentRejection({ name: "file.png", type: "image/gif", size: 1 }),
+  ).toBe("type"));

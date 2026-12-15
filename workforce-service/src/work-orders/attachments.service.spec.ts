@@ -58,6 +58,48 @@ function setup(count = 0) {
   };
 }
 describe('MWFM-62 disk ve DB tutarlılığı', () => {
+  it('eski bozuk isim liste ve indirme yanıtında düzelir; DB adı değiştirilmez', async () => {
+    const name = 'Ekran görüntüsü.png',
+      originalName = Buffer.from(name).toString('latin1');
+    const row = {
+      id: 8,
+      workOrderId: 2,
+      uploadedById: 1,
+      originalName,
+      storedName: '123e4567-e89b-42d3-a456-426614174000',
+      mimeType: 'image/png',
+      sizeBytes: 8,
+      createdAt: new Date(),
+    };
+    const source = {
+      getRepository: vi.fn((entity: { name: string }) =>
+        entity.name === 'WorkOrder'
+          ? { existsBy: async () => true }
+          : { find: async () => [row], findOneBy: async () => row },
+      ),
+    };
+    const storage = { read: vi.fn(async () => Buffer.from('PNG')) };
+    const service = new AttachmentsService(
+      source as unknown as DataSource,
+      storage as unknown as AttachmentStorage,
+    );
+    expect((await service.list(2))[0].originalName).toBe(name);
+    expect((await service.download(2, 8)).originalName).toBe(name);
+    expect(row.originalName).toBe(originalName);
+  });
+  it('yeni kayıtta düzeltilmiş UTF-8 adı saklanır', async () => {
+    const s = setup(),
+      name = 'Ekran görüntüsü.png';
+    await run(() =>
+      s.service.create({
+        ...data,
+        originalName: Buffer.from(name).toString('latin1'),
+      }),
+    );
+    expect(s.repo.save).toHaveBeenCalledWith(
+      expect.objectContaining({ originalName: name }),
+    );
+  });
   it('kullanıcı adı diske gitmez; UUID ile yazılır', async () => {
     const s = setup();
     await run(() => s.service.create(data));

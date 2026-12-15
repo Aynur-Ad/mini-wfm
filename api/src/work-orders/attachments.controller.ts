@@ -29,6 +29,7 @@ import { firstValueFrom } from 'rxjs';
 import { WorkforceClient } from '../common/clients/workforce-client.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { AccountRole } from '../accounts/account-role.js';
+import { normalizeAttachmentName } from './attachment-name.js';
 import { AttachmentSizeFilter } from './attachment-size.filter.js';
 import {
   downloadDisposition,
@@ -89,7 +90,7 @@ export class AttachmentsController {
     const mimeType = validateAttachment(file.buffer);
     return this.client.send('createWorkOrderAttachment', {
       workOrderId,
-      originalName: file.originalname,
+      originalName: normalizeAttachmentName(file.originalname),
       mimeType,
       content: file.buffer.toString('base64'),
     });

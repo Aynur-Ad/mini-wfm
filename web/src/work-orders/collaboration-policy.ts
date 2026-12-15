@@ -13,10 +13,24 @@ export function canChangeComment(
   );
 }
 export function attachmentRejection(
-  file: Pick<File, "size" | "type">,
+  file: Pick<File, "name" | "size" | "type">,
 ): "size" | "type" | null {
   if (file.size > 5 * 1024 * 1024) return "size";
-  if (!["image/jpeg", "image/png", "application/pdf"].includes(file.type))
+  const extension = /\.([a-z0-9]+)$/i.exec(file.name)?.[1]?.toLowerCase();
+  const supported: Record<string, string> = {
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    png: "image/png",
+    pdf: "application/pdf",
+  };
+  if (!extension || !Object.hasOwn(supported, extension)) return "type";
+  // Empty/generic MIME is common on some operating systems. The API still checks the actual bytes.
+  const mime = file.type.trim().toLowerCase();
+  if (
+    mime &&
+    mime !== "application/octet-stream" &&
+    mime !== supported[extension]
+  )
     return "type";
   return null;
 }
