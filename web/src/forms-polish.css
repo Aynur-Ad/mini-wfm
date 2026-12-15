@@ -1,0 +1,157 @@
+/* Shared modal/drawer presentation. Submit handlers, field rules and routes stay in their components. */
+.ant-modal {
+  max-width: calc(100vw - 32px);
+  padding-bottom: 24px;
+}
+.ant-modal :is(.ant-modal-container, .ant-modal-content) {
+  color: var(--strong);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 18px 64px #102d4c30;
+}
+.ant-modal .ant-modal-header {
+  padding: 0 38px 16px 0;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+}
+.ant-modal .ant-modal-title {
+  color: var(--strong);
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ant-modal .ant-modal-body {
+  min-width: 0;
+  color: var(--strong);
+}
+.ant-modal .ant-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 16px;
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.ant-modal .ant-modal-footer > .ant-btn + .ant-btn {
+  margin-inline-start: 0;
+}
+.ant-modal .ant-modal-footer .ant-btn {
+  min-width: 94px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.ant-modal .ant-modal-close,
+.ant-drawer .ant-drawer-close {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.ant-modal .ant-modal-close:hover,
+.ant-drawer .ant-drawer-close:hover {
+  background: var(--wash);
+  color: var(--accent);
+}
+.ant-modal .ant-modal-close:focus-visible,
+.ant-drawer .ant-drawer-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ant-drawer :is(.ant-drawer-header, .ant-drawer-body, .ant-drawer-footer) {
+  color: var(--strong);
+  background: var(--surface);
+}
+.ant-drawer .ant-drawer-header {
+  min-height: 72px;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.ant-drawer .ant-drawer-title {
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: 650;
+}
+.ant-drawer .ant-drawer-body {
+  min-width: 0;
+  padding: 24px;
+}
+.ant-drawer .ant-drawer-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--line);
+}
+:is(.ant-modal, .ant-drawer) .ant-form-item {
+  min-width: 0;
+  margin-bottom: 22px;
+}
+:is(.ant-modal, .ant-drawer) .ant-form-item-label {
+  padding-bottom: 7px;
+}
+:is(.ant-modal, .ant-drawer) .ant-form-item-label > label {
+  color: var(--strong);
+  height: auto;
+  font-size: 13px;
+  font-weight: 550;
+  white-space: normal;
+}
+:is(.ant-modal, .ant-drawer)
+  .ant-form-item
+  :is(.ant-select, .ant-picker, .ant-input-number) {
+  max-width: 100%;
+}
+:is(.ant-modal, .ant-drawer)
+  .ant-form-item
+  :is(.ant-select, .ant-picker-range) {
+  width: 100%;
+  min-width: 0;
+}
+:is(.ant-modal, .ant-drawer) .ant-form-item-explain-error {
+  line-height: 1.6;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  padding-top: 3px;
+}
+:is(.ant-modal, .ant-drawer) .ant-form-item-extra {
+  padding-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+:is(.ant-modal, .ant-drawer) .ant-form .ant-alert {
+  margin-bottom: 18px;
+}
+.ant-drawer .planner-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  width: 100%;
+  gap: 8px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 600px) {
+  .ant-modal {
+    margin: 16px auto;
+    top: 16px;
+    max-width: calc(100vw - 24px);
+  }
+  .ant-modal :is(.ant-modal-container, .ant-modal-content) {
+    padding: 18px;
+  }
+  .ant-drawer .ant-drawer-body {
+    padding: 18px;
+  }
+  .ant-drawer .ant-drawer-header,
+  .ant-drawer .ant-drawer-footer {
+    padding-inline: 18px;
+  }
+}

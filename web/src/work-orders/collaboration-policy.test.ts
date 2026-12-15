@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { attachmentRejection, canChangeComment } from "./collaboration-policy";
+import {
+  attachmentRejection,
+  canChangeComment,
+  canDeleteComment,
+} from "./collaboration-policy";
 import type { OrderComment } from "./order-collaboration.api";
 const comment = {
   authorId: 1,
@@ -108,3 +112,27 @@ it("rejects inconsistent reported types", () =>
   expect(
     attachmentRejection({ name: "file.png", type: "image/gif", size: 1 }),
   ).toBe("type"));
+
+it("admin deletes any comment without changing author edit permissions", () => {
+  const old = { ...comment, authorId: 2, createdAt: "2020-01-01T00:00:00Z" },
+    admin = { id: 1, username: "admin", role: "ADMIN" as const },
+    now = Date.parse("2026-12-15");
+  expect(canDeleteComment(admin, old, now)).toBe(true);
+  expect(canChangeComment(admin, old, now)).toBe(false);
+  expect(canDeleteComment({ ...admin, role: "VIEWER" }, old, now)).toBe(false);
+  expect(canDeleteComment({ ...admin, role: "PLANNER" }, old, now)).toBe(false);
+  expect(
+    canDeleteComment(
+      { ...admin, role: "PLANNER" },
+      comment,
+      Date.parse(comment.createdAt) + 900000,
+    ),
+  ).toBe(true);
+  expect(
+    canDeleteComment(
+      { ...admin, role: "PLANNER" },
+      comment,
+      Date.parse(comment.createdAt) + 900001,
+    ),
+  ).toBe(false);
+});

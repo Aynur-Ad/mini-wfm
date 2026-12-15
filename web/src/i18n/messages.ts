@@ -541,6 +541,7 @@ const english = {
   "Vardiya çakışması": "Overlapping shift",
   "Yeterli aktif üye yok": "Insufficient active members",
   Planlama: "Planning",
+  İzinler: "Leave requests",
   "Genel bakış": "Overview",
   "Karanlık moda geç": "Switch to dark mode",
   "Aydınlık moda geç": "Switch to light mode",

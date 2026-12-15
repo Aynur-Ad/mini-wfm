@@ -17,7 +17,7 @@ import { WorkforceUserDetailPage } from "./pages/workforce-user-detail-page";
 import { NotFoundPage } from "./pages/not-found-page";
 
 import { HomePage as DashboardPage } from "./pages/home/home-page";
-import { LeavesPlaceholder } from "./pages/home/leaves-placeholder";
+import { LeavesPage, LeaveDetailPage } from "./leaves/leaves-page";
 import { ProfilePage } from "./pages/profile-page";
 import { ShiftsPage } from "./pages/shifts-page";
 
@@ -39,7 +39,8 @@ export const router = createBrowserRouter([
             element: <Navigate to="/dashboard" replace />,
           },
           { path: "dashboard", element: <DashboardPage /> },
-          { path: "leaves", element: <LeavesPlaceholder /> },
+          { path: "leaves", element: <LeavesPage /> },
+          { path: "leaves/:id", element: <LeaveDetailPage /> },
           {
             path: "map",
             element: <MapRoute />,

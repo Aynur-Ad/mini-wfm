@@ -1,3 +1,4 @@
+import { PersonLeaves } from "../leaves/leaves-page";
 import { PageHeader } from "../components/page-header";
 import { BackNavigation } from "../components/back-navigation";
 import { dateTimeFormat, useTranslation } from "../i18n/language";
@@ -135,6 +136,7 @@ export function WorkforceUserDetailPage() {
           },
         ]}
       />
+      <PersonLeaves id={personId} />
       {canManagePeople && (
         <WorkforceUserFormModal
           open={modalOpen}

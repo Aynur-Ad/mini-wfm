@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { AuditContextSubscriber } from '../common/audit/audit-context.subscriber.js';
 import { WorkforceUserLocation } from '../live/entities/workforce-user-location.entity.js';
 import { TeamZone } from '../zones/entities/team-zone.entity.js';
 import { FailureCatalogService } from '../work-orders/failure-catalog.service.js';
@@ -87,6 +88,7 @@ export async function startPostgresTestDatabase(): Promise<PostgresTestDatabase>
       WorkOrderResolution,
       WorkOrderStatusHistory,
     ],
+    subscribers: [AuditContextSubscriber],
     migrations: Object.values(migrationModules).flatMap(Object.values),
     migrationsRun: false,
     synchronize: false,
@@ -112,7 +114,7 @@ export async function startPostgresTestDatabase(): Promise<PostgresTestDatabase>
     async clean() {
       // Migration geçmişi public şemasında kalır. İş tabloları her testten sonra temizlenir.
       const tables = await dataSource.query<{ tablename: string }[]>(
-        "SELECT tablename FROM pg_tables WHERE schemaname = 'workforce' ORDER BY tablename",
+        "SELECT tablename FROM pg_tables WHERE schemaname = 'workforce' AND tablename<>'audit_log' ORDER BY tablename",
       );
       if (tables.length === 0) return;
       const names = tables.map(

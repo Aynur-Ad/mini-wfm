@@ -19,13 +19,15 @@ export function AccountNotificationFeed({
     try {
       const updated = await query.read.mutateAsync(item.id);
       if (
-        updated.entityType === "WORK_ORDER" &&
+        ["WORK_ORDER", "LEAVE"].includes(updated.entityType ?? "") &&
         updated.entityId !== null &&
         Number.isSafeInteger(updated.entityId) &&
         updated.entityId > 0
       ) {
         onOpen?.();
-        void navigate(`/work-orders/${updated.entityId}`);
+        void navigate(
+          `/${updated.entityType === "LEAVE" ? "leaves" : "work-orders"}/${updated.entityId}`,
+        );
       }
     } catch {
       /* Mutation displays the error; allow retry. */
