@@ -1,3 +1,5 @@
+import { Optional } from '@nestjs/common';
+import { LeaveGuard } from '../leaves/leave-guard.js';
 import { WORK_RULE_OPTIONS } from '../config/work-rules.config.js';
 import { checkWorkRules } from './calc/work-rules.js';
 import type {
@@ -30,6 +32,7 @@ export class ShiftsService {
   constructor(
     @InjectRepository(Shift) private readonly shifts: Repository<Shift>,
     @Inject(WORK_RULE_OPTIONS) private readonly ruleOptions: WorkRulesOptions,
+    @Optional() private readonly leaveGuard?: LeaveGuard,
   ) {}
 
   async create(dto: CreateShiftDto): Promise<Shift> {
@@ -43,6 +46,12 @@ export class ShiftsService {
         manager,
         [dto.workforceUserId],
         dto.workforceUserId,
+      );
+      await this.leaveGuard?.assert(
+        manager,
+        [dto.workforceUserId],
+        startAt,
+        endAt,
       );
       this.checkFuture(startAt);
       const repository = manager.getRepository(Shift);
@@ -99,6 +108,12 @@ export class ShiftsService {
       if (members.length === 0) fail(409, 'Ekibin aktif üyesi bulunmuyor');
       // Kilit beklenirken başlangıç geçmiş olabilir; yazmadan önce yeniden bakılır.
       this.checkFuture(startAt);
+      await this.leaveGuard?.assert(
+        manager,
+        members.map((p) => p.id),
+        startAt,
+        endAt,
+      );
       const repository = manager.getRepository(Shift);
       const conflicts = await repository.find({
         select: { workforceUserId: true },
@@ -255,6 +270,7 @@ export class ShiftsService {
       const endAt = dto.endAt === undefined ? shift.endAt : new Date(dto.endAt);
       this.checkInterval(startAt, endAt);
       this.checkFuture(startAt);
+      await this.leaveGuard?.assert(manager, [targetId], startAt, endAt);
       await this.checkOverlap(repository, targetId, startAt, endAt, id);
       this.rejectWorkRules(
         await this.workRuleViolations(

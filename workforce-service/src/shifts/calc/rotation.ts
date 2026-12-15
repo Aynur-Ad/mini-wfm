@@ -84,6 +84,7 @@ export function buildRotationCore(
   request: RotationRequest,
   options: WorkRulesOptions,
   sortSlots: boolean,
+  available: (id: number, start: Date, end: Date) => boolean = () => true,
 ) {
   const { start } = rotationRange(request, options);
   const planned = new Map<number, RuleShift[]>();
@@ -115,6 +116,10 @@ export function buildRotationCore(
       const reasons = new Set<string>();
       const candidates = members
         .filter((member) => {
+          if (!available(member.id, new Date(a), new Date(b))) {
+            reasons.add('LEAVE');
+            return false;
+          }
           const next = {
             workforceUserId: member.id,
             startAt: new Date(a),
@@ -195,6 +200,14 @@ export function buildRotationPlan(
   existing: readonly RuleShift[],
   request: RotationRequest,
   options: WorkRulesOptions,
+  available?: (id: number, start: Date, end: Date) => boolean,
 ) {
-  return buildRotationCore(members, existing, request, options, true);
+  return buildRotationCore(
+    members,
+    existing,
+    request,
+    options,
+    true,
+    available,
+  );
 }

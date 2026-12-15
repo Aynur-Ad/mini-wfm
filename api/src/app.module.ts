@@ -1,3 +1,4 @@
+import { LeavesController } from './leaves/leaves.controller.js';
 import { AttachmentsController } from './work-orders/attachments.controller.js';
 import { CommentsController } from './work-orders/comments.controller.js';
 import { DashboardController } from './dashboard/dashboard.controller.js';
@@ -89,6 +90,7 @@ import { WorkforceUsersController } from './workforce_users/workforce_users.cont
     ]),
   ],
   controllers: [
+    LeavesController,
     CommentsController,
     AttachmentsController,
     DashboardController,

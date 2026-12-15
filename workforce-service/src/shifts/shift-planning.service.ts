@@ -1,3 +1,5 @@
+import { Optional } from '@nestjs/common';
+import { LeaveGuard, touchesLeave } from '../leaves/leave-guard.js';
 import { Team } from '../teams/entities/team.entity.js';
 import { In } from 'typeorm';
 import { requestContext } from '../common/logging/request-context.js';
@@ -22,6 +24,7 @@ export class ShiftPlanningService {
   constructor(
     @InjectRepository(Shift) private readonly shifts: Repository<Shift>,
     @Inject(WORK_RULE_OPTIONS) private readonly options: WorkRulesOptions,
+    @Optional() private readonly leaveGuard?: LeaveGuard,
   ) {}
   async rotation(teamId: number, request: RotationRequest) {
     let range: ReturnType<typeof rotationRange>;
@@ -40,14 +43,12 @@ export class ShiftPlanningService {
         message: 'İşlemi yapan kullanıcı bilgisi eksik',
       });
     return this.shifts.manager.transaction(async (manager) => {
-      const team = await manager
-        .getRepository(Team)
-        .findOne({
-          where: { id: teamId },
-          ...(request.apply
-            ? { lock: { mode: 'pessimistic_write' as const } }
-            : {}),
-        });
+      const team = await manager.getRepository(Team).findOne({
+        where: { id: teamId },
+        ...(request.apply
+          ? { lock: { mode: 'pessimistic_write' as const } }
+          : {}),
+      });
       if (!team)
         throw new RpcException({ statusCode: 404, message: 'Ekip bulunamadı' });
       if (!team.isActive)
@@ -73,7 +74,23 @@ export class ShiftPlanningService {
             },
           })
         : [];
-      const plan = buildRotationPlan(members, existing, request, this.options);
+      const leaves =
+        (await this.leaveGuard?.ranges(
+          manager,
+          members.map((m) => m.id),
+          new Date(range.start),
+          new Date(range.end),
+        )) ?? [];
+      const plan = buildRotationPlan(
+        members,
+        existing,
+        request,
+        this.options,
+        (id, start, end) =>
+          !leaves.some(
+            (l) => l.workforceUserId === id && touchesLeave(l, start, end),
+          ),
+      );
       if (request.apply) {
         if (plan.unfilled.length)
           throw new RpcException({
