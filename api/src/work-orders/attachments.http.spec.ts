@@ -47,6 +47,20 @@ describe('MWFM-62 gerçek multipart HTTP', () => {
     role = AccountRole.PLANNER;
     client.send.mockClear();
   });
+  it('Türkçe dosya adı gerçek multipart isteğinden UTF-8 ile TCP mesajına gider', async () => {
+    const name = 'Ekran görüntüsü ışık İĞÜŞÖÇ.png';
+    await request(server)
+      .post('/api/work-orders/2/attachments')
+      .attach('file', Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), {
+        filename: name,
+        contentType: 'image/png',
+      })
+      .expect(201);
+    expect(client.send).toHaveBeenCalledWith(
+      'createWorkOrderAttachment',
+      expect.objectContaining({ originalName: name }),
+    );
+  });
   it('tam 5 MB dosyayı kabul eder', async () => {
     const bytes = Buffer.alloc(MAX_ATTACHMENT_BYTES);
     bytes.set([37, 80, 68, 70]);

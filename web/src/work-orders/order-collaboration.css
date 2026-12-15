@@ -1,0 +1,384 @@
+.order-collaboration {
+  margin-top: 24px;
+  padding: 4px 20px 20px;
+  min-width: 0;
+  color: var(--strong);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+}
+.order-collaboration > .ant-tabs > .ant-tabs-nav {
+  margin: 0 0 18px;
+}
+.order-collaboration .ant-tabs-tab {
+  padding: 16px 2px 13px;
+}
+.collaboration-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.collaboration-tab-icon {
+  display: inline-flex;
+  font-size: 16px;
+}
+.collaboration-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 23px;
+  height: 21px;
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.order-collaboration .ant-tabs-tab-active .collaboration-tab-count {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 25%, var(--line));
+  background: var(--wash);
+}
+.collaboration-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.collaboration-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.collaboration-empty.ant-empty {
+  margin: 18px 0 22px;
+}
+.collaboration-empty .ant-empty-description {
+  color: var(--muted);
+  font-size: 13px;
+}
+.comment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 420px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 1px 3px 1px 1px;
+}
+.comment-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 13px;
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 24%, var(--surface));
+}
+.comment-avatar.ant-avatar {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  color: var(--accent);
+  background: var(--wash);
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, transparent);
+  font-size: 12px;
+  font-weight: 700;
+}
+.comment-content {
+  min-width: 0;
+  flex: 1;
+}
+.comment-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.comment-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  min-width: 0;
+}
+.comment-meta strong {
+  font-size: 13px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+.comment-meta time {
+  color: var(--muted);
+  font-size: 11px;
+}
+.comment-meta small {
+  padding: 1px 5px;
+  color: var(--muted);
+  background: var(--panel);
+  border-radius: 4px;
+  font-size: 10px;
+}
+.comment-row-actions {
+  flex-shrink: 0;
+}
+.comment-row-actions .ant-btn {
+  padding-inline: 6px;
+  height: 26px;
+  font-size: 11px;
+  opacity: 0.8;
+}
+.comment-row:hover .comment-row-actions .ant-btn,
+.comment-row:focus-within .comment-row-actions .ant-btn {
+  opacity: 1;
+}
+.comment-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+  line-height: 1.75;
+  font-size: 13px;
+  color: var(--strong);
+}
+.comment-content > .ant-alert {
+  margin-top: 10px;
+}
+.comment-compose {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+.comment-compose:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.comment-compose .ant-input {
+  padding: 14px 14px 10px;
+  color: var(--strong);
+  font-size: 13px;
+  line-height: 1.7;
+  resize: none;
+  border-radius: 0;
+}
+.comment-compose-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--panel) 50%, var(--surface));
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+.comment-compose-hints {
+  display: flex;
+  flex: 1;
+  min-width: 150px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.comment-compose-hints small,
+.comment-character-count {
+  color: var(--muted);
+  font-size: 11px;
+}
+.comment-character-count {
+  font-variant-numeric: tabular-nums;
+}
+.comment-compose-actions .ant-btn {
+  margin-left: auto;
+  font-size: 12px;
+  border-radius: 8px;
+}
+.comment-compose > .ant-alert {
+  margin: 0 12px 12px;
+}
+.order-collaboration .attachment-uploader .ant-upload.ant-upload-drag {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--wash) 32%, var(--surface));
+  transition:
+    border-color 140ms ease,
+    background 140ms ease;
+}
+.order-collaboration .attachment-uploader .ant-upload.ant-upload-drag:hover,
+.order-collaboration
+  .attachment-uploader
+  .ant-upload.ant-upload-drag:focus-within,
+.order-collaboration .attachment-uploader .ant-upload.ant-upload-drag-hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--wash) 65%, var(--surface));
+}
+.order-collaboration .attachment-uploader .ant-upload-btn {
+  padding: 16px !important;
+}
+.attachment-drop-content {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+}
+.attachment-drop-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  font-size: 25px;
+  color: var(--accent);
+  background: var(--wash);
+  border-radius: 11px;
+}
+.attachment-drop-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.attachment-drop-copy strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--strong);
+}
+.attachment-drop-copy small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.attachment-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.attachment-card {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  transition: border-color 140ms ease;
+}
+.attachment-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.attachment-preview {
+  width: 64px;
+  height: 64px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.attachment-preview .ant-image {
+  width: 64px;
+  height: 64px;
+}
+.attachment-preview img {
+  object-fit: cover;
+}
+.attachment-preview > .anticon {
+  font-size: 30px;
+  color: var(--danger);
+}
+.attachment-preview > span:not(.anticon) {
+  font-size: 10px;
+  text-align: center;
+  color: var(--muted);
+  padding: 3px;
+}
+.attachment-details {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.attachment-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--strong);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.attachment-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.attachment-type {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.attachment-actions.ant-space {
+  flex-wrap: wrap;
+  row-gap: 3px;
+  margin-left: -5px;
+}
+.attachment-actions .ant-btn {
+  font-size: 11px;
+  height: 25px;
+  padding-inline: 5px;
+}
+.attachment-card > .ant-alert {
+  grid-column: 1 / -1;
+}
+@media (max-width: 520px) {
+  .order-collaboration {
+    padding-inline: 14px;
+  }
+  .comment-heading {
+    flex-wrap: wrap;
+  }
+  .comment-row {
+    padding: 10px;
+    gap: 8px;
+  }
+  .attachment-card {
+    gap: 10px;
+    padding: 11px;
+  }
+  .attachment-drop-content {
+    gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .order-collaboration * {
+    transition: none !important;
+  }
+}

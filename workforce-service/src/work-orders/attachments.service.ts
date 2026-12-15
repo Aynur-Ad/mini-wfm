@@ -1,3 +1,4 @@
+import { normalizeAttachmentName } from './attachment-name.js';
 import { Injectable, Logger } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { DataSource } from 'typeorm';
@@ -10,7 +11,7 @@ const view = (a: WorkOrderAttachment) => ({
   id: a.id,
   workOrderId: a.workOrderId,
   uploadedById: a.uploadedById,
-  originalName: a.originalName,
+  originalName: normalizeAttachmentName(a.originalName),
   mimeType: a.mimeType,
   sizeBytes: a.sizeBytes,
   createdAt: a.createdAt,
@@ -42,12 +43,10 @@ export class AttachmentsService {
         message: 'İş emri bulunamadı',
       });
     return (
-      await this.source
-        .getRepository(WorkOrderAttachment)
-        .find({
-          where: { workOrderId },
-          order: { createdAt: 'ASC', id: 'ASC' },
-        })
+      await this.source.getRepository(WorkOrderAttachment).find({
+        where: { workOrderId },
+        order: { createdAt: 'ASC', id: 'ASC' },
+      })
     ).map(view);
   }
   async create(d: {
@@ -85,7 +84,10 @@ export class AttachmentsService {
     const storedName = randomUUID();
     const originalName =
       Array.from(
-        String(d.originalName ?? 'dosya').replace(/[\x00-\x1f\x7f]/g, ''),
+        normalizeAttachmentName(String(d.originalName ?? 'dosya')).replace(
+          /[\x00-\x1f\x7f]/g,
+          '',
+        ),
       )
         .slice(0, 255)
         .join('') || 'dosya';
@@ -93,12 +95,10 @@ export class AttachmentsService {
     try {
       const saved = await this.source.transaction(async (manager) => {
         // İş emri satırı kilidi aynı iş emrine paralel yüklemelerin 10 dosya sınırını aşmasını önler.
-        const order = await manager
-          .getRepository(WorkOrder)
-          .findOne({
-            where: { id: d.workOrderId },
-            lock: { mode: 'pessimistic_write' },
-          });
+        const order = await manager.getRepository(WorkOrder).findOne({
+          where: { id: d.workOrderId },
+          lock: { mode: 'pessimistic_write' },
+        });
         if (!order)
           throw new RpcException({
             statusCode: 404,
@@ -154,7 +154,7 @@ export class AttachmentsService {
       });
     }
     return {
-      originalName: item.originalName,
+      originalName: normalizeAttachmentName(item.originalName),
       mimeType: item.mimeType,
       content: bytes.toString('base64'),
     };
