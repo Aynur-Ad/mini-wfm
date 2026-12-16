@@ -15,7 +15,7 @@ try {
     logging: false,
   });
   await dataSource.initialize();
-  await seedInventory(dataSource);
+  await seedInventory(dataSource, true);
   const result = await seedDemo(dataSource, options);
   console.log(
     `MWFM-47: ${result.inserted} iş emri eklendi, ${result.deleted} demo iş emri silindi. ${result.batches} grup, ${result.elapsedMs} ms.`,

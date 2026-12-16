@@ -1,10 +1,17 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
+import { GraphExportService } from './graph-export.service.js';
 import { DefinitionsService } from './definitions.service.js';
 import type { WarehouseInput, MaterialInput } from './definitions.service.js';
 @Controller()
 export class InventoryController {
-  constructor(private readonly d: DefinitionsService) {}
+  constructor(
+    private readonly d: DefinitionsService,
+    private readonly graph: GraphExportService,
+  ) {}
+  @MessagePattern<string>('exportInventoryGraph') exportGraph() {
+    return this.graph.all();
+  }
   @MessagePattern<string>('listWarehouses') listW(
     @Payload() q: Parameters<DefinitionsService['list']>[1],
   ) {

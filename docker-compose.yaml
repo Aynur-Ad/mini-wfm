@@ -108,6 +108,53 @@ services:
       start_period: 10s
       retries: 20
 
+  neo4j:
+    image: neo4j:5.26-community
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH: neo4j/local_graph_password
+    ports: ["7474:7474", "7687:7687"]
+    volumes: [neo4j_data:/data]
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "cypher-shell -u neo4j -p local_graph_password 'RETURN 1' >/dev/null 2>&1",
+        ]
+      interval: 10s
+      timeout: 8s
+      start_period: 30s
+      retries: 20
+
+  graph-service:
+    profiles: [backend]
+    build: ./graph-service
+    environment:
+      GRAPH_HOST: 0.0.0.0
+      GRAPH_PORT: "4003"
+      NEO4J_URL: http://neo4j:7474
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: local_graph_password
+      RABBITMQ_URL: amqp://mini_wfm:local_dev_only@rabbitmq:5672
+      INVENTORY_QUEUE: inventory_events
+      WORKFORCE_HOST: workforce-service
+      WORKFORCE_PORT: "4001"
+    depends_on:
+      neo4j: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "const s=require('node:net').connect(4003,'127.0.0.1');s.on('connect',()=>s.end());s.on('error',()=>process.exit(1));",
+        ]
+      interval: 5s
+      timeout: 3s
+      start_period: 30s
+      retries: 20
+
   api:
     profiles: [backend]
     build: ./api
@@ -117,6 +164,8 @@ services:
       PORT: "3000"
       WORKFORCE_HOST: workforce-service
       WORKFORCE_PORT: "4001"
+      GRAPH_HOST: graph-service
+      GRAPH_PORT: "4003"
       NOTIFICATION_HOST: notification-service
       NOTIFICATION_PORT: "4002"
     ports:
@@ -140,6 +189,7 @@ services:
       retries: 12
 
 volumes:
+  neo4j_data:
   rabbitmq_data:
   work_order_attachments:
   postgres_data:
