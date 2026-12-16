@@ -108,6 +108,7 @@ describe('İş emri durum/geçmiş service', () => {
     orders.manager.transaction.mockImplementation(
       (work: (m: unknown) => unknown) =>
         work({
+          query: vi.fn().mockResolvedValue([[], 0]),
           getRepository: (entity: unknown) =>
             entity === WorkOrderStatusHistory
               ? history
