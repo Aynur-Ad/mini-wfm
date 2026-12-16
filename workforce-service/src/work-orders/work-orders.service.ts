@@ -11,6 +11,7 @@ import {
   type FaultSelection,
 } from './fault-codes.js';
 import { randomUUID } from 'node:crypto';
+import { InventoryEventsPublisher } from '../inventory/inventory-events.publisher.js';
 import { WorkOrderEventsPublisher } from './events/work-order-events.publisher.js';
 import type { WorkOrderEvent } from './events/work-order-events.js';
 import type { QueryWorkOrdersDto } from './dto/query-work-orders.dto.js';
@@ -46,6 +47,7 @@ export class WorkOrdersService {
     @InjectRepository(WorkOrder) private readonly orders: Repository<WorkOrder>,
     private readonly events?: WorkOrderEventsPublisher,
     private readonly catalog?: FailureCatalogService,
+    private readonly inventoryEvents?: InventoryEventsPublisher,
   ) {}
 
   async create(dto: CreateWorkOrderDto): Promise<WorkOrder> {
@@ -421,6 +423,10 @@ export class WorkOrdersService {
           changedById: actor.id,
         }),
       );
+      await manager.query(
+        'UPDATE workforce.work_order SET material_version=material_version+1 WHERE id=$1',
+        [id],
+      );
       return { saved, fromStatus, workforceUserIds };
     });
     // Buraya sadece COMMIT başarıyla tamamlandıysa ulaşılır (B22).
@@ -446,6 +452,7 @@ export class WorkOrdersService {
         );
       await Promise.all(pending);
     }
+    await this.inventoryEvents?.changed('workOrderMaterialsChanged', id);
     return result.saved;
   }
 

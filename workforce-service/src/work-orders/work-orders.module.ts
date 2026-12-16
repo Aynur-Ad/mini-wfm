@@ -1,3 +1,4 @@
+import { InventoryModule } from '../inventory/inventory.module.js';
 import { WorkOrderAttachment } from './entities/work-order-attachment.entity.js';
 import { AttachmentsController } from './attachments.controller.js';
 import { AttachmentsService } from './attachments.service.js';
@@ -31,6 +32,7 @@ import { WorkOrdersService } from './work-orders.service.js';
 @Module({
   imports: [
     ZonesModule,
+    InventoryModule,
     TypeOrmModule.forFeature([
       WorkOrder,
       WorkOrderComment,
