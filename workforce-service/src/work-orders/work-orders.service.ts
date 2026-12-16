@@ -56,7 +56,7 @@ export class WorkOrdersService {
     const dueAt = new Date(dto.dueAt);
     this.checkDueAt(dueAt);
     const location = this.locationValue(dto.location);
-    return this.orders.manager.transaction(async (manager) => {
+    const created = await this.orders.manager.transaction(async (manager) => {
       await this.checkFaultCodes(dto, manager);
       // SERIAL migration sırasında sahipli sequence üretir. Aynı sequence değerini
       // hem id hem kod için kullanırız; MAX(id)+1 gibi yarışa açık hesap yapılmaz.
@@ -120,6 +120,11 @@ export class WorkOrdersService {
       );
       return order;
     });
+    await this.inventoryEvents?.changed(
+      'workOrderMaterialsChanged',
+      created.id,
+    );
+    return created;
   }
 
   async findAll(dto: QueryWorkOrdersDto = {}) {
