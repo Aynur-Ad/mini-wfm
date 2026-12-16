@@ -1,3 +1,4 @@
+import { OrderMaterials } from "../inventory/order-materials";
 import { OrderCollaboration } from "../work-orders/order-collaboration";
 import { NearbyStaffCard } from "../work-orders/nearby-staff-card";
 import { OrderLocationCard } from "../work-orders/order-location-card";
@@ -317,6 +318,7 @@ function OrderDetails({ id }: { id: number }) {
       <NearbyStaffCard order={order} />
       <FaultCodesCard order={order} />
       <OrderCollaboration id={id} />
+      <OrderMaterials id={id} status={order.status} />
       <section className="order-history" aria-labelledby="history-title">
         <h2 id="history-title">{t("Durum geçmişi")}</h2>
         {history.isPending ? (

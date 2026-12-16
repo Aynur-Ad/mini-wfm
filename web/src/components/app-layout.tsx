@@ -31,6 +31,15 @@ import { roleLabels, useSession } from "../auth/use-session";
 import { toggleTheme, useDarkMode } from "../theme";
 const groups = [
   {
+    name: "Envanter",
+    icon: <ApartmentOutlined />,
+    pages: [
+      { path: "/inventory/warehouses", label: "Depolar" },
+      { path: "/inventory/materials", label: "Malzemeler" },
+      { path: "/inventory/movements", label: "Stok hareketleri" },
+    ],
+  },
+  {
     name: "İzleme ve analiz",
     icon: <BarChartOutlined />,
     pages: [

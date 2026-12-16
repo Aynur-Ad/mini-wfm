@@ -1,3 +1,4 @@
+import { WarehouseOverlay } from "../../inventory/warehouse-overlay";
 import { LiveStaffOverlay } from "../map/live-staff-overlay";
 import { LayersControl, LayerGroup } from "react-leaflet";
 import { Alert, Button } from "antd";
@@ -17,6 +18,7 @@ export function MapZonesLayer({ teamId }: { teamId?: number }) {
           </LayerGroup>
         </LayersControl.Overlay>
         <LiveStaffOverlay teamId={teamId} />
+        <WarehouseOverlay />
       </LayersControl>
       {query.isError && (
         <div className="map-zones-message">

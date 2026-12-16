@@ -1,3 +1,9 @@
+import {
+  InventoryList,
+  WarehouseDetail,
+  MaterialDetail,
+  MovementsPage,
+} from "./inventory/pages";
 import { MapRoute } from "./pages/map/map-route";
 import { FailureCodeAdminPage } from "./pages/failure-code-admin-page";
 import { AccountNotificationsPage } from "./pages/account-notifications-page";
@@ -39,6 +45,17 @@ export const router = createBrowserRouter([
             element: <Navigate to="/dashboard" replace />,
           },
           { path: "dashboard", element: <DashboardPage /> },
+          {
+            path: "inventory/warehouses",
+            element: <InventoryList kind="warehouses" />,
+          },
+          { path: "inventory/warehouses/:id", element: <WarehouseDetail /> },
+          {
+            path: "inventory/materials",
+            element: <InventoryList kind="materials" />,
+          },
+          { path: "inventory/materials/:id", element: <MaterialDetail /> },
+          { path: "inventory/movements", element: <MovementsPage /> },
           { path: "leaves", element: <LeavesPage /> },
           { path: "leaves/:id", element: <LeaveDetailPage /> },
           {
