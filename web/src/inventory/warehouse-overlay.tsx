@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { LayersControl, LayerGroup, CircleMarker, Popup } from "react-leaflet";
-import { Link } from "react-router-dom";
+import "./inventory.css";
+import { ReturnLink } from "../components/return-link";
 import { all, inventoryKey, fixedWarehouses } from "./api";
 import type { Warehouse } from "./api";
 export function WarehouseOverlay() {
@@ -22,12 +23,14 @@ export function WarehouseOverlay() {
               fillOpacity: 1,
             }}
           >
-            <Popup>
-              <strong>
+            <Popup className="inventory-map-popup">
+              <strong className="inventory-map-name">
                 {w.code} · {w.name}
               </strong>
               <br />
-              <Link to={"/inventory/warehouses/" + w.id}>Depo detayını aç</Link>
+              <ReturnLink to={"/inventory/warehouses/" + w.id}>
+                Depo detayını aç
+              </ReturnLink>
             </Popup>
           </CircleMarker>
         ))}

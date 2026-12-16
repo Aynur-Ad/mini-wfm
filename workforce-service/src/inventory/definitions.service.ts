@@ -194,6 +194,7 @@ export class DefinitionsService {
         l.toWarehouseId === id ||
         ids.has(l.toWarehouseId) ||
         typeof l.transferHours !== 'number' ||
+        !Number.isFinite(l.transferHours) ||
         l.transferHours < 0.5 ||
         l.transferHours > 72 ||
         Math.abs(l.transferHours * 100 - Math.round(l.transferHours * 100)) >
@@ -244,6 +245,7 @@ export class DefinitionsService {
         if (seen.has(item.componentId)) bad(400, 'Tekrarlanan bileşen');
         seen.add(item.componentId);
         const child = await this.material(m, item.componentId);
+        if (!child.active) bad(400, 'Pasif malzeme kit bileşeni olamaz');
         quantity(item.quantity, child.unit);
         if (item.componentId === id) bad(409, 'Malzeme ağacında döngü oluşur');
       }
@@ -284,6 +286,7 @@ export class DefinitionsService {
           positiveId(other);
           if (other === id) bad(400, 'Kendine muadil olamaz');
           const sub = await this.material(m, other);
+          if (!sub.active) bad(400, 'Pasif malzeme muadil seçilemez');
           if (original.unit !== sub.unit || original.isKit || sub.isKit)
             bad(400, 'Muadiller aynı birimde, kit olmayan malzemeler olmalı');
         }

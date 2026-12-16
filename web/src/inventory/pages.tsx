@@ -1,6 +1,24 @@
+import "./inventory.css";
+import {
+  StatusBadge,
+  StockBadge,
+  Truncate,
+  QuantityField,
+  InventoryEmpty,
+  Refresh,
+} from "./ui";
+import { validPage, numberText, quantityError } from "./policy";
+import {
+  PlusOutlined,
+  EditOutlined,
+  DeleteOutlined,
+  ClearOutlined,
+  SaveOutlined,
+} from "@ant-design/icons";
+import { ReturnLink } from "../components/return-link";
 import { useInventoryOptions } from "./options";
 import { useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
@@ -15,10 +33,10 @@ import {
   Space,
   Table,
   Tabs,
-  Tag,
   Tree,
   Popconfirm,
   Spin,
+  message,
 } from "antd";
 import type { DataNode } from "antd/es/tree";
 import dayjs from "dayjs";
@@ -41,15 +59,26 @@ export function InventoryError({ error }: { error: unknown }) {
   ) : null;
 }
 export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
+  const [notice, holder] = message.useMessage();
   const { account } = useSession(),
     admin = account.data?.role === "ADMIN";
   const [params, setParams] = useSearchParams(),
-    page = Number(params.get("page")) || 1,
+    page = validPage(params.get("page")),
     search = params.get("search") ?? "";
+  const active =
+    params.get("active") === "true"
+      ? true
+      : params.get("active") === "false"
+        ? false
+        : undefined;
   const query = useQuery({
-    queryKey: [...inventoryKey, kind, page, search],
+    queryKey: [...inventoryKey, kind, page, search, active],
     queryFn: ({ signal }) =>
-      get<Page<Warehouse | Material>>("/" + kind, { page, search }, signal),
+      get<Page<Warehouse | Material>>(
+        "/" + kind,
+        { page, search, active },
+        signal,
+      ),
   });
   const [editing, setEditing] = useState<
     Warehouse | Material | null | undefined
@@ -63,21 +92,44 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
     enabled: kind === "warehouses",
   });
   const save = useMutation({
-    mutationFn: async (v: Record<string, unknown>) =>
-      editing
-        ? http.put("/" + kind + "/" + editing.id, v)
-        : http.post("/" + kind, v),
+    mutationFn: async (v: Record<string, unknown>) => {
+      const payload =
+        kind === "warehouses"
+          ? {
+              code: v.code,
+              name: v.name,
+              active: v.active,
+              type: v.type,
+              teamId: v.type === "VEHICLE" ? v.teamId : null,
+              location: v.type === "VEHICLE" ? null : v.location,
+            }
+          : {
+              code: v.code,
+              name: v.name,
+              active: v.active,
+              unit: v.unit,
+              isKit: v.isKit,
+            };
+      return editing
+        ? http.put("/" + kind + "/" + editing.id, payload)
+        : http.post("/" + kind, payload);
+    },
     onSuccess: async () => {
       setEditing(undefined);
+      notice.success("İşlem kaydedildi.");
       await client.invalidateQueries({ queryKey: inventoryKey });
     },
   });
   const remove = useMutation({
     mutationFn: (id: number) => http.delete("/" + kind + "/" + id),
-    onSuccess: () => client.invalidateQueries({ queryKey: inventoryKey }),
+    onSuccess: () => {
+      notice.success("İşlem kaydedildi.");
+      return client.invalidateQueries({ queryKey: inventoryKey });
+    },
   });
   return (
-    <section>
+    <section className="inventory-page">
+      {holder}
       <PageHeader
         title={kind === "warehouses" ? "Depolar" : "Malzemeler"}
         back="smart"
@@ -89,6 +141,7 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
           admin && (
             <Button
               type="primary"
+              icon={<PlusOutlined aria-hidden />}
               onClick={() => {
                 form.resetFields();
                 form.setFieldsValue({
@@ -101,20 +154,71 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
                 setEditing(null);
               }}
             >
-              Yeni kayıt
+              {kind === "warehouses" ? "Yeni depo" : "Yeni malzeme"}
             </Button>
           )
         }
       />
       <InventoryError error={query.error || remove.error} />
-      <Input.Search
-        aria-label="Ara"
-        placeholder="Kod veya ad ara"
-        defaultValue={search}
-        onSearch={(v) => setParams({ search: v })}
-        style={{ maxWidth: 400, marginBottom: 16 }}
-      />
+      <p className="inventory-description">
+        {kind === "warehouses"
+          ? "Depo tanımlarını, ekip bağlantılarını ve stokları yönetin."
+          : "Malzeme tanımlarını, kit içeriklerini ve yönlü muadilleri yönetin."}
+      </p>
+      <div className="inventory-toolbar inventory-card">
+        <Input.Search
+          key={search}
+          aria-label="Kod veya ad ara"
+          placeholder="Kod veya ad ile arayın"
+          defaultValue={search}
+          allowClear
+          onSearch={(v) =>
+            setParams((p) => {
+              const n = new URLSearchParams(p);
+              n.delete("page");
+              if (v.trim()) n.set("search", v.trim());
+              else n.delete("search");
+              return n;
+            })
+          }
+        />
+        <Select
+          aria-label="Durum"
+          placeholder="Tüm durumlar"
+          allowClear
+          value={active}
+          onChange={(v) =>
+            setParams((p) => {
+              const n = new URLSearchParams(p);
+              n.delete("page");
+              if (v === undefined) n.delete("active");
+              else n.set("active", String(v));
+              return n;
+            })
+          }
+          options={[
+            { value: true, label: "Aktif" },
+            { value: false, label: "Pasif" },
+          ]}
+        />
+        <Button
+          icon={<ClearOutlined aria-hidden />}
+          onClick={() => setParams({})}
+        >
+          Filtreleri temizle
+        </Button>
+        <Refresh
+          loading={query.isFetching}
+          onClick={() => void query.refetch()}
+        />
+      </div>
       <Table<Warehouse | Material>
+        scroll={{ x: 800 }}
+        locale={{
+          emptyText: (
+            <InventoryEmpty text="Filtrelere uygun kayıt bulunamadı." />
+          ),
+        }}
         rowKey="id"
         loading={query.isPending}
         dataSource={query.data?.data}
@@ -122,16 +226,33 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
           current: page,
           total: query.data?.total,
           pageSize: 10,
-          onChange: (n) => setParams({ search, page: String(n) }),
+          showSizeChanger: false,
+          showTotal: (n: number) => `${n} kayıt`,
+          onChange: (n) =>
+            setParams((p) => {
+              const next = new URLSearchParams(p);
+              next.set("page", String(n));
+              return next;
+            }),
         }}
         columns={[
           {
             title: "Kod",
             render: (_, r) => (
-              <Link to={"/inventory/" + kind + "/" + r.id}>{r.code}</Link>
+              <ReturnLink
+                className="inventory-link"
+                to={"/inventory/" + kind + "/" + r.id}
+              >
+                {r.code}
+              </ReturnLink>
             ),
           },
-          { title: "Ad", dataIndex: "name" },
+          {
+            title: "Ad",
+            dataIndex: "name",
+            width: 300,
+            render: (v) => <Truncate text={v} />,
+          },
           {
             title: "Tür / Birim",
             render: (_, r) =>
@@ -141,11 +262,7 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
           },
           {
             title: "Durum",
-            render: (_, r) => (
-              <Tag color={r.active ? "green" : "default"}>
-                {r.active ? "Aktif" : "Pasif"}
-              </Tag>
-            ),
+            render: (_, r) => <StatusBadge active={r.active} />,
           },
           ...(admin
             ? [
@@ -154,6 +271,8 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
                   render: (_: unknown, r: Warehouse | Material) => (
                     <Space>
                       <Button
+                        type="text"
+                        icon={<EditOutlined aria-hidden />}
                         onClick={() => {
                           form.setFieldsValue(r);
                           save.reset();
@@ -164,9 +283,22 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
                       </Button>
                       <Popconfirm
                         title="Kayıt silinsin mi?"
-                        onConfirm={() => remove.mutateAsync(r.id)}
+                        okText="Sil"
+                        cancelText="Vazgeç"
+                        onConfirm={() =>
+                          remove.mutateAsync(r.id).catch(() => undefined)
+                        }
                       >
-                        <Button danger>Sil</Button>
+                        <Button
+                          type="text"
+                          danger
+                          icon={<DeleteOutlined aria-hidden />}
+                          loading={
+                            remove.isPending && remove.variables === r.id
+                          }
+                        >
+                          Sil
+                        </Button>
                       </Popconfirm>
                     </Space>
                   ),
@@ -176,9 +308,21 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
         ]}
       />
       <Modal
-        title="Envanter kaydı"
+        className="inventory-modal"
+        width={580}
+        title={
+          (editing ? "Düzenle · " : "Yeni ") +
+          (kind === "warehouses" ? "depo" : "malzeme")
+        }
+        okText={editing ? "Kaydet" : "Oluştur"}
+        cancelText="Vazgeç"
         open={editing !== undefined}
-        onCancel={() => setEditing(undefined)}
+        onCancel={() => {
+          if (!save.isPending) setEditing(undefined);
+        }}
+        mask={{ closable: !save.isPending }}
+        closable={!save.isPending}
+        cancelButtonProps={{ disabled: save.isPending }}
         onOk={() => form.submit()}
         confirmLoading={save.isPending}
         destroyOnHidden
@@ -188,20 +332,38 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
           <Form.Item
             name="code"
             label="Kod"
-            rules={[{ required: true, whitespace: true, max: 40 }]}
+            rules={[
+              {
+                required: true,
+                whitespace: true,
+                max: 40,
+                message: "1–40 karakterlik bir kod girin.",
+              },
+            ]}
           >
             <Input />
           </Form.Item>
           <Form.Item
             name="name"
             label="Ad"
-            rules={[{ required: true, whitespace: true, max: 160 }]}
+            rules={[
+              {
+                required: true,
+                whitespace: true,
+                max: 160,
+                message: "1–160 karakterlik bir ad girin.",
+              },
+            ]}
           >
             <Input />
           </Form.Item>
           {kind === "warehouses" ? (
             <>
-              <Form.Item name="type" label="Tür" rules={[{ required: true }]}>
+              <Form.Item
+                name="type"
+                label="Tür"
+                rules={[{ required: true, message: "Bu alanı doldurun." }]}
+              >
                 <Select
                   options={Object.entries(typeLabels).map(([value, label]) => ({
                     value,
@@ -215,10 +377,16 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
                     <Form.Item
                       name="teamId"
                       label="Ekip"
-                      rules={[{ required: true }]}
+                      rules={[
+                        { required: true, message: "Bu alanı doldurun." },
+                      ]}
                       preserve={false}
                     >
                       <Select
+                        showSearch
+                        optionFilterProp="label"
+                        placeholder="Aktif ekip seçin"
+                        loading={teams.isPending}
                         options={teams.data?.map((t) => ({
                           value: t.id,
                           label: t.name,
@@ -230,7 +398,9 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
                       <Form.Item
                         name={["location", "lat"]}
                         label="Enlem"
-                        rules={[{ required: true }]}
+                        rules={[
+                          { required: true, message: "Bu alanı doldurun." },
+                        ]}
                         preserve={false}
                       >
                         <InputNumber min={-90} max={90} />
@@ -238,7 +408,9 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
                       <Form.Item
                         name={["location", "lng"]}
                         label="Boylam"
-                        rules={[{ required: true }]}
+                        rules={[
+                          { required: true, message: "Bu alanı doldurun." },
+                        ]}
                         preserve={false}
                       >
                         <InputNumber min={-180} max={180} />
@@ -250,7 +422,11 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
             </>
           ) : (
             <>
-              <Form.Item name="unit" label="Birim" rules={[{ required: true }]}>
+              <Form.Item
+                name="unit"
+                label="Birim"
+                rules={[{ required: true, message: "Bu alanı doldurun." }]}
+              >
                 <Select
                   disabled={!!editing}
                   options={Object.entries(unitLabels).map(([value, label]) => ({
@@ -273,15 +449,26 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
   );
 }
 export function WarehouseDetail() {
+  const [notice, holder] = message.useMessage();
   const id = Number(useParams().id),
     { account } = useSession(),
     write = !!account.data && account.data.role !== "VIEWER",
     admin = account.data?.role === "ADMIN";
   const { warehouses, materials } = useInventoryOptions();
-  const [search, setSearch] = useState(""),
-    [hideZero, setHideZero] = useState(false),
-    [page, setPage] = useState(1),
-    [operation, setOperation] = useState<string>();
+  const [stockParams, setStockParams] = useSearchParams();
+  const search = stockParams.get("search") ?? "",
+    hideZero = stockParams.get("hideZero") === "true",
+    page = validPage(stockParams.get("page"));
+  function stockFilter(key: string, value: string) {
+    setStockParams((p) => {
+      const n = new URLSearchParams(p);
+      n.delete("page");
+      if (value) n.set(key, value);
+      else n.delete(key);
+      return n;
+    });
+  }
+  const [operation, setOperation] = useState<string>();
   const [form] = Form.useForm(),
     [linksForm] = Form.useForm(),
     client = useQueryClient();
@@ -299,6 +486,19 @@ export function WarehouseDetail() {
         signal,
       ),
   });
+  const selectedMaterial = Form.useWatch("materialId", form);
+  const needsStock = operation === "out" || operation === "transfer";
+  const available = useQuery({
+    queryKey: [...inventoryKey, "available-stock", id],
+    queryFn: () =>
+      all<Stock>("/warehouses/" + id + "/stock", { hideZero: true }),
+    enabled: needsStock,
+  });
+  const quantityAvailable =
+    needsStock && available.isSuccess
+      ? (available.data.find((s) => s.materialId === selectedMaterial)
+          ?.quantity ?? 0)
+      : undefined;
   const move = useMutation({
     mutationFn: (v: Record<string, unknown>) =>
       http.post(
@@ -309,16 +509,21 @@ export function WarehouseDetail() {
       ),
     onSuccess: async () => {
       setOperation(undefined);
+      notice.success("İşlem kaydedildi.");
       await client.invalidateQueries({ queryKey: inventoryKey });
     },
   });
   const links = useMutation({
     mutationFn: (v: { items: Warehouse["links"] }) =>
       http.put("/warehouses/" + id + "/links", v),
-    onSuccess: () => client.invalidateQueries({ queryKey: inventoryKey }),
+    onSuccess: () => {
+      notice.success("İşlem kaydedildi.");
+      return client.invalidateQueries({ queryKey: inventoryKey });
+    },
   });
   return (
-    <section>
+    <section className="inventory-page">
+      {holder}
       <PageHeader
         title={detail.data?.name ?? "Depo"}
         back="smart"
@@ -327,20 +532,77 @@ export function WarehouseDetail() {
           { label: detail.data?.code ?? "Depo" },
         ]}
       />
-      <InventoryError error={detail.error || stock.error} />
-      <Space wrap>
+      <InventoryError
+        error={
+          detail.error || stock.error || materials.error || warehouses.error
+        }
+      />
+      <div className="inventory-card">
+        {detail.isPending ? (
+          <Spin />
+        ) : (
+          detail.data && (
+            <dl className="inventory-overview">
+              <div>
+                <dt>Depo kodu</dt>
+                <dd>{detail.data.code}</dd>
+              </div>
+              <div>
+                <dt>Depo türü</dt>
+                <dd>{typeLabels[detail.data.type]}</dd>
+              </div>
+              <div>
+                <dt>Durum</dt>
+                <dd>
+                  <StatusBadge active={detail.data.active} />
+                </dd>
+              </div>
+              <div>
+                <dt>{detail.data.teamId ? "Bağlı ekip" : "Konum"}</dt>
+                <dd>
+                  {detail.data.teamId ? (
+                    <ReturnLink to={"/teams/" + detail.data.teamId}>
+                      Ekip #{detail.data.teamId}
+                    </ReturnLink>
+                  ) : detail.data.location ? (
+                    detail.data.location.lat.toLocaleString("tr-TR", {
+                      maximumFractionDigits: 6,
+                    }) +
+                    " / " +
+                    detail.data.location.lng.toLocaleString("tr-TR", {
+                      maximumFractionDigits: 6,
+                    })
+                  ) : (
+                    "—"
+                  )}
+                </dd>
+              </div>
+            </dl>
+          )
+        )}
+      </div>
+      {detail.data && !detail.data.active && (
+        <Alert
+          showIcon
+          type="info"
+          title="Bu depo pasif. Stok hareketi oluşturmak için önce depoyu aktifleştirin."
+        />
+      )}
+      <div className="inventory-toolbar inventory-card">
         <Input.Search
+          key={search}
+          defaultValue={search}
+          allowClear
+          aria-label="Stokta ara"
           placeholder="Stokta ara"
           onSearch={(v) => {
-            setPage(1);
-            setSearch(v);
+            stockFilter("search", v.trim());
           }}
         />
         <Checkbox
           checked={hideZero}
           onChange={(e) => {
-            setHideZero(e.target.checked);
-            setPage(1);
+            stockFilter("hideZero", e.target.checked ? "true" : "");
           }}
         >
           Sıfır stokları gizle
@@ -349,37 +611,71 @@ export function WarehouseDetail() {
           ["in", "out", "transfer"].map((k, i) => (
             <Button
               key={k}
+              type={k === "in" ? "primary" : "default"}
+              disabled={!detail.data?.active}
               onClick={() => {
                 form.resetFields();
                 move.reset();
                 setOperation(k);
               }}
             >
-              {["Giriş", "Çıkış", "Transfer"][i]}
+              {["Stok girişi", "Stok çıkışı", "Transfer"][i]}
             </Button>
           ))}
-      </Space>
+        <Refresh
+          loading={stock.isFetching}
+          onClick={() =>
+            void client.invalidateQueries({ queryKey: inventoryKey })
+          }
+        />
+        <Button
+          onClick={() => {
+            setStockParams({});
+          }}
+        >
+          Filtreleri temizle
+        </Button>
+        <ReturnLink to={"/inventory/movements?warehouseId=" + id}>
+          Hareket geçmişi
+        </ReturnLink>
+      </div>
       <Table<Stock>
+        scroll={{ x: 650 }}
+        locale={{ emptyText: <InventoryEmpty text="Stok kaydı bulunamadı." /> }}
         rowKey="materialId"
         loading={stock.isPending}
         dataSource={stock.data?.data}
         pagination={{
           current: page,
           pageSize: 10,
+          showSizeChanger: false,
+          showTotal: (n: number) => `${n} kayıt`,
           total: stock.data?.total,
-          onChange: setPage,
+          onChange: (n) => stockFilter("page", String(n)),
         }}
         columns={[
           {
             title: "Malzeme",
             render: (_, r) => (
-              <Link to={"/inventory/materials/" + r.materialId}>
+              <ReturnLink
+                className="inventory-link"
+                to={"/inventory/materials/" + r.materialId}
+              >
                 {r.code} · {r.name}
-              </Link>
+              </ReturnLink>
             ),
           },
-          { title: "Miktar", dataIndex: "quantity" },
+          {
+            title: "Miktar",
+            dataIndex: "quantity",
+            align: "right",
+            render: numberText,
+          },
           { title: "Birim", dataIndex: "unit", render: (v) => unitLabels[v] },
+          {
+            title: "Stok durumu",
+            render: (_, r) => <StockBadge quantity={r.quantity} />,
+          },
         ]}
       />
       {admin && detail.data && (
@@ -388,6 +684,8 @@ export function WarehouseDetail() {
           <InventoryError error={links.error} />
           <Form
             form={linksForm}
+            layout="vertical"
+            key={id}
             initialValues={{ items: detail.data.links }}
             onFinish={(v) => links.mutate(v)}
           >
@@ -395,10 +693,13 @@ export function WarehouseDetail() {
               {(fields, { add, remove }) => (
                 <Space orientation="vertical">
                   {fields.map((f) => (
-                    <Space key={f.key}>
+                    <div className="inventory-form-row" key={f.key}>
                       <Form.Item
                         name={[f.name, "toWarehouseId"]}
-                        rules={[{ required: true }]}
+                        label="Hedef depo"
+                        rules={[
+                          { required: true, message: "Bu alanı doldurun." },
+                        ]}
                       >
                         <Select
                           placeholder="Hedef depo"
@@ -413,7 +714,10 @@ export function WarehouseDetail() {
                       </Form.Item>
                       <Form.Item
                         name={[f.name, "transferHours"]}
-                        rules={[{ required: true }]}
+                        label="Transfer süresi (saat)"
+                        rules={[
+                          { required: true, message: "Bu alanı doldurun." },
+                        ]}
                       >
                         <InputNumber
                           min={0.5}
@@ -422,8 +726,14 @@ export function WarehouseDetail() {
                           addonAfter="saat"
                         />
                       </Form.Item>
-                      <Button onClick={() => remove(f.name)}>Kaldır</Button>
-                    </Space>
+                      <Button
+                        type="text"
+                        danger
+                        icon={<DeleteOutlined aria-hidden />}
+                        aria-label="Bağlantıyı kaldır"
+                        onClick={() => remove(f.name)}
+                      />
+                    </div>
                   ))}
                   <Button onClick={() => add({ transferHours: 1 })}>
                     Bağlantı ekle
@@ -431,13 +741,31 @@ export function WarehouseDetail() {
                 </Space>
               )}
             </Form.List>
-            <Button htmlType="submit" loading={links.isPending}>
-              Bağlantıları kaydet
-            </Button>
+            <div className="inventory-actions">
+              <Button
+                onClick={() =>
+                  linksForm.setFieldsValue({ items: detail.data?.links })
+                }
+              >
+                Vazgeç
+              </Button>
+              <Button
+                type="primary"
+                icon={<SaveOutlined aria-hidden />}
+                htmlType="submit"
+                loading={links.isPending}
+              >
+                Bağlantıları kaydet
+              </Button>
+            </div>
           </Form>
         </>
       )}
       <Modal
+        className="inventory-modal"
+        width={560}
+        okText="Kaydet"
+        cancelText="Vazgeç"
         title={
           operation === "in"
             ? "Stok girişi"
@@ -446,22 +774,65 @@ export function WarehouseDetail() {
               : "Depolar arası transfer"
         }
         open={!!operation}
-        onCancel={() => setOperation(undefined)}
+        onCancel={() => {
+          if (!move.isPending) setOperation(undefined);
+        }}
+        mask={{ closable: !move.isPending }}
+        closable={!move.isPending}
+        cancelButtonProps={{ disabled: move.isPending }}
         onOk={() => form.submit()}
         confirmLoading={move.isPending}
+        okButtonProps={{
+          disabled:
+            !detail.data?.active ||
+            materials.isPending ||
+            !!materials.error ||
+            (needsStock && !available.isSuccess),
+        }}
       >
-        <InventoryError error={move.error} />
+        <InventoryError
+          error={
+            move.error || (needsStock && available.error) || materials.error
+          }
+        />
+        {quantityAvailable !== undefined && (
+          <p className="inventory-help">
+            Mevcut stok:{" "}
+            <strong>
+              {numberText(quantityAvailable)}{" "}
+              {
+                unitLabels[
+                  materials.data?.find((m) => m.id === selectedMaterial)
+                    ?.unit ?? ""
+                ]
+              }
+            </strong>
+          </p>
+        )}
         <Form form={form} layout="vertical" onFinish={(v) => move.mutate(v)}>
           <Form.Item
             name="materialId"
             label="Malzeme"
-            rules={[{ required: true }]}
+            rules={[{ required: true, message: "Bu alanı doldurun." }]}
           >
             <Select
               showSearch
               optionFilterProp="label"
+              placeholder="Malzeme seçin"
+              loading={
+                materials.isPending || (needsStock && available.isPending)
+              }
+              onChange={() => form.setFieldValue("quantity", undefined)}
               options={materials.data
-                ?.filter((m) => m.active && !m.isKit)
+                ?.filter(
+                  (m) =>
+                    m.active &&
+                    !m.isKit &&
+                    (!needsStock ||
+                      available.data?.some(
+                        (s) => s.materialId === m.id && s.quantity > 0,
+                      )),
+                )
                 .map((m) => ({ value: m.id, label: m.code + " · " + m.name }))}
             />
           </Form.Item>
@@ -469,7 +840,7 @@ export function WarehouseDetail() {
             <Form.Item
               name="toWarehouseId"
               label="Hedef depo"
-              rules={[{ required: true }]}
+              rules={[{ required: true, message: "Bu alanı doldurun." }]}
             >
               <Select
                 options={warehouses.data
@@ -481,19 +852,28 @@ export function WarehouseDetail() {
               />
             </Form.Item>
           )}
-          <Form.Item
-            name="quantity"
-            label="Miktar"
-            rules={[{ required: true }]}
-          >
-            <InputNumber min={0.01} precision={2} />
-          </Form.Item>
+          <QuantityField
+            materials={materials.data}
+            available={quantityAvailable}
+          />
           <Form.Item
             name="note"
             label="Not"
-            rules={[{ required: operation === "out", whitespace: true }]}
+            rules={[
+              {
+                required: operation === "out",
+                whitespace: true,
+                message: "Stok çıkışı için açıklama girin.",
+              },
+              { max: 500, message: "Not en fazla 500 karakter olabilir." },
+            ]}
           >
-            <Input.TextArea maxLength={500} />
+            <Input.TextArea
+              placeholder="İşleme ilişkin açıklama"
+              rows={3}
+              showCount
+              maxLength={500}
+            />
           </Form.Item>
         </Form>
       </Modal>
@@ -501,6 +881,7 @@ export function WarehouseDetail() {
   );
 }
 export function MaterialDetail() {
+  const [notice, holder] = message.useMessage();
   const id = Number(useParams().id),
     admin = useSession().account.data?.role === "ADMIN",
     client = useQueryClient();
@@ -522,6 +903,10 @@ export function MaterialDetail() {
           unit: string;
         }[];
       }>("/materials/" + id + "/bom", { quantity }, signal),
+    enabled:
+      !!detail.data &&
+      !quantityError(quantity, detail.data.unit) &&
+      quantity <= 1000000,
   });
   const impact = useQuery({
     queryKey: [...inventoryKey, "impact", id],
@@ -537,22 +922,43 @@ export function MaterialDetail() {
   const components = useMutation({
     mutationFn: (v: { items: Material["components"] }) =>
       http.put("/materials/" + id + "/components", v),
-    onSuccess: () => client.invalidateQueries({ queryKey: inventoryKey }),
+    onSuccess: () => {
+      notice.success("İşlem kaydedildi.");
+      return client.invalidateQueries({ queryKey: inventoryKey });
+    },
   });
   const subs = useMutation({
     mutationFn: (v: { ids: number[] }) =>
       http.put("/materials/" + id + "/substitutes", v),
-    onSuccess: () => client.invalidateQueries({ queryKey: inventoryKey }),
+    onSuccess: () => {
+      notice.success("İşlem kaydedildi.");
+      return client.invalidateQueries({ queryKey: inventoryKey });
+    },
   });
   const allDetails = useQuery({
-    queryKey: [...inventoryKey, "tree-details", id, materials.data?.length],
-    queryFn: async () =>
-      Promise.all(
-        (materials.data ?? [])
-          .filter((m) => m.isKit)
-          .map((m) => get<Material>("/materials/" + m.id)),
-      ),
-    enabled: !!materials.data,
+    queryKey: [...inventoryKey, "tree-details", id, detail.dataUpdatedAt],
+    queryFn: async ({ signal }) => {
+      const rows = new Map<number, Material>();
+      async function visit(row: Material): Promise<void> {
+        if (rows.has(row.id)) return;
+        rows.set(row.id, row);
+        await Promise.all(
+          (row.components ?? []).map(async (c) => {
+            if (!rows.has(c.componentId))
+              await visit(
+                await get<Material>(
+                  "/materials/" + c.componentId,
+                  undefined,
+                  signal,
+                ),
+              );
+          }),
+        );
+      }
+      if (detail.data) await visit(detail.data);
+      return [...rows.values()];
+    },
+    enabled: !!detail.data,
   });
   const map = new Map(
     [...(materials.data ?? []), ...(allDetails.data ?? [])].map((m) => [
@@ -567,7 +973,7 @@ export function MaterialDetail() {
       title:
         (m?.code ?? "Malzeme") +
         " · " +
-        amount +
+        numberText(amount) +
         " " +
         unitLabels[m?.unit ?? "PIECE"],
       children: path.includes(mid)
@@ -580,7 +986,8 @@ export function MaterialDetail() {
   if (detail.isPending) return <Spin />;
   const m = detail.data;
   return (
-    <section>
+    <section className="inventory-page">
+      {holder}
       <PageHeader
         title={m?.name ?? "Malzeme"}
         back="smart"
@@ -589,7 +996,33 @@ export function MaterialDetail() {
           { label: m?.code ?? "Malzeme" },
         ]}
       />
-      <InventoryError error={detail.error} />
+      <InventoryError
+        error={detail.error || materials.error || allDetails.error}
+      />
+      {m && (
+        <div className="inventory-card">
+          <dl className="inventory-overview">
+            <div>
+              <dt>Malzeme kodu</dt>
+              <dd>{m.code}</dd>
+            </div>
+            <div>
+              <dt>Birim</dt>
+              <dd>{unitLabels[m.unit]}</dd>
+            </div>
+            <div>
+              <dt>Yapı</dt>
+              <dd>{m.isKit ? "Kit" : "Alt malzeme"}</dd>
+            </div>
+            <div>
+              <dt>Durum</dt>
+              <dd>
+                <StatusBadge active={m.active} />
+              </dd>
+            </div>
+          </dl>
+        </div>
+      )}
       {m && (
         <Tabs
           items={[
@@ -600,6 +1033,7 @@ export function MaterialDetail() {
                 <>
                   <InputNumber
                     aria-label="Kit miktarı"
+                    max={1000000}
                     min={m.unit === "PIECE" ? 1 : 0.01}
                     precision={m.unit === "PIECE" ? 0 : 2}
                     value={quantity}
@@ -614,10 +1048,21 @@ export function MaterialDetail() {
                   <Table
                     rowKey="materialId"
                     dataSource={bom.data?.leaves}
+                    loading={bom.isFetching}
+                    locale={{
+                      emptyText: (
+                        <InventoryEmpty text="Gösterilecek ihtiyaç bulunamadı." />
+                      ),
+                    }}
                     pagination={false}
                     columns={[
                       { title: "Alt malzeme toplamı", dataIndex: "code" },
-                      { title: "Miktar", dataIndex: "quantity" },
+                      {
+                        title: "Miktar",
+                        dataIndex: "quantity",
+                        align: "right",
+                        render: numberText,
+                      },
                       {
                         title: "Birim",
                         dataIndex: "unit",
@@ -631,6 +1076,8 @@ export function MaterialDetail() {
                       <InventoryError error={components.error} />
                       <Form
                         form={form}
+                        layout="vertical"
+                        key={id}
                         initialValues={{ items: m.components }}
                         onFinish={(v) => components.mutate(v)}
                       >
@@ -638,10 +1085,16 @@ export function MaterialDetail() {
                           {(fields, { add, remove }) => (
                             <Space orientation="vertical">
                               {fields.map((f) => (
-                                <Space key={f.key}>
+                                <div className="inventory-form-row" key={f.key}>
                                   <Form.Item
                                     name={[f.name, "componentId"]}
-                                    rules={[{ required: true }]}
+                                    label="Bileşen"
+                                    rules={[
+                                      {
+                                        required: true,
+                                        message: "Bu alanı doldurun.",
+                                      },
+                                    ]}
                                   >
                                     <Select
                                       style={{ width: 240 }}
@@ -654,16 +1107,23 @@ export function MaterialDetail() {
                                         }))}
                                     />
                                   </Form.Item>
-                                  <Form.Item
+                                  <QuantityField
                                     name={[f.name, "quantity"]}
-                                    rules={[{ required: true }]}
-                                  >
-                                    <InputNumber min={0.01} precision={2} />
-                                  </Form.Item>
-                                  <Button onClick={() => remove(f.name)}>
-                                    Kaldır
-                                  </Button>
-                                </Space>
+                                    materialName={[
+                                      "items",
+                                      f.name,
+                                      "componentId",
+                                    ]}
+                                    materials={materials.data}
+                                  />
+                                  <Button
+                                    type="text"
+                                    danger
+                                    icon={<DeleteOutlined aria-hidden />}
+                                    aria-label="Bileşeni kaldır"
+                                    onClick={() => remove(f.name)}
+                                  />
+                                </div>
                               ))}
                               <Button onClick={() => add({ quantity: 1 })}>
                                 Bileşen ekle
@@ -671,12 +1131,23 @@ export function MaterialDetail() {
                             </Space>
                           )}
                         </Form.List>
-                        <Button
-                          htmlType="submit"
-                          loading={components.isPending}
-                        >
-                          İçeriği kaydet
-                        </Button>
+                        <div className="inventory-actions">
+                          <Button
+                            onClick={() =>
+                              form.setFieldsValue({ items: m.components })
+                            }
+                          >
+                            Vazgeç
+                          </Button>
+                          <Button
+                            type="primary"
+                            htmlType="submit"
+                            icon={<SaveOutlined aria-hidden />}
+                            loading={components.isPending}
+                          >
+                            İçeriği kaydet
+                          </Button>
+                        </div>
                       </Form>
                     </>
                   )}
@@ -715,9 +1186,25 @@ export function MaterialDetail() {
                       />
                     </Form.Item>
                     {admin && !m.isKit && (
-                      <Button htmlType="submit" loading={subs.isPending}>
-                        Muadilleri kaydet
-                      </Button>
+                      <div className="inventory-actions">
+                        <Button
+                          onClick={() =>
+                            subForm.setFieldsValue({
+                              ids: m.substitutes.map((s) => s.substituteId),
+                            })
+                          }
+                        >
+                          Vazgeç
+                        </Button>
+                        <Button
+                          type="primary"
+                          htmlType="submit"
+                          icon={<SaveOutlined aria-hidden />}
+                          loading={subs.isPending}
+                        >
+                          Muadilleri kaydet
+                        </Button>
+                      </div>
                     )}
                   </Form>
                 </>
@@ -738,15 +1225,24 @@ export function MaterialDetail() {
                       {
                         title: "Etkilenen kit",
                         render: (_, r) => (
-                          <Link to={"/inventory/materials/" + r.materialId}>
+                          <ReturnLink
+                            className="inventory-link"
+                            to={"/inventory/materials/" + r.materialId}
+                          >
                             {r.code}
-                          </Link>
+                          </ReturnLink>
                         ),
                       },
                       { title: "Adım", dataIndex: "steps" },
                     ]}
                   />
-                  <p>Toplam ihtiyaç: {impact.data?.totalQuantity ?? 0}</p>
+                  <p className="inventory-help">
+                    Toplam ihtiyaç:{" "}
+                    <strong>
+                      {numberText(impact.data?.totalQuantity)}{" "}
+                      {unitLabels[m.unit]}
+                    </strong>
+                  </p>
                   <Table
                     rowKey="workOrderId"
                     dataSource={impact.data?.workOrders}
@@ -755,12 +1251,20 @@ export function MaterialDetail() {
                       {
                         title: "Açık iş emri",
                         render: (_, r) => (
-                          <Link to={"/work-orders/" + r.workOrderId}>
+                          <ReturnLink
+                            className="inventory-link"
+                            to={"/work-orders/" + r.workOrderId}
+                          >
                             {r.code}
-                          </Link>
+                          </ReturnLink>
                         ),
                       },
-                      { title: "Miktar", dataIndex: "quantity" },
+                      {
+                        title: "Miktar",
+                        dataIndex: "quantity",
+                        align: "right",
+                        render: numberText,
+                      },
                     ]}
                   />
                 </>
@@ -791,13 +1295,13 @@ export function MovementsPage() {
     });
   }
   return (
-    <section>
+    <section className="inventory-page">
       <PageHeader
         title="Stok hareketleri"
         back="smart"
         crumbs={[{ label: "Envanter" }, { label: "Stok hareketleri" }]}
       />
-      <Space wrap>
+      <div className="inventory-toolbar inventory-card">
         <Select
           aria-label="Depo"
           placeholder="Depo"
@@ -841,26 +1345,55 @@ export function MovementsPage() {
         />
         <DatePicker
           aria-label="Başlangıç"
+          format="DD.MM.YYYY"
+          disabledDate={(d) =>
+            !!filters.to && d.isAfter(dayjs(filters.to), "day")
+          }
           placeholder="Başlangıç"
           value={filters.from ? dayjs(filters.from) : null}
           onChange={(v) => filter("from", v?.format("YYYY-MM-DD"))}
         />
         <DatePicker
           aria-label="Bitiş"
+          format="DD.MM.YYYY"
+          disabledDate={(d) =>
+            !!filters.from && d.isBefore(dayjs(filters.from), "day")
+          }
           placeholder="Bitiş"
           value={filters.to ? dayjs(filters.to) : null}
           onChange={(v) => filter("to", v?.format("YYYY-MM-DD"))}
         />
-        <Button onClick={() => setParams({})}>Filtreleri sıfırla</Button>
-      </Space>
-      <InventoryError error={query.error} />
+        <Button
+          icon={<ClearOutlined aria-hidden />}
+          onClick={() => setParams({})}
+        >
+          Filtreleri temizle
+        </Button>
+        <Refresh
+          loading={query.isFetching}
+          onClick={() => void query.refetch()}
+        />
+      </div>
+      <InventoryError
+        error={
+          query.error || options.warehouses.error || options.materials.error
+        }
+      />
       <Table<Movement>
+        scroll={{ x: 1150 }}
+        locale={{
+          emptyText: (
+            <InventoryEmpty text="Bu filtrelerde stok hareketi bulunamadı." />
+          ),
+        }}
         rowKey="id"
         loading={query.isPending}
         dataSource={query.data?.data}
         pagination={{
           current: Number(filters.page),
           pageSize: 10,
+          showSizeChanger: false,
+          showTotal: (n: number) => `${n} kayıt`,
           total: query.data?.total,
           onChange: (n) => filter("page", n),
         }}
@@ -870,13 +1403,87 @@ export function MovementsPage() {
             dataIndex: "createdAt",
             render: (v) => dayjs(v).format("DD.MM.YYYY HH:mm"),
           },
-          { title: "Tür", dataIndex: "type" },
-          { title: "Malzeme", dataIndex: "materialCode" },
-          { title: "Kaynak", dataIndex: "fromCode" },
-          { title: "Hedef", dataIndex: "toCode" },
-          { title: "Miktar", dataIndex: "quantity" },
-          { title: "İşlemi yapan", dataIndex: "actorName" },
-          { title: "Not", dataIndex: "note" },
+          {
+            title: "Tür",
+            dataIndex: "type",
+            render: (v) => (
+              <span
+                className={
+                  "inventory-badge " +
+                  (v === "IN"
+                    ? "inventory-badge--success"
+                    : v === "OUT"
+                      ? "inventory-badge--danger"
+                      : "inventory-badge--quiet")
+                }
+              >
+                {{
+                  IN: "Stok girişi",
+                  OUT: "Stok çıkışı",
+                  TRANSFER: "Transfer",
+                  CONSUME: "İş emrinde kullanım",
+                }[v as string] ?? v}
+              </span>
+            ),
+          },
+          {
+            title: "Malzeme",
+            render: (_, r) => (
+              <ReturnLink to={"/inventory/materials/" + r.materialId}>
+                {r.materialCode}
+              </ReturnLink>
+            ),
+          },
+          {
+            title: "Kaynak",
+            render: (_, r) =>
+              r.fromWarehouseId ? (
+                <ReturnLink to={"/inventory/warehouses/" + r.fromWarehouseId}>
+                  {r.fromCode}
+                </ReturnLink>
+              ) : (
+                "—"
+              ),
+          },
+          {
+            title: "Hedef",
+            render: (_, r) =>
+              r.toWarehouseId ? (
+                <ReturnLink to={"/inventory/warehouses/" + r.toWarehouseId}>
+                  {r.toCode}
+                </ReturnLink>
+              ) : (
+                "—"
+              ),
+          },
+          {
+            title: "Miktar",
+            align: "right",
+            render: (_, r) =>
+              numberText(r.quantity) + " " + (unitLabels[r.unit] ?? ""),
+          },
+          {
+            title: "İşlemi yapan",
+            dataIndex: "actorName",
+            render: (v) => <Truncate text={v} />,
+          },
+          {
+            title: "İş emri",
+            render: (_, r) =>
+              r.workOrderId ? (
+                <ReturnLink to={"/work-orders/" + r.workOrderId}>
+                  #{r.workOrderId}
+                </ReturnLink>
+              ) : (
+                "—"
+              ),
+          },
+          {
+            title: "Not",
+            dataIndex: "note",
+            width: 200,
+            render: (v) => <Truncate text={v} />,
+          },
         ]}
       />
     </section>

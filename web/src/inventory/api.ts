@@ -1,3 +1,4 @@
+import { validPage } from "./policy";
 import { http } from "../api/http";
 export interface Page<T> {
   data: T[];
@@ -39,6 +40,10 @@ export interface Movement {
   materialId: number;
   materialCode: string;
   quantity: number;
+  unit: string;
+  fromWarehouseId: number | null;
+  toWarehouseId: number | null;
+  workOrderId: number | null;
   fromCode: string | null;
   toCode: string | null;
   actorName: string;
@@ -73,7 +78,7 @@ export const typeLabels: Record<string, string> = {
 };
 export function movementFilters(params: URLSearchParams) {
   const q: Record<string, string | number> = {
-    page: Math.max(1, Number(params.get("page")) || 1),
+    page: validPage(params.get("page")),
   };
   for (const key of ["warehouseId", "materialId", "type", "from", "to"]) {
     const v = params.get(key);
