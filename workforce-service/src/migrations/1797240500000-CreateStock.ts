@@ -1,0 +1,13 @@
+import type { MigrationInterface, QueryRunner } from 'typeorm';
+export class CreateStock1797240500000 implements MigrationInterface {
+  async up(q: QueryRunner) {
+    await q.query(
+      `CREATE TABLE workforce.stock(warehouse_id integer REFERENCES workforce.warehouse(id) ON DELETE RESTRICT,material_id integer REFERENCES workforce.material(id) ON DELETE RESTRICT,quantity numeric(14,2) NOT NULL DEFAULT 0 CHECK(quantity>=0),version integer NOT NULL DEFAULT 1,PRIMARY KEY(warehouse_id,material_id));CREATE TABLE workforce.stock_movement(id bigserial PRIMARY KEY,type varchar(10) NOT NULL CHECK(type IN ('IN','OUT','TRANSFER','CONSUME')),material_id integer NOT NULL REFERENCES workforce.material(id) ON DELETE RESTRICT,from_warehouse_id integer REFERENCES workforce.warehouse(id) ON DELETE RESTRICT,to_warehouse_id integer REFERENCES workforce.warehouse(id) ON DELETE RESTRICT,quantity numeric(14,2) NOT NULL CHECK(quantity>0),work_order_id integer REFERENCES workforce.work_order(id) ON DELETE RESTRICT,actor_id integer NOT NULL REFERENCES workforce.account(id) ON DELETE RESTRICT,note varchar(500),created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,CHECK((type='IN' AND from_warehouse_id IS NULL AND to_warehouse_id IS NOT NULL) OR (type IN ('OUT','CONSUME') AND from_warehouse_id IS NOT NULL AND to_warehouse_id IS NULL) OR (type='TRANSFER' AND from_warehouse_id IS NOT NULL AND to_warehouse_id IS NOT NULL AND from_warehouse_id<>to_warehouse_id)),CHECK(type<>'OUT' OR (note IS NOT NULL AND char_length(btrim(note))>0)));CREATE INDEX ON workforce.stock_movement(created_at DESC,id DESC);CREATE INDEX ON workforce.stock_movement(material_id,created_at);CREATE INDEX ON workforce.stock_movement(from_warehouse_id,created_at);CREATE INDEX ON workforce.stock_movement(to_warehouse_id,created_at);CREATE FUNCTION workforce.reject_movement_mutation() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'Stok hareketleri değiştirilemez' USING ERRCODE='23514';END $$;CREATE TRIGGER immutable_stock_movement BEFORE UPDATE OR DELETE ON workforce.stock_movement FOR EACH ROW EXECUTE FUNCTION workforce.reject_movement_mutation();CREATE FUNCTION workforce.validate_stock_leaf() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF (SELECT is_kit FROM workforce.material WHERE id=NEW.material_id) THEN RAISE EXCEPTION 'Kit stoğu tutulamaz' USING ERRCODE='23514';END IF;RETURN NEW;END $$;CREATE TRIGGER stock_leaf BEFORE INSERT OR UPDATE ON workforce.stock FOR EACH ROW EXECUTE FUNCTION workforce.validate_stock_leaf();`,
+    );
+  }
+  async down(q: QueryRunner) {
+    await q.query(
+      'DROP TABLE workforce.stock_movement,workforce.stock;DROP FUNCTION workforce.reject_movement_mutation();DROP FUNCTION workforce.validate_stock_leaf();',
+    );
+  }
+}
