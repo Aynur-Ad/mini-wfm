@@ -1,3 +1,5 @@
+import { GraphQueries } from "./queries.js";
+import { QueriesController } from "./queries.controller.js";
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { validateEnvironment } from "./config.js";
@@ -8,7 +10,7 @@ import { GraphController } from "./graph.controller.js";
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }),
   ],
-  providers: [Neo4j, Projection],
-  controllers: [GraphController],
+  providers: [Neo4j, Projection, GraphQueries],
+  controllers: [GraphController, QueriesController],
 })
 export class AppModule {}
