@@ -1,3 +1,4 @@
+import { DefinitionsController } from './inventory/definitions.controller.js';
 import { LeavesController } from './leaves/leaves.controller.js';
 import { AttachmentsController } from './work-orders/attachments.controller.js';
 import { CommentsController } from './work-orders/comments.controller.js';
@@ -90,6 +91,7 @@ import { WorkforceUsersController } from './workforce_users/workforce_users.cont
     ]),
   ],
   controllers: [
+    DefinitionsController,
     LeavesController,
     CommentsController,
     AttachmentsController,
