@@ -15,6 +15,11 @@ export class TeamsController {
     return this.teamsService.create(createTeamDto);
   }
 
+  @MessagePattern('teamFilterOptions')
+  options() {
+    return this.teamsService.options();
+  }
+
   @MessagePattern('findAllTeams')
   findAll(@Payload() queryTeamsDto: QueryTeamsDto) {
     return this.teamsService.findAll(queryTeamsDto);

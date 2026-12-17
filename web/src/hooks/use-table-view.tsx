@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { usePageState } from "../navigation/use-page-state";
 import type { TableColumnsType } from "antd";
 import { ColumnMenu } from "../components/column-menu";
@@ -33,22 +34,33 @@ export function useTableModel<T>(
   searchKeys: string[],
   state: TableState,
   setState: (change: (old: TableState) => TableState) => void,
-  includeAllOptions = false,
+  server?: { total: number | undefined },
 ) {
   const language = useLanguage();
   const { filters, sort, search, page, size } = state;
   const setPage = (value: number) =>
     setState((old) => ({ ...old, page: value }));
-  const rows = filterRecords(
-    records,
-    fields,
-    filters,
-    sort,
-    search,
-    searchKeys,
-    language,
-  );
-  const current = Math.min(page, Math.max(1, Math.ceil(rows.length / size)));
+  const rows = server
+    ? [...records]
+    : filterRecords(
+        records,
+        fields,
+        filters,
+        sort,
+        search,
+        searchKeys,
+        language,
+      );
+  const total = server ? server.total : rows.length;
+  const current =
+    total === undefined
+      ? page
+      : Math.min(page, Math.max(1, Math.ceil(total / size)));
+  // If the last row on the last page was removed, request the new last page.
+  useEffect(() => {
+    if (server && current !== page)
+      setState((old) => ({ ...old, page: current }));
+  }, [current, page, server, setState]);
   function setFilter(key: string, value: FieldFilter) {
     setState((old) => ({
       ...old,
@@ -77,7 +89,7 @@ export function useTableModel<T>(
           .filter((value) => value !== undefined && value !== null)
           .map(String),
       );
-      if (includeAllOptions)
+      if (server)
         field.options?.forEach(({ value }) => presentValues.add(value));
       const labels = new Map(
         field.options?.map((option) => [option.value, option.label]),
@@ -106,6 +118,14 @@ export function useTableModel<T>(
             filter={filters[key]}
             sort={sort?.key === key ? sort.direction : undefined}
             onFilter={(value) => setFilter(key, value)}
+            onReset={() =>
+              setState((old) => ({
+                ...old,
+                filters: { ...old.filters, [key]: {} },
+                sort: old.sort?.key === key ? undefined : old.sort,
+                page: 1,
+              }))
+            }
             onSort={(direction) => {
               setState((old) => ({
                 ...old,
@@ -137,9 +157,9 @@ export function useTableModel<T>(
     pagination: {
       current,
       pageSize: size,
-      total: rows.length,
+      total: total ?? 0,
       showSizeChanger: true,
-      pageSizeOptions: [10, 20, 50, 100],
+      pageSizeOptions: [10, 20, 50],
       onChange: (next: number, limit: number) => {
         setState((old) => ({
           ...old,

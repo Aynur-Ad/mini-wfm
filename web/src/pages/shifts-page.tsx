@@ -282,6 +282,7 @@ export function ShiftsPage() {
             setTeam(newTeam);
             setPerson(undefined);
             void client.invalidateQueries({ queryKey: ["shifts"] });
+            void client.invalidateQueries({ queryKey: ["workforce-users", "list", "page"] });
             void feedback.success(t("Vardiyalar kaydedildi"));
           }}
         />

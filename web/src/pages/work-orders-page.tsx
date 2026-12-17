@@ -1,9 +1,6 @@
 import { useOrderTable } from "../hooks/use-order-table";
 import { PageHeader } from "../components/page-header";
-import {
-  useWorkspaceOrders,
-  useWorkspaceTeams,
-} from "../hooks/use-workspace-records";
+import { useWorkspaceOrders, useTeamOptions } from "../hooks/use-list-page";
 import { useTableModel } from "../hooks/use-table-view";
 import { useOrderFields } from "../hooks/use-table-fields";
 import { DateRangeControl } from "../components/column-menu";
@@ -106,16 +103,16 @@ export function WorkOrdersPage() {
   const controls = useOrderTable();
   const urlFilters = controls.api;
   const hasUrlFilters = Object.keys(urlFilters).length > 0;
-  const orders = useWorkspaceOrders(urlFilters);
-  const teams = useWorkspaceTeams();
+  const orders = useWorkspaceOrders(controls.state, urlFilters);
+  const teams = useTeamOptions();
   const fields = useOrderFields(teams.data ?? []);
   const table = useTableModel(
-    orders.data ?? [],
+    orders.data?.data ?? [],
     fields,
     ["order"],
     controls.state,
     (change) => controls.update(change(controls.state)),
-    true,
+    { total: orders.data?.total },
   );
   const create = useMutation({
     mutationFn: createWorkOrder,
@@ -149,14 +146,13 @@ export function WorkOrdersPage() {
   function clearFilters() {
     table.clear();
   }
-  const rows = orders.data ? table.rows : undefined;
   const setChoices = (key: string, values: string[]) => {
     table.setFilter(key, { values: values.length ? values : undefined });
   };
   const stats = [
     {
       label: t("İş Emirleri"),
-      value: rows?.length,
+      value: orders.data?.total,
       icon: <ProfileOutlined />,
     },
     {
@@ -166,12 +162,12 @@ export function WorkOrdersPage() {
     },
     {
       label: t("Devam ediyor"),
-      value: rows?.filter((row) => row.status === "IN_PROGRESS").length,
+      value: orders.data?.summary?.inProgress,
       icon: <SyncOutlined />,
     },
     {
       label: t("Gecikti"),
-      value: rows?.filter((row) => row.isOverdue).length,
+      value: orders.data?.summary?.overdue,
       icon: <ClockCircleOutlined />,
       late: true,
     },
@@ -350,11 +346,11 @@ export function WorkOrdersPage() {
       ) : (
         <Table<WorkOrderListItem>
           size={density.compact ? "small" : "middle"}
-          title={() => <ListToolbar total={rows?.length} {...density} />}
+          title={() => <ListToolbar total={orders.data?.total} {...density} />}
           rowKey="id"
           columns={table.decorate(getColumns(t))}
           dataSource={table.rows}
-          loading={orders.isFetching}
+          loading={orders.isFetching || orders.isPending}
           rowClassName={(row) => (row.isOverdue ? "order-overdue" : "")}
           scroll={{ x: 850 }}
           locale={{

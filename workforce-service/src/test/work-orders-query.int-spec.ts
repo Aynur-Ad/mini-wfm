@@ -253,4 +253,16 @@ describe('İş emri listesi — gerçek PostgreSQL', () => {
     ).rejects.toMatchObject({ error: { statusCode: 400 } });
     expect(await database!.dataSource.getRepository(Team).count()).toBe(2);
   });
+
+  it('sayfa değişse de filtreli toplam ve termin özeti sabittir', async () => {
+    const table = JSON.stringify({priorities:['HIGH','URGENT'],sort:'priority',direction:'desc'});
+    const first = await service.findAll({table, page:1,limit:2});
+    const second = await service.findAll({table, page:2,limit:2});
+    expect(first).toMatchObject({total:4,summary:{inProgress:1,overdue:2}});
+    expect(second).toMatchObject({total:4,summary:{inProgress:1,overdue:2}});
+    expect(new Set([...first.data,...second.data].map(row=>row.id)).size).toBe(4);
+    const narrowed = await service.findAll({overdue:true,table:JSON.stringify({priorities:['URGENT']})});
+    expect(narrowed.total).toBe(1);
+    await expect(service.findAll({table:'{"sort":"unknown"}'})).rejects.toThrow();
+  });
 });

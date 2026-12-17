@@ -32,6 +32,10 @@ const api = vi.hoisted(() => ({
 vi.mock("../api/teams.api", () => api);
 vi.mock("../api/workforce-users.api", () => api);
 
+vi.mock("../api/team-options.api", () => ({
+  getTeamOptions: async () => teams.map(({ id, name, isActive }) => ({ id, name, isActive })),
+}));
+
 let teams: Team[];
 let people: WorkforceUser[];
 const stamp = "2026-11-04T07:00:00Z";
@@ -167,7 +171,9 @@ beforeEach(() => {
           ),
       );
       return structuredClone({
-        data: filtered.slice((page - 1) * limit, page * limit),
+        data: filtered.slice((page - 1) * limit, page * limit).map((p) =>
+          params.table ? { ...p, planned: false } : p,
+        ),
         total: filtered.length,
         page,
         limit,
@@ -353,7 +359,7 @@ describe("Ekip üyeleri ekranı", () => {
       ).toBeNull(),
     );
     expect(within(peopleRow(13)).getByText("Eren Kaya")).toBeTruthy();
-    expect(screen.getByText("Personel ekipten çıkarıldı")).toBeTruthy();
+    expect(await screen.findByText("Personel ekipten çıkarıldı")).toBeTruthy();
   });
 
   it("pasif ekipte Üye Ekle devre dışıdır ve hover açıklaması vardır", async () => {

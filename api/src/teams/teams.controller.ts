@@ -86,6 +86,13 @@ export class TeamsController {
     return this.teamsService.findAll(queryTeamsDto);
   }
 
+  @Get('options')
+  @Roles(AccountRole.ADMIN, AccountRole.PLANNER, AccountRole.VIEWER)
+  @ApiOperation({summary: 'Tablo filtreleri için ekip kimliği, adı ve durumu'})
+  options() {
+    return this.teamsService.options();
+  }
+
   @Get(':id')
   @Roles(AccountRole.ADMIN, AccountRole.PLANNER, AccountRole.VIEWER)
   @ApiOperation({

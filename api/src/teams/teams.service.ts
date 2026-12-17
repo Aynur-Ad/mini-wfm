@@ -29,6 +29,10 @@ export class TeamsService {
     return this.workforceClient.send('createTeam', dto);
   }
 
+  options() {
+    return this.workforceClient.send<{id:number;name:string;isActive:boolean}[]>('teamFilterOptions', {});
+  }
+
   findAll(query: QueryTeamsDto): Observable<unknown> {
     return this.workforceClient.send('findAllTeams', query);
   }

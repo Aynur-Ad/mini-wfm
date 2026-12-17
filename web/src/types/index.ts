@@ -1,5 +1,6 @@
 // Ekip (Team) veri modeli (F6: Tarih alanları JSON'dan string olarak gelir)
 export interface Team {
+  activeMembers?: number;
   id: number;
   name: string;
   description: string | null;
@@ -35,6 +36,7 @@ export interface UpdateTeamDto {
 
 // query-teams.dto.ts karşılığı
 export interface QueryTeamsParams {
+  table?: string;
   hasActiveMembers?: boolean;
   page?: number;
   limit?: number;
@@ -58,6 +60,7 @@ export interface ApiErrorResponse {
 
 // Personel backend'inin JSON yanıtı; tarihler metin, boş telefon null gelir.
 export interface WorkforceUser {
+  planned?: boolean;
   id: number;
   firstName: string;
   lastName: string;
@@ -86,6 +89,7 @@ export interface UpdateWorkforceUserDto {
 }
 
 export interface QueryWorkforceUsersParams {
+  table?: string;
   page?: number;
   limit?: number;
   search?: string;

@@ -57,6 +57,7 @@ interface Props {
   filter?: FieldFilter;
   onFilter: (filter: FieldFilter) => void;
   sort?: TableSort["direction"];
+  onReset: () => void;
   onSort: (direction: TableSort["direction"] | undefined) => void;
 }
 export function ColumnMenu({
@@ -69,6 +70,7 @@ export function ColumnMenu({
   onFilter,
   sort,
   onSort,
+  onReset,
 }: Props) {
   const t = useTranslation(),
     [open, setOpen] = useState(false);
@@ -279,8 +281,7 @@ export function ColumnMenu({
                 <Button
                   type="text"
                   onClick={() => {
-                    onFilter({});
-                    onSort(undefined);
+                    onReset();
                     setOptionSearch("");
                   }}
                 >
