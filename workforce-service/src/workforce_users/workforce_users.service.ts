@@ -1,3 +1,4 @@
+import { peoplePage } from '../common/directory-pages.js';
 import { AccountRole } from '../accounts/account-role.js';
 import { requestContext } from '../common/logging/request-context.js';
 import { Shift } from '../shifts/entities/shift.entity.js';
@@ -160,6 +161,7 @@ export class WorkforceUsersService {
     page: number;
     limit: number;
   }> {
+    if (queryWorkforceUsersDto.table !== undefined) return peoplePage(this.workforceUserRepository, queryWorkforceUsersDto);
     const page = queryWorkforceUsersDto.page ?? 1;
     const limit = queryWorkforceUsersDto.limit ?? 10;
     const { search, isActive } = queryWorkforceUsersDto;

@@ -59,6 +59,7 @@ export interface HistoryEntry {
 }
 
 export interface Filters {
+  table?: string;
   completedOn?: string;
   page: number;
   limit: number;
@@ -102,6 +103,7 @@ export function filtersToParams(filters: Filters) {
     page: String(filters.page),
     limit: String(filters.limit),
   });
+  if (filters.table) params.set("table", filters.table);
   if (filters.search?.trim()) params.set("search", filters.search.trim());
   for (const status of filters.status ?? []) params.append("status", status);
   if (filters.priority) params.set("priority", filters.priority);

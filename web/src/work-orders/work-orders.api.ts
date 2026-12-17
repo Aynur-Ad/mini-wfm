@@ -19,7 +19,7 @@ export const listKey = (filters: Filters) => [...ordersKey, "list", filters];
 
 export async function listWorkOrders(filters: Filters, signal?: AbortSignal) {
   return (
-    await http.get<PaginatedResponse<WorkOrderListItem>>("/work-orders", {
+    await http.get<PaginatedResponse<WorkOrderListItem> & {summary?: {overdue:number; inProgress:number}}>("/work-orders", {
       params: filtersToParams(filters),
       signal,
     })

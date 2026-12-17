@@ -50,7 +50,7 @@ export function readOrderTable(params: URLSearchParams): TableState {
     filters,
     search: params.get("search") ?? "",
     page: Number.isSafeInteger(page) && page > 0 ? page : 1,
-    size: [10, 20, 50, 100].includes(size) ? size : 10,
+    size: [10, 20, 50].includes(size) ? size : 10,
     sort:
       key &&
       ["order", "priority", "team", "dueAt"].includes(key) &&
@@ -91,7 +91,7 @@ export function useOrderTable() {
   const location = useLocation();
   const state = readOrderTable(params);
   const api = dashboardOrderFilters(params);
-  // The API accepts one team. Multi-select and unassigned are filtered locally.
+  // The API accepts one team. Other selections use the table filter.
   if (
     params.getAll("teamId").length !== 1 ||
     !state.filters.team?.values?.length
@@ -100,6 +100,7 @@ export function useOrderTable() {
   const update = (next: TableState, keepDay = true) =>
     setParams(orderTableParams(next, keepDay ? api.completedOn : undefined), {
       replace: true,
+      flushSync: next.search !== state.search,
       state: location.state,
     });
   function quickView(value: string) {

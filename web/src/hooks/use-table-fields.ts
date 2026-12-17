@@ -4,9 +4,12 @@ import type { FieldSpec } from "../utils/table-view";
 import { useTranslation } from "../i18n/language";
 import { statusOptions, priorityOptions } from "../work-orders/work-orders";
 import type { WorkOrderListItem } from "../work-orders/work-orders";
+import type { TeamOption } from "../api/team-options.api";
 import type { Team, WorkforceUser } from "../types";
 
-export function useOrderFields(teams: Team[]): FieldSpec<WorkOrderListItem>[] {
+export function useOrderFields(
+  teams: TeamOption[],
+): FieldSpec<WorkOrderListItem>[] {
   const t = useTranslation();
   return [
     {
@@ -68,12 +71,16 @@ export function useOrderFields(teams: Team[]): FieldSpec<WorkOrderListItem>[] {
     },
   ];
 }
-export function useTeamFields(
-  counts: Map<number, number> | undefined,
-): FieldSpec<Team>[] {
+export function useTeamFields(teams: TeamOption[]): FieldSpec<Team>[] {
   const t = useTranslation();
   return [
-    { key: "name", label: t("Ekip Adı"), kind: "select", value: (x) => x.name },
+    {
+      key: "name",
+      label: t("Ekip Adı"),
+      kind: "select",
+      value: (x) => x.name,
+      options: teams.map(({ name }) => ({ value: name, label: name })),
+    },
     {
       key: "description",
       sortable: false,
@@ -96,8 +103,7 @@ export function useTeamFields(
       key: "activeMembers",
       label: t("Aktif üye"),
       kind: "number",
-      disabled: !counts,
-      value: (x) => (counts ? (counts.get(x.id) ?? 0) : null),
+      value: (x) => x.activeMembers,
     },
     {
       key: "createdAt",
@@ -108,8 +114,7 @@ export function useTeamFields(
   ];
 }
 export function usePeopleFields(
-  teams: Team[],
-  scheduled: Set<number> | undefined,
+  teams: TeamOption[],
 ): FieldSpec<WorkforceUser>[] {
   const t = useTranslation();
   return [
@@ -159,9 +164,7 @@ export function usePeopleFields(
       sortable: false,
       label: t("Vardiya planı"),
       kind: "select",
-      disabled: !scheduled,
-      value: (x) =>
-        scheduled ? (scheduled.has(x.id) ? "planned" : "unplanned") : null,
+      value: (x) => (x.planned ? "planned" : "unplanned"),
       options: [
         { value: "planned", label: t("Planlı") },
         { value: "unplanned", label: t("Plansız") },

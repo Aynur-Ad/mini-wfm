@@ -54,6 +54,7 @@ export function useUpdateTeam() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: [TEAMS_QUERY_KEY] }),
         queryClient.invalidateQueries({ queryKey: zonesKey }),
+        queryClient.invalidateQueries({ queryKey: ["work-orders", "list"] }),
         queryClient.invalidateQueries({
           queryKey: [WORKFORCE_USERS_QUERY_KEY],
         }),

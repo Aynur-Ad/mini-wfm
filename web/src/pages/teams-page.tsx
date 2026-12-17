@@ -1,9 +1,7 @@
 import { PageHeader } from "../components/page-header";
-import {
-  useWorkspaceTeams,
-  useWorkspacePeople,
-} from "../hooks/use-workspace-records";
-import { useTableView } from "../hooks/use-table-view";
+import { useTeamOptions, useTeamPage } from "../hooks/use-list-page";
+import { useDirectoryTable } from "../hooks/use-directory-table";
+import { useTableModel } from "../hooks/use-table-view";
 import { useTeamFields } from "../hooks/use-table-fields";
 import { DateRangeControl } from "../components/column-menu";
 import { useListDensity } from "../hooks/use-list-density";
@@ -44,22 +42,23 @@ export function TeamsPage() {
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingTeam, setEditingTeam] = useState<Team | null>(null);
 
-  const records = useWorkspaceTeams(),
-    people = useWorkspacePeople();
-  const counts = new Map<number, number>();
-  for (const person of people.data ?? [])
-    if (person.isActive && person.teamId)
-      counts.set(person.teamId, (counts.get(person.teamId) ?? 0) + 1);
-  const fields = useTeamFields(people.data ? counts : undefined);
-  const table = useTableView(records.data ?? [], fields, [
-    "name",
-    "description",
-  ]);
-  const isFetching = records.isFetching;
+  const controls = useDirectoryTable("teams");
+  const teams = useTeamOptions();
+  const records = useTeamPage(controls.state);
+  const fields = useTeamFields(teams.data ?? []);
+  const table = useTableModel(
+    records.data?.data ?? [],
+    fields,
+    [],
+    controls.state,
+    (change) => controls.update(change(controls.state)),
+    { total: records.data?.total },
+  );
+  const isFetching = records.isFetching || records.isPending;
   const isError = records.isError;
   function refetch() {
     void records.refetch();
-    void people.refetch();
+    void teams.refetch();
   }
   const updateTeamMutation = useUpdateTeam();
   const deleteTeamMutation = useDeleteTeam();
@@ -161,9 +160,7 @@ export function TeamsPage() {
       title: t("Aktif üye"),
       key: "activeMembers",
       render: (_, team) => (
-        <span className="member-count">
-          {people.data ? (counts.get(team.id) ?? 0) : "—"}
-        </span>
+        <span className="member-count">{team.activeMembers ?? "—"}</span>
       ),
     },
     {
@@ -282,13 +279,13 @@ export function TeamsPage() {
         )}
       </div>
 
-      {people.isError && (
+      {teams.isError && (
         <Alert
           type="warning"
           showIcon
-          title={t("Aktif üye sayıları yüklenemedi")}
+          title={t("Ekip filtresi yüklenemedi")}
           action={
-            <Button onClick={() => void people.refetch()}>
+            <Button onClick={() => void teams.refetch()}>
               {t("Yeniden dene")}
             </Button>
           }
@@ -314,12 +311,7 @@ export function TeamsPage() {
       ) : (
         <Table<Team>
           size={density.compact ? "small" : "middle"}
-          title={() => (
-            <ListToolbar
-              total={records.data ? table.rows.length : undefined}
-              {...density}
-            />
-          )}
+          title={() => <ListToolbar total={records.data?.total} {...density} />}
           rowKey="id"
           columns={table.decorate(
             canManagePeople
