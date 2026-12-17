@@ -1,0 +1,280 @@
+.inventory-page,
+.inventory-section {
+  min-width: 0;
+}
+.inventory-description {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+  margin: -4px 0 22px;
+}
+.inventory-card,
+.inventory-page > .ant-tabs,
+.inventory-section {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--card-shadow);
+  padding: 22px;
+  margin-bottom: 20px;
+  min-width: 0;
+}
+.inventory-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.inventory-toolbar .ant-input-search {
+  flex: 1 1 240px;
+  max-width: 420px;
+}
+.inventory-toolbar .ant-select {
+  flex: 1 1 170px;
+  min-width: 150px;
+}
+.inventory-toolbar .ant-picker {
+  flex: 1 1 170px;
+  min-width: 150px;
+}
+.inventory-page .ant-table-wrapper,
+.inventory-section .ant-table-wrapper {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 18px 0;
+  min-width: 0;
+  box-shadow: var(--card-shadow);
+}
+.inventory-page .ant-table-tbody > tr > td,
+.inventory-section .ant-table-tbody > tr > td {
+  padding-block: 16px;
+  font-size: 13px;
+}
+.inventory-page .ant-table-thead > tr > th,
+.inventory-section .ant-table-thead > tr > th {
+  font-size: 12px;
+  font-weight: 600;
+}
+.inventory-page .ant-pagination {
+  padding: 14px 20px;
+  margin: 0 !important;
+  border-top: 1px solid var(--line);
+}
+.inventory-page .ant-alert,
+.inventory-section .ant-alert,
+.inventory-modal .ant-alert {
+  margin: 12px 0 18px;
+}
+.inventory-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--wash);
+  color: var(--accent);
+}
+.inventory-badge--success {
+  background: var(--success-bg);
+  color: var(--success);
+}
+.inventory-badge--quiet {
+  background: var(--quiet-bg);
+  color: var(--quiet);
+}
+.inventory-badge--danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.inventory-truncate {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inventory-page a,
+.inventory-section a {
+  color: var(--accent);
+  text-underline-offset: 4px;
+}
+.inventory-page a:hover,
+.inventory-section a:hover {
+  text-decoration: underline;
+}
+.inventory-overview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.inventory-overview dt {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.inventory-overview dd {
+  margin: 0;
+  font-size: 14px;
+  color: var(--strong);
+  overflow-wrap: anywhere;
+}
+.inventory-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.inventory-page .ant-form,
+.inventory-modal .ant-form {
+  min-width: 0;
+}
+.inventory-page .ant-form-item,
+.inventory-modal .ant-form-item {
+  min-width: 0;
+}
+.inventory-page .ant-form > .ant-space,
+.inventory-page .ant-form .ant-space-vertical,
+.inventory-modal .ant-form > .ant-space,
+.inventory-modal .ant-form .ant-space-vertical {
+  width: 100%;
+}
+.inventory-form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 0.45fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  margin-bottom: 12px;
+}
+.inventory-form-row > .ant-btn {
+  margin-top: 29px;
+}
+.inventory-form-row .ant-form-item {
+  margin-bottom: 0;
+}
+.inventory-form-row .ant-select,
+.inventory-form-row .ant-input-number {
+  width: 100% !important;
+  min-width: 0;
+}
+.inventory-modal {
+  max-width: calc(100vw - 32px);
+}
+.inventory-modal .ant-modal-title {
+  font-size: 17px;
+  color: var(--strong);
+}
+.inventory-modal :is(.ant-modal-content, .ant-modal-container) {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--strong);
+}
+.inventory-modal .ant-modal-header {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+  background: transparent;
+}
+.inventory-modal .ant-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.inventory-modal .ant-modal-footer .ant-btn {
+  min-width: 90px;
+  margin-inline-start: 0 !important;
+}
+.inventory-modal .ant-form-item {
+  margin-bottom: 22px;
+}
+.inventory-modal .ant-input-number {
+  width: 100%;
+}
+.inventory-modal .ant-select {
+  width: 100%;
+}
+.inventory-modal .ant-form-item-explain-error {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.inventory-help {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.inventory-page .ant-tree {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  margin: 18px 0;
+  overflow: auto;
+}
+.inventory-source {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+.inventory-map-popup .leaflet-popup-content-wrapper,
+.inventory-map-popup .leaflet-popup-tip {
+  background: var(--surface);
+}
+.inventory-map-popup .leaflet-popup-content {
+  color: var(--strong);
+}
+.inventory-map-name {
+  display: block;
+  overflow-wrap: anywhere;
+  margin: 10px 0;
+}
+@media (max-width: 1000px) {
+  .inventory-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  .inventory-toolbar > * {
+    flex-basis: 100%;
+  }
+  .inventory-toolbar .ant-select,
+  .inventory-toolbar .ant-picker,
+  .inventory-toolbar .ant-input-search {
+    width: 100% !important;
+    max-width: none;
+  }
+  .inventory-card,
+  .inventory-section,
+  .inventory-page > .ant-tabs {
+    padding: 16px;
+  }
+  .inventory-form-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .inventory-form-row > .ant-form-item:first-child {
+    grid-column: 1/-1;
+  }
+  .inventory-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

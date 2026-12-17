@@ -70,6 +70,7 @@ export class WorkOrderMaterialsService {
   }
   async expanded(m: EntityManager, id: number, amount: number) {
     const root = await this.definitions.material(m, id);
+    if (!root.active) bad(409, 'Pasif malzeme veya kit kullanılamaz');
     quantity(amount, root.unit);
     const rows = await m.query<
       { kitId: number; componentId: number | null; quantity: number | null }[]
@@ -108,6 +109,7 @@ export class WorkOrderMaterialsService {
       const leaves = await this.expanded(m, d.materialId, d.quantity);
       for (const leaf of leaves) {
         const material = await this.definitions.material(m, leaf.materialId);
+        if (!material.active) bad(409, 'Pasif kit bileşeni kullanılamaz');
         quantity(leaf.quantity, material.unit);
         await this.stocks.decrease(
           m,
