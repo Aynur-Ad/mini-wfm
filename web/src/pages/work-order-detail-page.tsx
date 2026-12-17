@@ -318,7 +318,12 @@ function OrderDetails({ id }: { id: number }) {
       <NearbyStaffCard order={order} />
       <FaultCodesCard order={order} />
       <OrderCollaboration id={id} />
-      <OrderMaterials id={id} status={order.status} />
+      <OrderMaterials
+        key={id}
+        id={id}
+        status={order.status}
+        teamId={order.teamId}
+      />
       <section className="order-history" aria-labelledby="history-title">
         <h2 id="history-title">{t("Durum geçmişi")}</h2>
         {history.isPending ? (

@@ -1,4 +1,9 @@
 const english = {
+  "Kaynakları bulmak için önce iş emrine bir ekip atayın.":
+    "Assign a team to the work order before looking for sources.",
+  "Güncel planı yüklemek kaydedilmemiş değişikliklerinizi siler.":
+    "Loading the latest plan will discard your unsaved changes.",
+  "Güncel planı yükle": "Load latest plan",
   İndir: "Download",
   "Önizleme yüklenemedi": "Could not load preview",
   "JPEG, PNG ve PDF · Dosya başına 5 MB · En fazla 10 ek":

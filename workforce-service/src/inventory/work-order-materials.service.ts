@@ -24,25 +24,47 @@ export class WorkOrderMaterialsService {
     if (!order) bad(404, 'İş emri bulunamadı');
     return order as { id: number; status: string; teamId: number | null };
   }
-  async list(id: number) {
+  // A single statement keeps the version and rows on the same snapshot,
+  // including the first edit of an empty plan.
+  async plan(id: number, manager: EntityManager = this.db.manager) {
     positiveId(id);
-    const [o] = await this.db.query(
-      'SELECT id FROM workforce.work_order WHERE id=$1',
+    const [plan] = await manager.query<{ version: number; items: unknown[] }[]>(
+      `SELECT o.material_version AS version,
+              COALESCE(jsonb_agg(jsonb_build_object(
+                'materialId', m.id, 'code', m.code, 'name', m.name,
+                'unit', m.unit, 'isKit', m.is_kit, 'quantity', p.quantity
+              ) ORDER BY m.code) FILTER (WHERE m.id IS NOT NULL), '[]'::jsonb) AS items
+       FROM workforce.work_order o
+       LEFT JOIN workforce.work_order_material p ON p.work_order_id = o.id
+       LEFT JOIN workforce.material m ON m.id = p.material_id
+       WHERE o.id = $1 GROUP BY o.id, o.material_version`,
       [id],
     );
-    if (!o) bad(404, 'İş emri bulunamadı');
-    return this.db.query(
-      `SELECT m.id AS "materialId",m.code,m.name,m.unit,m.is_kit AS "isKit",p.quantity::float AS quantity FROM workforce.work_order_material p JOIN workforce.material m ON m.id=p.material_id WHERE work_order_id=$1 ORDER BY m.code`,
-      [id],
-    );
+    if (!plan) bad(404, 'İş emri bulunamadı');
+    return plan;
   }
-  async save(id: number, items: { materialId: number; quantity: number }[]) {
+  async list(id: number) {
+    return (await this.plan(id)).items;
+  }
+  async save(
+    id: number,
+    items: { materialId: number; quantity: number }[],
+    version: number,
+  ) {
+    if (!Number.isSafeInteger(version) || version < 1)
+      bad(400, 'Geçersiz malzeme planı sürümü');
     this.stocks.actor();
     if (!Array.isArray(items) || items.length > 500) bad(400, 'Geçersiz plan');
-    await this.db.transaction(async (m) => {
+    const saved = await this.db.transaction(async (m) => {
       const order = await this.order(m, id);
       if (!['OPEN', 'ASSIGNED', 'IN_PROGRESS'].includes(order.status))
         bad(409, 'Kapalı iş emrinin malzeme planı değiştirilemez');
+      const [, affected] = await m.query(
+        'UPDATE workforce.work_order SET material_version=material_version+1 WHERE id=$1 AND material_version=$2 RETURNING id',
+        [id, version],
+      );
+      if (affected !== 1)
+        bad(409, 'Malzeme planı değişti. Güncel planı yükleyip tekrar deneyin.');
       const seen = new Set<number>();
       for (const i of items) {
         const material = await this.definitions.material(m, i.materialId);
@@ -60,13 +82,10 @@ export class WorkOrderMaterialsService {
           'INSERT INTO workforce.work_order_material VALUES($1,$2,$3)',
           [id, i.materialId, i.quantity],
         );
-      await m.query(
-        'UPDATE workforce.work_order SET material_version=material_version+1 WHERE id=$1',
-        [id],
-      );
+      return (await this.plan(id, m)).items;
     });
     await this.events.changed('workOrderMaterialsChanged', id);
-    return this.list(id);
+    return saved;
   }
   async expanded(m: EntityManager, id: number, amount: number) {
     const root = await this.definitions.material(m, id);

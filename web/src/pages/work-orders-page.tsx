@@ -1,11 +1,10 @@
-import { useSearchParams } from "react-router-dom";
-import { dashboardOrderFilters } from "../utils/dashboard-filters";
+import { useOrderTable } from "../hooks/use-order-table";
 import { PageHeader } from "../components/page-header";
 import {
   useWorkspaceOrders,
   useWorkspaceTeams,
 } from "../hooks/use-workspace-records";
-import { useTableView } from "../hooks/use-table-view";
+import { useTableModel } from "../hooks/use-table-view";
 import { useOrderFields } from "../hooks/use-table-fields";
 import { DateRangeControl } from "../components/column-menu";
 import { useListDensity } from "../hooks/use-list-density";
@@ -104,13 +103,20 @@ export function WorkOrdersPage() {
   const client = useQueryClient();
   const { account } = useSession();
   const [creating, setCreating] = useState(false);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const urlFilters = dashboardOrderFilters(searchParams);
+  const controls = useOrderTable();
+  const urlFilters = controls.api;
   const hasUrlFilters = Object.keys(urlFilters).length > 0;
   const orders = useWorkspaceOrders(urlFilters);
   const teams = useWorkspaceTeams();
   const fields = useOrderFields(teams.data ?? []);
-  const table = useTableView(orders.data ?? [], fields, ["order"]);
+  const table = useTableModel(
+    orders.data ?? [],
+    fields,
+    ["order"],
+    controls.state,
+    (change) => controls.update(change(controls.state)),
+    true,
+  );
   const create = useMutation({
     mutationFn: createWorkOrder,
     onSuccess: (created) => {
@@ -139,15 +145,12 @@ export function WorkOrdersPage() {
     selectedStatuses[0] === "IN_PROGRESS"
   )
     quickView = "progress";
-  if (hasUrlFilters) quickView = urlFilters.overdue ? "late" : "custom";
   const hasFilters = table.active || hasUrlFilters;
   function clearFilters() {
     table.clear();
-    if (hasUrlFilters) setSearchParams({});
   }
   const rows = orders.data ? table.rows : undefined;
   const setChoices = (key: string, values: string[]) => {
-    if (hasUrlFilters) setSearchParams({});
     table.setFilter(key, { values: values.length ? values : undefined });
   };
   const stats = [
@@ -303,14 +306,7 @@ export function WorkOrdersPage() {
                 : []),
             ]}
             onChange={(v) => {
-              if (v === "custom") return;
-              if (hasUrlFilters) setSearchParams({});
-              table.setFilter("status", {
-                values: v === "progress" ? ["IN_PROGRESS"] : undefined,
-              });
-              table.setFilter("deadline", {
-                values: v === "late" ? ["overdue"] : undefined,
-              });
+              if (v !== "custom") controls.quickView(String(v));
             }}
           />
           {hasFilters && (
@@ -318,7 +314,7 @@ export function WorkOrdersPage() {
           )}
         </div>
       </div>
-      {hasUrlFilters && (
+      {urlFilters.completedOn && (
         <Alert
           type="info"
           title={t("Ana sayfa filtresi uygulandı")}

@@ -68,3 +68,49 @@ it('one missing leaf rolls back every decrement; success has three movements', a
     },
   );
 });
+
+it('only one editor can replace a plan at the same version', async () => {
+  const seed = await seedInventory(db.dataSource);
+  const events = new InventoryEventsPublisher();
+  const definitions = new DefinitionsService(db.dataSource, events);
+  const service = new WorkOrderMaterialsService(
+    db.dataSource,
+    definitions,
+    new StockService(db.dataSource, definitions, events),
+    events,
+  );
+  await requestContext.run(
+    {
+      correlationId: 'plan-int',
+      actor: { id: 1, username: 'admin', role: AccountRole.ADMIN },
+    },
+    async () => {
+      const [order] = await db.dataSource.query(
+        `INSERT INTO workforce.work_order(code,title,status,priority,due_at,created_by_id)
+         VALUES('IE-PLAN-1','Plan testi','OPEN','MEDIUM','2099-01-01',1) RETURNING id`,
+      );
+      const original = await service.plan(order.id);
+      expect(original).toEqual({ version: 1, items: [] });
+      const attempts = await Promise.allSettled(
+        [2, 3].map((quantity) =>
+          service.save(
+            order.id,
+            [{ materialId: seed.materials['KNK-01'], quantity }],
+            original.version,
+          ),
+        ),
+      );
+      const success = attempts.filter(
+        (result) => result.status === 'fulfilled',
+      );
+      expect(success).toHaveLength(1);
+      const failed = attempts.find((result) => result.status === 'rejected');
+      expect(failed?.reason.getError()).toMatchObject({ statusCode: 409 });
+      const current = await service.plan(order.id);
+      expect(current).toEqual({ version: 2, items: success[0].value });
+      expect(current.items).toHaveLength(1);
+      await service.save(order.id, [], current.version);
+      expect(await service.plan(order.id)).toEqual({ version: 3, items: [] });
+    },
+  );
+});
