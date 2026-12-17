@@ -55,3 +55,31 @@ it("kart URLsi API filtrelerine iletilir ve temizlenebilir", async () => {
   view.unmount();
   client.clear();
 });
+
+it.each(["overdue=true", "status=COMPLETED&completedOn=2026-12-15"])(
+  "öncelik seçerken kart filtresini korur: %s",
+  async (query) => {
+    const client = new QueryClient();
+    const view = render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/work-orders?" + query]}>
+          <WorkOrdersPage />
+          <Url />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Öncelik" }));
+    fireEvent.click((await screen.findAllByText("Acil"))[0]);
+    await waitFor(() => {
+      const current = new URLSearchParams(
+        screen.getByTestId("url").textContent ?? "",
+      );
+      expect(current.get("priority")).toBe("URGENT");
+      new URLSearchParams(query).forEach((value, key) =>
+        expect(current.get(key)).toBe(value),
+      );
+    });
+    view.unmount();
+    client.clear();
+  },
+);

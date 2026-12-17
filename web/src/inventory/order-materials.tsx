@@ -8,7 +8,10 @@ import {
   PlusOutlined,
 } from "@ant-design/icons";
 import { ReturnLink } from "../components/return-link";
-import { orderKey, getWorkOrder } from "../work-orders/work-orders.api";
+import { isAxiosError } from "axios";
+import { useTranslation } from "../i18n/language";
+import { useMaterialPlan } from "../hooks/use-material-plan";
+import type { MaterialPlan, Planned } from "../api/material-plan.api";
 import type { Stock } from "./api";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,13 +32,6 @@ import { http } from "../api/http";
 import { all, get, inventoryKey, unitLabels } from "./api";
 import { useInventoryOptions } from "./options";
 import { InventoryError } from "./pages";
-interface Planned {
-  materialId: number;
-  code: string;
-  name: string;
-  unit: string;
-  quantity: number;
-}
 interface Source {
   warehouseId: number;
   warehouseCode: string;
@@ -54,30 +50,46 @@ interface Need {
   missing: number;
   sources: Source[];
 }
-export function OrderMaterials({ id, status }: { id: number; status: string }) {
+export function OrderMaterials({
+  id,
+  status,
+  teamId,
+}: {
+  id: number;
+  status: string;
+  teamId: number | null;
+}) {
+  const t = useTranslation();
+  const [editVersion, setEditVersion] = useState<number>();
+  const { plan, save } = useMaterialPlan(id);
+  const conflict =
+    isAxiosError(save.error) && save.error.response?.status === 409;
   const role = useSession().account.data?.role,
     write = !!role && role !== "VIEWER",
     openStatus = ["OPEN", "ASSIGNED", "IN_PROGRESS"].includes(status),
     client = useQueryClient();
-  const [editing, setEditing] = useState(false),
-    [consuming, setConsuming] = useState(false),
+  const [consuming, setConsuming] = useState(false),
     [showSources, setShowSources] = useState(false);
   const [form] = Form.useForm(),
     [consumeForm] = Form.useForm(),
     options = useInventoryOptions();
-  const plan = useQuery({
-    queryKey: [...inventoryKey, "order", id],
-    queryFn: ({ signal }) =>
-      get<Planned[]>("/work-orders/" + id + "/materials", undefined, signal),
-  });
   const [notice, holder] = message.useMessage();
-  const order = useQuery({
-    queryKey: orderKey(id),
-    queryFn: ({ signal }) => getWorkOrder(id, signal),
-    enabled: consuming || showSources,
-  });
+  const canFind =
+    !!teamId &&
+    ["ASSIGNED", "IN_PROGRESS"].includes(status) &&
+    !!plan.data?.items.length;
+  function edit(snapshot: MaterialPlan) {
+    form.setFieldsValue({
+      items: snapshot.items.map(({ materialId, quantity }) => ({
+        materialId,
+        quantity,
+      })),
+    });
+    setEditVersion(snapshot.version);
+    save.reset();
+  }
   const vehicle = options.warehouses.data?.find(
-    (w) => w.active && w.type === "VEHICLE" && w.teamId === order.data?.teamId,
+    (w) => w.active && w.type === "VEHICLE" && w.teamId === teamId,
   );
   const vehicleStock = useQuery({
     queryKey: [...inventoryKey, "consume-stock", vehicle?.id],
@@ -98,8 +110,8 @@ export function OrderMaterials({ id, status }: { id: number; status: string }) {
       "sources",
       id,
       status,
-      order.data?.teamId,
-      order.data?.version,
+      teamId,
+      plan.data?.version,
     ],
     queryFn: ({ signal }) =>
       get<{ needs: Need[] }>(
@@ -107,16 +119,7 @@ export function OrderMaterials({ id, status }: { id: number; status: string }) {
         undefined,
         signal,
       ),
-    enabled: showSources && openStatus,
-  });
-  const save = useMutation({
-    mutationFn: (items: Planned[]) =>
-      http.put("/work-orders/" + id + "/materials", { items }),
-    onSuccess: async () => {
-      setEditing(false);
-      notice.success("İşlem kaydedildi.");
-      await client.invalidateQueries({ queryKey: inventoryKey });
-    },
+    enabled: showSources && canFind,
   });
   const consume = useMutation({
     mutationFn: (data: { materialId: number; quantity: number }) =>
@@ -142,22 +145,19 @@ export function OrderMaterials({ id, status }: { id: number; status: string }) {
                   Planlama stok düşürmez. Kullanım, ekibin aktif araç deposundan
                   işlenir.
                 </p>
+                {openStatus && !teamId && (
+                  <p className="inventory-help">
+                    {t(
+                      "Kaynakları bulmak için önce iş emrine bir ekip atayın.",
+                    )}
+                  </p>
+                )}
                 <div className="inventory-toolbar">
                   {write && openStatus && (
                     <Button
                       icon={<EditOutlined aria-hidden />}
                       disabled={!plan.isSuccess}
-                      onClick={() => {
-                        form.setFieldsValue({
-                          items:
-                            plan.data?.map((p) => ({
-                              materialId: p.materialId,
-                              quantity: p.quantity,
-                            })) ?? [],
-                        });
-                        save.reset();
-                        setEditing(true);
-                      }}
+                      onClick={() => plan.data && edit(plan.data)}
                     >
                       Planı düzenle
                     </Button>
@@ -176,7 +176,7 @@ export function OrderMaterials({ id, status }: { id: number; status: string }) {
                   {openStatus && (
                     <Button
                       icon={<SearchOutlined aria-hidden />}
-                      disabled={!plan.data?.length}
+                      disabled={!canFind}
                       onClick={() => {
                         setShowSources((v) => !v);
                       }}
@@ -202,7 +202,7 @@ export function OrderMaterials({ id, status }: { id: number; status: string }) {
                   }}
                   rowKey="materialId"
                   loading={plan.isPending}
-                  dataSource={plan.data}
+                  dataSource={plan.data?.items}
                   pagination={false}
                   columns={[
                     {
@@ -226,7 +226,7 @@ export function OrderMaterials({ id, status }: { id: number; status: string }) {
                     },
                   ]}
                 />
-                {showSources && openStatus && (
+                {showSources && canFind && (
                   <>
                     <InventoryError error={sources.error} />
                     <Table<Need>
@@ -316,14 +316,15 @@ export function OrderMaterials({ id, status }: { id: number; status: string }) {
                   cancelText="Vazgeç"
                   okButtonProps={{
                     disabled:
+                      conflict ||
                       !openStatus ||
                       options.materials.isPending ||
                       !!options.materials.error,
                   }}
                   title="Malzeme planı"
-                  open={editing}
+                  open={editVersion !== undefined}
                   onCancel={() => {
-                    if (!save.isPending) setEditing(false);
+                    if (!save.isPending) setEditVersion(undefined);
                   }}
                   mask={{ closable: !save.isPending }}
                   closable={!save.isPending}
@@ -334,10 +335,47 @@ export function OrderMaterials({ id, status }: { id: number; status: string }) {
                   <InventoryError
                     error={save.error || options.materials.error}
                   />
+                  {conflict && (
+                    <Alert
+                      showIcon
+                      type="warning"
+                      title={t(
+                        "Güncel planı yüklemek kaydedilmemiş değişikliklerinizi siler.",
+                      )}
+                      action={
+                        <Button
+                          loading={plan.isFetching}
+                          onClick={async () => {
+                            const result = await plan.refetch();
+                            if (result.isSuccess) edit(result.data);
+                          }}
+                        >
+                          {t("Güncel planı yükle")}
+                        </Button>
+                      }
+                    />
+                  )}
                   <Form
                     form={form}
                     layout="vertical"
-                    onFinish={(v) => save.mutate(v.items ?? [])}
+                    onFinish={(v) => {
+                      if (
+                        editVersion === undefined ||
+                        conflict ||
+                        save.isPending ||
+                        !openStatus
+                      )
+                        return;
+                      save.mutate(
+                        { items: v.items ?? [], version: editVersion },
+                        {
+                          onSuccess: () => {
+                            setEditVersion(undefined);
+                            notice.success("İşlem kaydedildi.");
+                          },
+                        },
+                      );
+                    }}
                   >
                     <Form.List name="items">
                       {(fields, { add, remove }) => (
@@ -418,21 +456,18 @@ export function OrderMaterials({ id, status }: { id: number; status: string }) {
                   <InventoryError
                     error={
                       consume.error ||
-                      order.error ||
                       vehicleStock.error ||
                       options.materials.error ||
                       options.warehouses.error
                     }
                   />
-                  {order.isSuccess &&
-                    options.warehouses.isSuccess &&
-                    !vehicle && (
-                      <Alert
-                        showIcon
-                        type="warning"
-                        title="Ekibin aktif araç deposu bulunamadı."
-                      />
-                    )}
+                  {options.warehouses.isSuccess && !vehicle && (
+                    <Alert
+                      showIcon
+                      type="warning"
+                      title="Ekibin aktif araç deposu bulunamadı."
+                    />
+                  )}
                   {vehicle && (
                     <p className="inventory-help">
                       Araç deposu:{" "}
