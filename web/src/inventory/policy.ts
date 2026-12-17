@@ -1,5 +1,11 @@
+import { getLanguage } from "../i18n/language";
+import type { MessageKey } from "../i18n/messages";
 export const maximumQuantity = 99999999999.99;
-export function quantityError(value: unknown, unit = "", available?: number) {
+export function quantityError(
+  value: unknown,
+  unit = "",
+  available?: number,
+): MessageKey | undefined {
   if (
     typeof value !== "number" ||
     !Number.isFinite(value) ||
@@ -23,7 +29,7 @@ export function numberText(value: number | string | null | undefined) {
     value === undefined ||
     !Number.isFinite(Number(value))
     ? "—"
-    : new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(
-        Number(value),
-      );
+    : new Intl.NumberFormat(getLanguage() === "en" ? "en-US" : "tr-TR", {
+        maximumFractionDigits: 2,
+      }).format(Number(value));
 }

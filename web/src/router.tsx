@@ -1,9 +1,3 @@
-import {
-  InventoryList,
-  WarehouseDetail,
-  MaterialDetail,
-  MovementsPage,
-} from "./inventory/pages";
 import { MapRoute } from "./pages/map/map-route";
 import { FailureCodeAdminPage } from "./pages/failure-code-admin-page";
 import { AccountNotificationsPage } from "./pages/account-notifications-page";
@@ -47,15 +41,44 @@ export const router = createBrowserRouter([
           { path: "dashboard", element: <DashboardPage /> },
           {
             path: "inventory/warehouses",
-            element: <InventoryList kind="warehouses" />,
+            lazy: async () => {
+              const { InventoryList } =
+                await import("./inventory/inventory-list");
+              return { element: <InventoryList kind="warehouses" /> };
+            },
           },
-          { path: "inventory/warehouses/:id", element: <WarehouseDetail /> },
+          {
+            path: "inventory/warehouses/:id",
+            lazy: async () => {
+              const { WarehouseDetail } =
+                await import("./inventory/warehouse-detail");
+              return { element: <WarehouseDetail /> };
+            },
+          },
           {
             path: "inventory/materials",
-            element: <InventoryList kind="materials" />,
+            lazy: async () => {
+              const { InventoryList } =
+                await import("./inventory/inventory-list");
+              return { element: <InventoryList kind="materials" /> };
+            },
           },
-          { path: "inventory/materials/:id", element: <MaterialDetail /> },
-          { path: "inventory/movements", element: <MovementsPage /> },
+          {
+            path: "inventory/materials/:id",
+            lazy: async () => {
+              const { MaterialDetail } =
+                await import("./inventory/material-detail");
+              return { element: <MaterialDetail /> };
+            },
+          },
+          {
+            path: "inventory/movements",
+            lazy: async () => {
+              const { MovementsPage } =
+                await import("./inventory/movements-page");
+              return { element: <MovementsPage /> };
+            },
+          },
           { path: "leaves", element: <LeavesPage /> },
           { path: "leaves/:id", element: <LeaveDetailPage /> },
           {

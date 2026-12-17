@@ -86,15 +86,35 @@ export class DefinitionsService {
   async findMaterial(id: number) {
     positiveId(id);
     const row = await this.material(this.db.manager, id);
-    const components = await this.db.query(
-      `SELECT component_id AS "componentId",quantity::float AS quantity FROM workforce.material_component WHERE kit_id=$1 ORDER BY component_id`,
-      [id],
-    );
+    // UNION visits a shared component once, even if several kits reference it.
+    const tree: Array<
+      Pick<MaterialRow, 'id' | 'code' | 'unit'> & {
+        components: { componentId: number; quantity: number }[];
+      }
+    > = row.isKit
+      ? await this.db.query(
+          `WITH RECURSIVE nodes(id) AS (
+         SELECT id FROM workforce.material WHERE id=$1
+         UNION
+         SELECT c.component_id FROM workforce.material_component c
+         JOIN nodes n ON n.id=c.kit_id
+       )
+       SELECT m.id, m.code, m.unit,
+              COALESCE(json_agg(json_build_object(
+                'componentId', c.component_id, 'quantity', c.quantity::float
+              ) ORDER BY c.component_id) FILTER (WHERE c.component_id IS NOT NULL), '[]'::json) AS components
+       FROM nodes n JOIN workforce.material m ON m.id=n.id
+       LEFT JOIN workforce.material_component c ON c.kit_id=m.id
+       GROUP BY m.id,m.code,m.unit ORDER BY m.id`,
+          [id],
+        )
+      : [];
+    const components = tree.find((node) => node.id === id)?.components ?? [];
     const substitutes = await this.db.query(
       `SELECT substitute_id AS "substituteId" FROM workforce.material_substitute WHERE material_id=$1 ORDER BY substitute_id`,
       [id],
     );
-    return { ...row, components, substitutes };
+    return { ...row, components, substitutes, tree };
   }
   async material(m: EntityManager, id: number): Promise<MaterialRow> {
     positiveId(id);
