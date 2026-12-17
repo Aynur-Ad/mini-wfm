@@ -11,11 +11,13 @@ import { useWorkspaceTeams } from "../../hooks/use-workspace-records";
 import { WorkOrderLayer } from "../../components/map/work-order-layer";
 import { MapLegend } from "../../components/map/map-legend";
 import { useEffect, useId, useState } from "react";
-import { Alert, Button, Spin } from "antd";
+import { Alert, Button, Spin, Popover } from "antd";
 import { useMap } from "react-leaflet";
 import {
   EnvironmentOutlined,
   HomeOutlined,
+  InfoCircleOutlined,
+  FilterOutlined,
   ReloadOutlined,
   UpOutlined,
   DownOutlined,
@@ -31,20 +33,43 @@ import { useTranslation } from "../../i18n/language";
 import { apiErrorMessage } from "../../api/http";
 import "./map.css";
 
-function MapControls() {
+function MapControls({ compact }: { compact: boolean }) {
   const map = useMap();
   const t = useTranslation();
   return (
     <div className="map-home-control">
-      <Link className="map-dashboard-link" to="/dashboard">
-        <HomeOutlined aria-hidden /> {t("Ana sayfaya dön")}
+      <Link
+        aria-label={t("Ana sayfaya dön")}
+        title={t("Ana sayfaya dön")}
+        className="map-dashboard-link"
+        to="/dashboard"
+      >
+        <HomeOutlined aria-hidden /> {!compact && t("Ana sayfaya dön")}
       </Link>
       <Button
         icon={<EnvironmentOutlined aria-hidden />}
+        aria-label={t("İstanbul'a dön")}
+        title={t("İstanbul'a dön")}
         onClick={() => map.setView(ISTANBUL_CENTER, ISTANBUL_ZOOM)}
       >
-        {t("İstanbul'a dön")}
+        {!compact && t("İstanbul'a dön")}
       </Button>
+      {compact && (
+        <Popover
+          trigger="click"
+          placement="bottomRight"
+          content={
+            <div className="compact-map-key">
+              <MapLegend />
+            </div>
+          }
+        >
+          <Button
+            aria-label={t("Harita açıklaması")}
+            icon={<InfoCircleOutlined aria-hidden />}
+          />
+        </Popover>
+      )}
     </div>
   );
 }
@@ -66,7 +91,19 @@ export function MapPage() {
   );
   const [assigning, setAssigning] = useState<number | null>(null);
   const [bounds, setBounds] = useState<MapBounds | null>(null);
-  const [collapsed, setCollapsed] = useState(false);
+  const [compact, setCompact] = useState(
+    () => window.matchMedia("(max-width: 900px), (max-height: 540px)").matches,
+  );
+  const [collapsed, setCollapsed] = useState(compact);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 900px), (max-height: 540px)");
+    const resize = () => {
+      setCompact(media.matches);
+      setCollapsed(media.matches);
+    };
+    media.addEventListener("change", resize);
+    return () => media.removeEventListener("change", resize);
+  }, []);
   const filterId = useId();
   const [searchParams] = useSearchParams();
   const focus = readMapFocus(searchParams);
@@ -85,8 +122,8 @@ export function MapPage() {
         zoom={focus ? 16 : undefined}
       >
         <MapFocus lat={focus?.lat} lng={focus?.lng} />
-        <MapControls />
-        <MapZonesLayer teamId={filters.teamId} />
+        <MapControls compact={compact} />
+        <MapZonesLayer compact={compact} teamId={filters.teamId} />
         <WorkOrderLayer
           items={query.layerData?.items ?? []}
           teams={teams.data ?? []}
@@ -94,7 +131,7 @@ export function MapPage() {
         />
         {focus && <MapFocusMarker lat={focus.lat} lng={focus.lng} />}
       </BaseMap>
-      <MapLegend />
+      {!compact && <MapLegend />}
       {assigning !== null && canAssign && (
         <MapAssignmentModal
           key={assigning}
@@ -129,7 +166,11 @@ export function MapPage() {
               size="small"
               icon={
                 collapsed ? (
-                  <DownOutlined aria-hidden />
+                  compact ? (
+                    <FilterOutlined aria-hidden />
+                  ) : (
+                    <DownOutlined aria-hidden />
+                  )
                 ) : (
                   <UpOutlined aria-hidden />
                 )
@@ -147,7 +188,11 @@ export function MapPage() {
               aria-expanded={!collapsed}
               aria-controls={filterId}
               onClick={() => setCollapsed((value) => !value)}
-            />
+            >
+              {compact && collapsed && Object.keys(filters).length
+                ? Object.keys(filters).length
+                : null}
+            </Button>
           </div>
         </div>
         <div id={filterId} hidden={collapsed}>

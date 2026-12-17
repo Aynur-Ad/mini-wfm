@@ -278,3 +278,35 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.inventory-page .column-menu-trigger.ant-btn {
+  min-width: 32px;
+  min-height: 32px;
+}
+.inventory-page .ant-table-cell .ant-radio-wrapper {
+  margin: 0;
+  padding: 6px;
+}
+.inventory-page .ant-table-cell .column-heading {
+  gap: 4px;
+}
+@media (max-width: 720px) {
+  .inventory-page .inventory-toolbar {
+    padding: 12px;
+    gap: 10px;
+  }
+  .inventory-page
+    .inventory-toolbar
+    > :is(.ant-select, .ant-picker, .ant-input-search) {
+    max-width: 100%;
+    min-width: 0;
+    flex-basis: 100%;
+  }
+  .inventory-page .column-menu-trigger.ant-btn {
+    min-width: 38px;
+    min-height: 38px;
+  }
+  .inventory-page .ant-table-pagination {
+    flex-wrap: wrap;
+  }
+}

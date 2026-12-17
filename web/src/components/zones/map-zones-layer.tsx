@@ -6,12 +6,18 @@ import { useZones } from "../../hooks/use-zones";
 import { useTranslation } from "../../i18n/language";
 import { ZonePolygons } from "./zone-polygons";
 import "./zones.css";
-export function MapZonesLayer({ teamId }: { teamId?: number }) {
+export function MapZonesLayer({
+  teamId,
+  compact = false,
+}: {
+  teamId?: number;
+  compact?: boolean;
+}) {
   const query = useZones(),
     t = useTranslation();
   return (
     <>
-      <LayersControl collapsed={false} position="bottomright">
+      <LayersControl collapsed={compact} position="bottomright">
         <LayersControl.Overlay checked name={t("Bölgeler")}>
           <LayerGroup>
             <ZonePolygons zones={query.data ?? []} />

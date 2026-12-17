@@ -1,3 +1,7 @@
+import { useRowSelection } from "../hooks/use-row-selection";
+import { useInventoryColumns } from "./list-columns";
+import { RecordActions } from "./record-actions";
+import { useTableModel, type TableState } from "../hooks/use-table-view";
 import "./inventory.css";
 import {
   StatusBadge,
@@ -10,7 +14,6 @@ import {
 import { validPage, numberText, quantityError } from "./policy";
 import {
   PlusOutlined,
-  EditOutlined,
   DeleteOutlined,
   ClearOutlined,
   SaveOutlined,
@@ -34,7 +37,7 @@ import {
   Table,
   Tabs,
   Tree,
-  Popconfirm,
+  Radio,
   Spin,
   message,
 } from "antd";
@@ -59,6 +62,7 @@ export function InventoryError({ error }: { error: unknown }) {
   ) : null;
 }
 export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
+  const columns = useInventoryColumns(kind);
   const [notice, holder] = message.useMessage();
   const { account } = useSession(),
     admin = account.data?.role === "ADMIN";
@@ -72,14 +76,18 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
         ? false
         : undefined;
   const query = useQuery({
-    queryKey: [...inventoryKey, kind, page, search, active],
+    enabled: columns.enabled,
+    queryKey: [...inventoryKey, kind, page, search, active, columns.params],
     queryFn: ({ signal }) =>
       get<Page<Warehouse | Material>>(
         "/" + kind,
-        { page, search, active },
+        { page, search, active, ...columns.params },
         signal,
       ),
   });
+  const { selected, select, clearButton } = useRowSelection(
+    query.data?.data ?? [],
+  );
   const [editing, setEditing] = useState<
     Warehouse | Material | null | undefined
   >();
@@ -191,6 +199,7 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
             setParams((p) => {
               const n = new URLSearchParams(p);
               n.delete("page");
+              n.delete("col.active");
               if (v === undefined) n.delete("active");
               else n.set("active", String(v));
               return n;
@@ -207,12 +216,16 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
         >
           Filtreleri temizle
         </Button>
+        {admin && clearButton}
         <Refresh
           loading={query.isFetching}
           onClick={() => void query.refetch()}
         />
       </div>
       <Table<Warehouse | Material>
+        rowClassName={(row) =>
+          row.id === selected?.id ? "ant-table-row-selected" : ""
+        }
         scroll={{ x: 800 }}
         locale={{
           emptyText: (
@@ -237,7 +250,7 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
         }}
         columns={[
           {
-            title: "Kod",
+            title: columns.title("code", "Kod"),
             render: (_, r) => (
               <ReturnLink
                 className="inventory-link"
@@ -248,59 +261,48 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
             ),
           },
           {
-            title: "Ad",
+            title: columns.title("name", "Ad"),
             dataIndex: "name",
             width: 300,
             render: (v) => <Truncate text={v} />,
           },
           {
-            title: "Tür / Birim",
+            title: columns.title("kind", "Tür / Birim"),
             render: (_, r) =>
               "type" in r
                 ? typeLabels[r.type]
                 : unitLabels[r.unit] + (r.isKit ? " · Kit" : ""),
           },
           {
-            title: "Durum",
+            title: columns.title("active", "Durum"),
             render: (_, r) => <StatusBadge active={r.active} />,
           },
           ...(admin
             ? [
                 {
-                  title: "İşlem",
-                  render: (_: unknown, r: Warehouse | Material) => (
-                    <Space>
-                      <Button
-                        type="text"
-                        icon={<EditOutlined aria-hidden />}
-                        onClick={() => {
-                          form.setFieldsValue(r);
-                          save.reset();
-                          setEditing(r);
-                        }}
-                      >
-                        Düzenle
-                      </Button>
-                      <Popconfirm
-                        title="Kayıt silinsin mi?"
-                        okText="Sil"
-                        cancelText="Vazgeç"
-                        onConfirm={() =>
-                          remove.mutateAsync(r.id).catch(() => undefined)
-                        }
-                      >
-                        <Button
-                          type="text"
-                          danger
-                          icon={<DeleteOutlined aria-hidden />}
-                          loading={
-                            remove.isPending && remove.variables === r.id
-                          }
-                        >
-                          Sil
-                        </Button>
-                      </Popconfirm>
-                    </Space>
+                  title: (
+                    <RecordActions
+                      row={selected}
+                      busy={remove.isPending}
+                      edit={(row) => {
+                        form.resetFields();
+                        form.setFieldsValue(row);
+                        save.reset();
+                        setEditing(row);
+                      }}
+                      remove={(id) => remove.mutateAsync(id)}
+                    />
+                  ),
+                  width: 112,
+                  fixed: "right" as const,
+                  align: "center" as const,
+                  render: (_: unknown, row: Warehouse | Material) => (
+                    <Radio
+                      name={"select-" + kind}
+                      aria-label={row.code + " kaydını seç"}
+                      checked={selected?.id === row.id}
+                      onChange={() => select(row.id)}
+                    />
                   ),
                 },
               ]
@@ -455,6 +457,7 @@ export function WarehouseDetail() {
     write = !!account.data && account.data.role !== "VIEWER",
     admin = account.data?.role === "ADMIN";
   const { warehouses, materials } = useInventoryOptions();
+  const columns = useInventoryColumns("stock");
   const [stockParams, setStockParams] = useSearchParams();
   const search = stockParams.get("search") ?? "",
     hideZero = stockParams.get("hideZero") === "true",
@@ -478,11 +481,20 @@ export function WarehouseDetail() {
       get<Warehouse>("/warehouses/" + id, undefined, signal),
   });
   const stock = useQuery({
-    queryKey: [...inventoryKey, "stock", id, page, search, hideZero],
+    enabled: columns.enabled,
+    queryKey: [
+      ...inventoryKey,
+      "stock",
+      id,
+      page,
+      search,
+      hideZero,
+      columns.params,
+    ],
     queryFn: ({ signal }) =>
       get<Page<Stock>>(
         "/warehouses/" + id + "/stock",
-        { page, search, hideZero },
+        { page, search, hideZero, ...columns.params },
         signal,
       ),
   });
@@ -640,7 +652,7 @@ export function WarehouseDetail() {
         </ReturnLink>
       </div>
       <Table<Stock>
-        scroll={{ x: 650 }}
+        scroll={{ x: 760 }}
         locale={{ emptyText: <InventoryEmpty text="Stok kaydı bulunamadı." /> }}
         rowKey="materialId"
         loading={stock.isPending}
@@ -655,7 +667,7 @@ export function WarehouseDetail() {
         }}
         columns={[
           {
-            title: "Malzeme",
+            title: columns.title("material", "Malzeme"),
             render: (_, r) => (
               <ReturnLink
                 className="inventory-link"
@@ -666,14 +678,18 @@ export function WarehouseDetail() {
             ),
           },
           {
-            title: "Miktar",
+            title: columns.title("quantity", "Miktar"),
             dataIndex: "quantity",
             align: "right",
             render: numberText,
           },
-          { title: "Birim", dataIndex: "unit", render: (v) => unitLabels[v] },
           {
-            title: "Stok durumu",
+            title: columns.title("unit", "Birim"),
+            dataIndex: "unit",
+            render: (v) => unitLabels[v],
+          },
+          {
+            title: columns.title("availability", "Stok durumu"),
             render: (_, r) => <StockBadge quantity={r.quantity} />,
           },
         ]}
@@ -880,6 +896,44 @@ export function WarehouseDetail() {
     </section>
   );
 }
+function useDetailTable<
+  T extends { code: string; quantity?: number; steps?: number; unit?: string },
+>(rows: T[], label: string, withUnit = false) {
+  const [state, setState] = useState<TableState>({
+    filters: {},
+    page: 1,
+    size: 10,
+    search: "",
+  });
+  return useTableModel<T>(
+    rows,
+    [
+      { key: "code", label, kind: "text", value: (r) => r.code },
+      {
+        key: "quantity",
+        label: "Miktar",
+        kind: "number",
+        value: (r) => r.quantity,
+      },
+      { key: "steps", label: "Adım", kind: "number", value: (r) => r.steps },
+      {
+        key: "unit",
+        label: "Birim",
+        kind: "select",
+        value: (r) => r.unit,
+        options: withUnit
+          ? Object.entries(unitLabels).map(([value, label]) => ({
+              value,
+              label,
+            }))
+          : undefined,
+      },
+    ],
+    [],
+    state,
+    setState,
+  );
+}
 export function MaterialDetail() {
   const [notice, holder] = message.useMessage();
   const id = Number(useParams().id),
@@ -917,6 +971,16 @@ export function MaterialDetail() {
         totalQuantity: number;
       }>("/materials/" + id + "/impact", undefined, signal),
   });
+  const leaves = useDetailTable(
+    bom.data?.leaves ?? [],
+    "Alt malzeme toplamı",
+    true,
+  );
+  const kits = useDetailTable(impact.data?.kits ?? [], "Etkilenen kit");
+  const affected = useDetailTable(
+    impact.data?.workOrders ?? [],
+    "Açık iş emri",
+  );
   const [form] = Form.useForm(),
     [subForm] = Form.useForm();
   const components = useMutation({
@@ -1047,7 +1111,8 @@ export function MaterialDetail() {
                   <InventoryError error={bom.error} />
                   <Table
                     rowKey="materialId"
-                    dataSource={bom.data?.leaves}
+                    dataSource={leaves.rows}
+                    scroll={{ x: 520 }}
                     loading={bom.isFetching}
                     locale={{
                       emptyText: (
@@ -1055,20 +1120,26 @@ export function MaterialDetail() {
                       ),
                     }}
                     pagination={false}
-                    columns={[
-                      { title: "Alt malzeme toplamı", dataIndex: "code" },
+                    columns={leaves.decorate([
                       {
+                        key: "code",
+                        title: "Alt malzeme toplamı",
+                        dataIndex: "code",
+                      },
+                      {
+                        key: "quantity",
                         title: "Miktar",
                         dataIndex: "quantity",
                         align: "right",
                         render: numberText,
                       },
                       {
+                        key: "unit",
                         title: "Birim",
                         dataIndex: "unit",
                         render: (v) => unitLabels[v],
                       },
-                    ]}
+                    ])}
                   />
                   {admin && m.isKit && (
                     <>
@@ -1219,10 +1290,12 @@ export function MaterialDetail() {
                   <Table
                     rowKey="materialId"
                     loading={impact.isPending}
-                    dataSource={impact.data?.kits}
+                    dataSource={kits.rows}
+                    scroll={{ x: 520 }}
                     pagination={false}
-                    columns={[
+                    columns={kits.decorate([
                       {
+                        key: "code",
                         title: "Etkilenen kit",
                         render: (_, r) => (
                           <ReturnLink
@@ -1233,8 +1306,8 @@ export function MaterialDetail() {
                           </ReturnLink>
                         ),
                       },
-                      { title: "Adım", dataIndex: "steps" },
-                    ]}
+                      { key: "steps", title: "Adım", dataIndex: "steps" },
+                    ])}
                   />
                   <p className="inventory-help">
                     Toplam ihtiyaç:{" "}
@@ -1245,10 +1318,12 @@ export function MaterialDetail() {
                   </p>
                   <Table
                     rowKey="workOrderId"
-                    dataSource={impact.data?.workOrders}
+                    dataSource={affected.rows}
+                    scroll={{ x: 520 }}
                     pagination={false}
-                    columns={[
+                    columns={affected.decorate([
                       {
+                        key: "code",
                         title: "Açık iş emri",
                         render: (_, r) => (
                           <ReturnLink
@@ -1260,12 +1335,13 @@ export function MaterialDetail() {
                         ),
                       },
                       {
+                        key: "quantity",
                         title: "Miktar",
                         dataIndex: "quantity",
                         align: "right",
                         render: numberText,
                       },
-                    ]}
+                    ])}
                   />
                 </>
               ),
@@ -1277,18 +1353,25 @@ export function MaterialDetail() {
   );
 }
 export function MovementsPage() {
+  const columns = useInventoryColumns("movements");
   const [params, setParams] = useSearchParams(),
     filters = movementFilters(params),
     options = useInventoryOptions();
   const query = useQuery({
-    queryKey: [...inventoryKey, "movements", filters],
+    enabled: columns.enabled,
+    queryKey: [...inventoryKey, "movements", filters, columns.params],
     queryFn: ({ signal }) =>
-      get<Page<Movement>>("/stock/movements", filters, signal),
+      get<Page<Movement>>(
+        "/stock/movements",
+        { ...filters, ...columns.params },
+        signal,
+      ),
   });
   function filter(key: string, value: unknown) {
     setParams((p) => {
       const n = new URLSearchParams(p);
       n.delete("page");
+      if (key === "type") n.delete("col.type");
       if (value) n.set(key, String(value));
       else n.delete(key);
       return n;
@@ -1380,7 +1463,7 @@ export function MovementsPage() {
         }
       />
       <Table<Movement>
-        scroll={{ x: 1150 }}
+        scroll={{ x: 1540 }}
         locale={{
           emptyText: (
             <InventoryEmpty text="Bu filtrelerde stok hareketi bulunamadı." />
@@ -1399,12 +1482,12 @@ export function MovementsPage() {
         }}
         columns={[
           {
-            title: "Tarih",
+            title: columns.title("createdAt", "Tarih"),
             dataIndex: "createdAt",
             render: (v) => dayjs(v).format("DD.MM.YYYY HH:mm"),
           },
           {
-            title: "Tür",
+            title: columns.title("type", "Tür"),
             dataIndex: "type",
             render: (v) => (
               <span
@@ -1427,7 +1510,7 @@ export function MovementsPage() {
             ),
           },
           {
-            title: "Malzeme",
+            title: columns.title("material", "Malzeme"),
             render: (_, r) => (
               <ReturnLink to={"/inventory/materials/" + r.materialId}>
                 {r.materialCode}
@@ -1435,7 +1518,7 @@ export function MovementsPage() {
             ),
           },
           {
-            title: "Kaynak",
+            title: columns.title("source", "Kaynak"),
             render: (_, r) =>
               r.fromWarehouseId ? (
                 <ReturnLink to={"/inventory/warehouses/" + r.fromWarehouseId}>
@@ -1446,7 +1529,7 @@ export function MovementsPage() {
               ),
           },
           {
-            title: "Hedef",
+            title: columns.title("target", "Hedef"),
             render: (_, r) =>
               r.toWarehouseId ? (
                 <ReturnLink to={"/inventory/warehouses/" + r.toWarehouseId}>
@@ -1457,18 +1540,18 @@ export function MovementsPage() {
               ),
           },
           {
-            title: "Miktar",
+            title: columns.title("quantity", "Miktar"),
             align: "right",
             render: (_, r) =>
               numberText(r.quantity) + " " + (unitLabels[r.unit] ?? ""),
           },
           {
-            title: "İşlemi yapan",
+            title: columns.title("actor", "İşlemi yapan"),
             dataIndex: "actorName",
             render: (v) => <Truncate text={v} />,
           },
           {
-            title: "İş emri",
+            title: columns.title("order", "İş emri"),
             render: (_, r) =>
               r.workOrderId ? (
                 <ReturnLink to={"/work-orders/" + r.workOrderId}>
@@ -1479,7 +1562,7 @@ export function MovementsPage() {
               ),
           },
           {
-            title: "Not",
+            title: columns.title("note", "Not"),
             dataIndex: "note",
             width: 200,
             render: (v) => <Truncate text={v} />,

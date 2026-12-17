@@ -132,3 +132,86 @@
   outline: 3px solid #14b8a6;
   outline-offset: 2px;
 }
+
+.compact-map-key .map-legend {
+  position: static;
+  max-width: min(265px, 74vw);
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+@media (max-width: 900px), (max-height: 540px) {
+  .work-order-map-page .map-home-control {
+    top: 10px;
+    right: 10px;
+    gap: 6px;
+  }
+  .map-home-control .ant-btn,
+  .map-home-control .map-dashboard-link {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+  .work-order-map-page .map-information {
+    top: auto;
+    left: 8px;
+    bottom: calc(30px + env(safe-area-inset-bottom));
+    width: min(390px, calc(100% - 16px));
+    max-height: calc(100% - 94px - env(safe-area-inset-bottom));
+    padding: 10px;
+    overscroll-behavior: contain;
+  }
+  .work-order-map-page .map-information.is-collapsed {
+    width: min(390px, calc(100% - 76px));
+  }
+  .map-information-heading {
+    flex-wrap: wrap;
+    gap: 5px;
+    position: sticky;
+    top: -10px;
+    background: var(--surface);
+    z-index: 2;
+    padding-block: 4px;
+  }
+  .map-information h1 {
+    font-size: 15px;
+  }
+  .map-information-actions {
+    flex-wrap: wrap;
+  }
+  .map-information-actions .ant-btn {
+    min-width: 36px;
+    min-height: 36px;
+  }
+  .map-information [role="status"] {
+    font-size: 12px;
+  }
+  .map-information .map-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .work-order-map-canvas .leaflet-control-layers {
+    margin-bottom: 10px;
+  }
+  .work-order-map-canvas .leaflet-control-layers-expanded {
+    max-width: calc(100vw - 32px);
+    max-height: 48dvh;
+    overflow: auto;
+  }
+  .work-order-map-canvas .leaflet-control-layers label {
+    padding-block: 6px;
+  }
+  .work-order-map-canvas .leaflet-control-attribution {
+    font-size: 9px;
+  }
+  .work-order-map-canvas .leaflet-popup-content {
+    max-width: calc(100vw - 100px);
+    max-height: 44dvh;
+    overflow: auto;
+  }
+  .work-order-map-canvas .work-order-map-popup {
+    min-width: 0;
+  }
+  .work-order-map-page .map-live-staff-message {
+    bottom: 180px;
+  }
+}

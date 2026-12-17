@@ -1,3 +1,4 @@
+import { relocateDemo } from '../seed/relocate-demo.js';
 import { randomLocation } from '../seed/demo-data.js';
 import {
   afterAll,
@@ -54,6 +55,25 @@ describe('MWFM-47 — gerçek PostGIS demo seed', () => {
     });
     return id;
   }
+
+  it('sadece eski demo konumlarını taşır ve ikinci çalıştırmada değişiklik yapmaz', async () => {
+    const dbSource = db!.dataSource;
+    const manualId = await manualOrder();
+    await seedDemo(dbSource, { count: 3, reset: false });
+    await dbSource.query(
+      'UPDATE workforce.work_order SET location=ST_SetSRID(ST_MakePoint(29,40.9),4326)::geography',
+    );
+    expect(await relocateDemo(dbSource)).toBe(3);
+    expect(await relocateDemo(dbSource)).toBe(0);
+    const [manual] = await dbSource.query(
+      'SELECT ST_X(location::geometry) AS lng FROM workforce.work_order WHERE id=$1',
+      [manualId],
+    );
+    expect(manual.lng).toBe(29);
+    expect(await dbSource.getRepository(WorkOrderStatusHistory).count()).toBe(
+      4,
+    );
+  });
 
   it('her merkezde sınırdaki konumlar PostGIS WGS84 elipsoidinde de 3 km içinde kalır', async () => {
     const points = ISTANBUL_CENTERS.flatMap((center) =>
