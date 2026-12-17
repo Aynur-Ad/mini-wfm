@@ -156,7 +156,13 @@ it("stock out excludes unusable materials and refreshes after saving", async () 
     return item;
   });
   expect(option.textContent).toBe("KABLO · Kablo");
-  expect(Array.from(document.querySelectorAll(".ant-select-dropdown .ant-select-item-option-content")).map(e=>e.textContent)).toEqual(["KABLO · Kablo"]);
+  expect(
+    Array.from(
+      document.querySelectorAll(
+        ".ant-select-dropdown .ant-select-item-option-content",
+      ),
+    ).map((e) => e.textContent),
+  ).toEqual(["KABLO · Kablo"]);
   fireEvent.click(option);
   await userEvent.type(
     within(dialog).getByRole("spinbutton", { name: "Miktar" }),
@@ -222,4 +228,60 @@ it("movement dates display Turkish while preserving ISO API filters", async () =
     (screen.getByRole("textbox", { name: "Başlangıç" }) as HTMLInputElement)
       .value,
   ).toBe("01.12.2026");
+});
+
+it("tek işlem menüsü seçilen depoyu düzenler", async () => {
+  setup("/inventory/warehouses");
+  const user = userEvent.setup();
+  const radio = await screen.findByRole("radio", {
+    name: "MERKEZ kaydını seç",
+  });
+  expect(screen.queryByRole("button", { name: "Düzenle" })).toBeNull();
+  await user.click(radio);
+  await user.click(screen.getByRole("button", { name: "İşlem sütun menüsü" }));
+  await user.click(await screen.findByRole("button", { name: "Düzenle" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByDisplayValue("MERKEZ")).toBeTruthy();
+});
+it("ad sütunundaki arama sayfayı sıfırlar ve diğer filtreyi korur", async () => {
+  setup("/inventory/warehouses?page=3&active=true");
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole("button", { name: "Ad sütun menüsü" }),
+  );
+  await user.type(
+    await screen.findByRole("textbox", { name: "Ad · Ara" }),
+    "Merkez",
+  );
+  await waitFor(
+    () =>
+      expect(http.get).toHaveBeenLastCalledWith(
+        "/warehouses",
+        expect.objectContaining({
+          params: {
+            page: 1,
+            active: true,
+            search: "",
+            table: JSON.stringify({ filters: { name: { text: "Merkez" } } }),
+          },
+        }),
+      ),
+    { timeout: 3500 },
+  );
+});
+
+it("boş alana veya Seçimi temizle düğmesine tıklamak filtreleri değiştirmez", async () => {
+  setup("/inventory/warehouses?search=depo");
+  const user = userEvent.setup();
+  const radio = (await screen.findByRole("radio", {
+    name: "MERKEZ kaydını seç",
+  })) as HTMLInputElement;
+  await user.click(radio);
+  expect(radio.checked).toBe(true);
+  await user.click(document.body);
+  expect(radio.checked).toBe(false);
+  await user.click(radio);
+  await user.click(screen.getByRole("button", { name: "Seçimi temizle" }));
+  expect(radio.checked).toBe(false);
+  expect(screen.getByDisplayValue("depo")).toBeTruthy();
 });

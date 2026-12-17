@@ -36,7 +36,7 @@ describe('MWFM-47 demo verisi', () => {
   ])('geçersiz argümanı reddeder: %j', (...args: string[]) => {
     expect(() => parseDemoArgs(args)).toThrow();
   });
-  it('10 merkezin tümünde, uç değerler dahil, küre ve WGS84 üst sınırında 3 km içinde kalır', () => {
+  it('10 merkezin tümünde, uç değerler dahil, küre ve WGS84 üst sınırında 455 m içinde kalır', () => {
     expect(ISTANBUL_CENTERS).toHaveLength(10);
     for (const center of ISTANBUL_CENTERS) {
       for (let i = 0; i < 360; i++) {
@@ -56,7 +56,7 @@ describe('MWFM-47 demo verisi', () => {
         // yuvarlanmış noktanın elipsoidal mesafesi için koruyucu üst sınırdır.
         const wgs84UpperBound =
           sphericalDistance * (6378137 ** 2 / 6356752.314245 / 6371008.8);
-        expect(wgs84UpperBound).toBeLessThanOrEqual(3000);
+        expect(wgs84UpperBound).toBeLessThanOrEqual(455);
         expect(point.lat).toBeGreaterThanOrEqual(35.8);
         expect(point.lat).toBeLessThanOrEqual(42.2);
         expect(point.lng).toBeGreaterThanOrEqual(25.6);

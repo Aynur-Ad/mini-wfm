@@ -18,6 +18,12 @@ import {
 export class InventoryQueryDto {
   @ApiPropertyOptional()
   @IsOptional()
+  @IsString()
+  @MaxLength(6000)
+  table?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
