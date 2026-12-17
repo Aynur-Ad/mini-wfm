@@ -51,7 +51,7 @@ const order: WorkOrder = {
   version: 1,
 };
 
-function renderOrder() {
+function renderOrder(search = "") {
   const user = userEvent.setup();
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -59,7 +59,7 @@ function renderOrder() {
   render(
     <QueryClientProvider client={client}>
       <ConfigProvider theme={{ token: { motion: false } }}>
-        <MemoryRouter initialEntries={["/work-orders/1"]}>
+        <MemoryRouter initialEntries={["/work-orders/1" + search]}>
           <Routes>
             <Route path="/work-orders/:id" element={<WorkOrderDetailPage />} />
           </Routes>
@@ -172,7 +172,7 @@ describe("İş emri detayı", () => {
       version: 2,
     });
     const user = renderOrder();
-    await screen.findByText("İş emri oluşturuldu");
+    await screen.findByText(order.title);
     expect(mock.activeTeams).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Ata" }));
     const dialog = screen.getByRole("dialog");
@@ -217,6 +217,7 @@ describe("İş emri detayı", () => {
     ]);
     renderOrder();
     expect(await screen.findByText("Eski saha")).toBeTruthy();
+    await userEvent.click(screen.getByRole("tab", { name: "Durum geçmişi" }));
     expect(await screen.findByText(/admin · Eski saha/)).toBeTruthy();
     expect(mock.activeTeams).not.toHaveBeenCalled();
   });
@@ -228,7 +229,7 @@ describe("İş emri detayı", () => {
     });
     mock.update.mockRejectedValueOnce(error);
     const user = renderOrder();
-    expect(await screen.findByText("İş emri oluşturuldu")).toBeTruthy();
+    expect(await screen.findByText(order.title)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /Düzenle/ }));
     const dialog = screen.getByRole("dialog");
     const title = within(dialog).getByLabelText("Başlık");
@@ -266,7 +267,7 @@ describe("İş emri detayı", () => {
 
   it("izleyicide geçmiş görünür ve değişiklik düğmeleri gizlenir", async () => {
     mock.role = "VIEWER";
-    renderOrder();
+    renderOrder("?tab=history");
     expect(await screen.findByText("İş emri oluşturuldu")).toBeTruthy();
     expect(
       screen.queryByRole("button", { name: /Düzenle|Ata|İptal Et/ }),
@@ -330,7 +331,7 @@ describe("İş emri detayı", () => {
       location: { lat: 41.037, lng: 28.9857 },
       address: "Taksim, İstanbul",
     });
-    renderOrder();
+    const user = renderOrder("?tab=location");
     const region = await screen.findByRole("region", { name: "Konum" });
     expect(within(region).getByText("Taksim, İstanbul")).toBeTruthy();
     expect(within(region).getByText(/41.037000/)).toBeTruthy();
@@ -340,13 +341,45 @@ describe("İş emri detayı", () => {
     expect(
       within(region).getByRole("link", { name: "OpenStreetMap" }),
     ).toBeTruthy();
-    expect(screen.getByText("İş emri oluşturuldu")).toBeTruthy();
+    await user.click(screen.getByRole("tab", { name: "Durum geçmişi" }));
+    expect(await screen.findByText("İş emri oluşturuldu")).toBeTruthy();
     expect(mock.update).not.toHaveBeenCalled();
     expect(mock.change).not.toHaveBeenCalled();
   });
   it("does not add a map section to an order without a location", async () => {
-    renderOrder();
-    await screen.findByText("İş emri oluşturuldu");
+    renderOrder("?tab=location");
+    await screen.findByText(
+      "Yakındaki personeli görmek için iş emrine konum ekleyin.",
+    );
     expect(screen.queryByRole("region", { name: "Konum" })).toBeNull();
+  });
+
+  it("bilinmeyen sekmede genel bakışı açar ve geçmişi ancak istendiğinde yükler", async () => {
+    const user = renderOrder("?tab=unknown");
+    expect(
+      await screen.findByRole("tab", { name: "Genel bakış", selected: true }),
+    ).toBeTruthy();
+    expect(screen.getAllByRole("tab")).toHaveLength(6);
+    expect(screen.getByText(order.description!)).toBeTruthy();
+    expect(mock.history).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("tab", { name: "Durum geçmişi" }));
+    expect(await screen.findByText("İş emri oluşturuldu")).toBeTruthy();
+    expect(mock.history).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Ata" })).toBeTruthy();
+  });
+  it("yorum taslağı sekmeler arasında korunur ve sayaçlar görünür", async () => {
+    const user = renderOrder("?tab=comments");
+    const input = await screen.findByRole("textbox", { name: "Yeni yorum" });
+    await user.type(input, "Taslak");
+    await user.click(await screen.findByRole("tab", { name: /Ekler.*0/ }));
+    expect(await screen.findByText("Henüz ek bulunmuyor")).toBeTruthy();
+    await user.click(screen.getByRole("tab", { name: /Yorumlar.*0/ }));
+    expect(
+      (
+        screen.getByRole("textbox", {
+          name: "Yeni yorum",
+        }) as HTMLTextAreaElement
+      ).value,
+    ).toBe("Taslak");
   });
 });
