@@ -99,3 +99,15 @@ it('boş veride yedi sıfır gün; aktif boş ekip listelenir ve pasif ekip list
     }),
   ]);
 });
+it('acil ve atanmamış sayaçları yalnızca açık işleri kapsar', async () => {
+  const source = db!.dataSource;
+  await source.query(`INSERT INTO workforce.work_order(code,title,status,priority,due_at,created_by_id) VALUES
+    ('IE-2026-00001','A','OPEN','URGENT',now(),1),
+    ('IE-2026-00002','B','OPEN','HIGH',now(),1),
+    ('IE-2026-00003','C','CANCELLED','URGENT',now(),1)`);
+  expect(await new DashboardService(source).buildSummary()).toMatchObject({
+    openWorkOrders: 2,
+    urgentOpenWorkOrders: 1,
+    unassignedOpenWorkOrders: 2,
+  });
+});

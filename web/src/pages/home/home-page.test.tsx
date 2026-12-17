@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HomePage } from "./home-page";
@@ -14,6 +14,8 @@ vi.mock("../../analytics/failure-analysis-section", () => ({
 const summary = {
   openWorkOrders: 3,
   overdueWorkOrders: 2,
+  urgentOpenWorkOrders: 1,
+  unassignedOpenWorkOrders: 1,
   completedToday: 1,
   staffOnShiftToday: { count: 34, totalActive: 50 },
   pendingLeaves: 0,
@@ -40,7 +42,7 @@ afterEach(() => {
   cleanup();
   client?.clear();
 });
-it("altı kart, doğru filtreli bağlantılar ve Türkiye güncelleme saati", async () => {
+it("sekiz kart, doğru filtreli bağlantılar ve Türkiye güncelleme saati", async () => {
   vi.mocked(getDashboardSummary).mockResolvedValue(summary);
   setup();
   expect(
@@ -74,8 +76,10 @@ it("altı kart, doğru filtreli bağlantılar ve Türkiye güncelleme saati", as
   expect(
     screen.queryByRole("link", { name: /Bu haftaki vardiyalar/ }),
   ).toBeNull();
-  expect(screen.getByText("Arıza ve çözüm analizi")).toBeTruthy();
-  expect(document.querySelectorAll(".home-summary-card")).toHaveLength(6);
+  expect(screen.queryByText("Arıza ve çözüm analizi")).toBeNull();
+  fireEvent.click(screen.getByText("Arıza ve Kök Neden Analizi"));
+  expect(await screen.findByText("Arıza ve çözüm analizi")).toBeTruthy();
+  expect(document.querySelectorAll(".home-summary-card")).toHaveLength(8);
   expect(await screen.findByText("Özet grafikleri")).toBeTruthy();
 });
 it("yüklenirken skeleton, hata durumunda açıklama", async () => {
@@ -86,5 +90,33 @@ it("yüklenirken skeleton, hata durumunda açıklama", async () => {
   ).toBeTruthy();
   expect(await screen.findByText("Ana sayfa özeti yüklenemedi")).toBeTruthy();
   expect(screen.queryByText("Haftalık vardiya dağılımı")).toBeNull();
-  expect(screen.getByText("Arıza ve çözüm analizi")).toBeTruthy();
+  expect(screen.queryByText("Arıza ve çözüm analizi")).toBeNull();
+  fireEvent.click(screen.getByText("Arıza ve Kök Neden Analizi"));
+  expect(await screen.findByText("Arıza ve çözüm analizi")).toBeTruthy();
+});
+it("acil ve atanmamış kartları kapalı işleri dışlar", async () => {
+  vi.mocked(getDashboardSummary).mockResolvedValue(summary);
+  setup();
+  for (const [label, key, value] of [
+    ["Acil açık işler", "priority", "URGENT"],
+    ["Atanmamış işler", "teamId", "none"],
+  ]) {
+    const link = await screen.findByRole("link", { name: new RegExp(label) });
+    const params = new URL((link as HTMLAnchorElement).href).searchParams;
+    expect(params.getAll("status")).toEqual([
+      "OPEN",
+      "ASSIGNED",
+      "IN_PROGRESS",
+    ]);
+    expect(params.get(key)).toBe(value);
+  }
+});
+it("ilk hatadan sonra yenile ile özet tekrar alınır", async () => {
+  vi.mocked(getDashboardSummary)
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce(summary);
+  setup();
+  fireEvent.click(await screen.findByRole("button", { name: "Yenile" }));
+  expect(await screen.findByRole("link", { name: /Geciken/ })).toBeTruthy();
+  expect(getDashboardSummary).toHaveBeenCalledTimes(2);
 });
