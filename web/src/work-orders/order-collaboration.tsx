@@ -18,6 +18,10 @@ import {
   message,
 } from "antd";
 import {
+  HistoryOutlined,
+  EnvironmentOutlined,
+  FileTextOutlined,
+  ToolOutlined,
   DownloadOutlined,
   FilePdfOutlined,
   InboxOutlined,
@@ -82,7 +86,7 @@ function relativeTime(value: string, now: number, t: Translator) {
     return t("{count} sa önce", { count: Math.floor(minutes / 60) });
   return t("{count} gün önce", { count: Math.floor(minutes / 1440) });
 }
-export function OrderCollaboration({ id }: { id: number }) {
+function useCollaborationTabs(id: number, commentsVisible: boolean) {
   const t = useTranslation();
   const [messageApi, messageContextHolder] = message.useMessage();
   const { account } = useSession();
@@ -92,9 +96,10 @@ export function OrderCollaboration({ id }: { id: number }) {
   const [uploadErrors, setUploadErrors] = useState<string[]>([]);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
+    if (!commentsVisible) return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [commentsVisible]);
   const comments = useQuery({
     queryKey: [...commentsKey(id), page],
     queryFn: ({ signal }) => getComments(id, page, signal),
@@ -117,288 +122,52 @@ export function OrderCollaboration({ id }: { id: number }) {
   });
   const writable =
     account.data?.role === "ADMIN" || account.data?.role === "PLANNER";
-  return (
-    <section
-      className="order-collaboration"
-      aria-label={t("İş emri yazışmaları ve dosyaları")}
-    >
-      {messageContextHolder}
-      <Tabs
-        items={[
-          {
-            key: "comments",
-            label: (
-              <CollaborationTab
-                icon={<CommentOutlined />}
-                label={t("Yorumlar")}
-                count={comments.data?.total}
+  return {
+    messageContextHolder,
+    items: [
+      {
+        key: "comments",
+        label: (
+          <CollaborationTab
+            icon={<CommentOutlined />}
+            label={t("Yorumlar")}
+            count={comments.data?.total}
+          />
+        ),
+        children: (
+          <div className="collaboration-panel">
+            {comments.isPending ? (
+              <Spin />
+            ) : comments.isError ? (
+              <Alert
+                type="error"
+                title={apiErrorMessage(comments.error)}
+                action={
+                  <Button onClick={() => void comments.refetch()}>
+                    {t("Yenile")}
+                  </Button>
+                }
               />
-            ),
-            children: (
-              <div className="collaboration-panel">
-                {comments.isPending ? (
-                  <Spin />
-                ) : comments.isError ? (
-                  <Alert
-                    type="error"
-                    title={apiErrorMessage(comments.error)}
-                    action={
-                      <Button onClick={() => void comments.refetch()}>
-                        {t("Yenile")}
-                      </Button>
-                    }
-                  />
-                ) : (
-                  <>
-                    {comments.data.data.length ? (
-                      <div className="comment-list" role="list">
-                        {comments.data.data.map((comment) => (
-                          <CommentRow
-                            key={comment.id}
-                            id={id}
-                            comment={comment}
-                            account={account.data}
-                            now={now}
-                            onSaved={async (deleted = false) => {
-                              if (
-                                deleted &&
-                                comments.data.data.length === 1 &&
-                                page > 1
-                              )
-                                setPage(page - 1);
-                              await refreshComments();
-                            }}
-                          />
-                        ))}
-                      </div>
-                    ) : (
-                      <Empty
-                        className="collaboration-empty"
-                        image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description={t("Henüz yorum bulunmuyor")}
-                      />
-                    )}
-                    <Pagination
-                      current={page}
-                      pageSize={20}
-                      total={comments.data.total}
-                      hideOnSinglePage
-                      showSizeChanger={false}
-                      onChange={setPage}
-                    />
-                  </>
-                )}
-                {writable && (
-                  <div className="comment-compose">
-                    <Input.TextArea
-                      aria-label={t("Yeni yorum")}
-                      aria-describedby={`comment-character-count-${id}`}
-                      placeholder={t("İş emrine yorum yazın…")}
-                      value={body}
-                      onChange={(e) => setBody(e.target.value)}
-                      maxLength={2000}
-                      variant="borderless"
-                      autoSize={{ minRows: 3, maxRows: 8 }}
-                      disabled={create.isPending}
-                      onKeyDown={(e) => {
-                        if (
-                          e.ctrlKey &&
-                          e.key === "Enter" &&
-                          body.trim() &&
-                          !create.isPending
-                        ) {
-                          e.preventDefault();
-                          create.mutate();
-                        }
-                      }}
-                    />
-                    <div className="comment-compose-actions">
-                      <div className="comment-compose-hints">
-                        <small>
-                          {t("Ctrl+Enter ile gönder · En fazla 2.000 karakter")}
-                        </small>
-                        <span
-                          className="comment-character-count"
-                          id={`comment-character-count-${id}`}
-                        >
-                          {body.length} / 2000
-                        </span>
-                      </div>
-                      <Button
-                        type="primary"
-                        icon={<SendOutlined aria-hidden />}
-                        disabled={!body.trim()}
-                        loading={create.isPending}
-                        onClick={() => create.mutate()}
-                      >
-                        {t("Yorum gönder")}
-                      </Button>
-                    </div>
-                    {create.isError && (
-                      <Alert
-                        type="error"
-                        showIcon
-                        title={apiErrorMessage(create.error)}
-                      />
-                    )}
-                  </div>
-                )}
-              </div>
-            ),
-          },
-          {
-            key: "attachments",
-            label: (
-              <CollaborationTab
-                icon={<PaperClipOutlined />}
-                label={t("Ekler")}
-                count={attachments.data?.length}
-              />
-            ),
-            children: (
-              <div className="collaboration-panel">
-                {writable && (
-                  <Upload.Dragger
-                    className="attachment-uploader"
-                    name="file"
-                    accept={{
-                      format:
-                        "image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf",
-                      filter: "native",
-                    }}
-                    multiple
-                    showUploadList={{ showRemoveIcon: false }}
-                    beforeUpload={(file, files) => {
-                      let remaining = Math.max(
-                        0,
-                        10 - (attachments.data?.length ?? 0),
-                      );
-                      const rejected = files.flatMap((candidate) => {
-                        const reason = attachmentRejection(candidate);
-                        let explanation: string | undefined;
-                        if (reason)
-                          explanation =
-                            reason === "size"
-                              ? t("Dosya en fazla 5 MB olabilir")
-                              : t("Desteklenmeyen dosya türü");
-                        else if (remaining > 0) remaining--;
-                        else
-                          explanation = t(
-                            "Bir iş emrine en fazla 10 dosya eklenebilir",
-                          );
-                        return explanation
-                          ? [
-                              {
-                                uid: candidate.uid,
-                                text: `${candidate.name}: ${explanation}`,
-                              },
-                            ]
-                          : [];
-                      });
-                      setUploadErrors(rejected.map((item) => item.text));
-                      const failure = rejected.find(
-                        (item) => item.uid === file.uid,
-                      );
-                      if (failure) {
-                        if (failure === rejected[0])
-                          void messageApi.warning(failure.text);
-                        return Upload.LIST_IGNORE;
-                      }
-                      return true;
-                    }}
-                    customRequest={(options) => {
-                      const controller = new AbortController();
-                      void uploadAttachment(
-                        id,
-                        options.file as File,
-                        controller.signal,
-                        (percent) => options.onProgress?.({ percent }),
-                      )
-                        .then(async (result) => {
-                          options.onSuccess?.(result);
-                          await refreshAttachments();
-                        })
-                        .catch((error) => {
-                          if (!isCancel(error)) {
-                            setUploadErrors((current) => [
-                              ...current,
-                              `${(options.file as File).name}: ${apiErrorMessage(error)}`,
-                            ]);
-                            options.onError?.(
-                              error instanceof Error
-                                ? error
-                                : new Error(apiErrorMessage(error)),
-                            );
-                          }
-                        });
-                      return { abort: () => controller.abort() };
-                    }}
-                  >
-                    <div className="attachment-drop-content">
-                      <span className="attachment-drop-icon" aria-hidden="true">
-                        <InboxOutlined />
-                      </span>
-                      <div className="attachment-drop-copy">
-                        <strong>
-                          {t("Dosyaları buraya sürükleyin veya seçin")}
-                        </strong>
-                        <small>
-                          {t(
-                            "JPEG, PNG ve PDF · Dosya başına 5 MB · En fazla 10 ek",
-                          )}
-                        </small>
-                      </div>
-                    </div>
-                  </Upload.Dragger>
-                )}
-                {writable && uploadErrors.length > 0 && (
-                  <Alert
-                    type="warning"
-                    showIcon
-                    style={{ overflowWrap: "anywhere" }}
-                    closable
-                    onClose={() => setUploadErrors([])}
-                    title={uploadErrors[0]}
-                    description={
-                      uploadErrors.length > 1 ? (
-                        <ul
-                          style={{
-                            margin: 0,
-                            paddingInlineStart: 18,
-                            maxHeight: 160,
-                            overflowY: "auto",
-                            overflowWrap: "anywhere",
-                          }}
-                        >
-                          {uploadErrors.slice(1).map((error, index) => (
-                            <li key={index}>{error}</li>
-                          ))}
-                        </ul>
-                      ) : undefined
-                    }
-                  />
-                )}
-                {attachments.isPending ? (
-                  <Spin />
-                ) : attachments.isError ? (
-                  <Alert
-                    type="error"
-                    title={apiErrorMessage(attachments.error)}
-                    action={
-                      <Button onClick={() => void attachments.refetch()}>
-                        {t("Yenile")}
-                      </Button>
-                    }
-                  />
-                ) : attachments.data.length ? (
-                  <div className="attachment-grid">
-                    {attachments.data.map((file) => (
-                      <AttachmentCard
-                        key={file.id}
+            ) : (
+              <>
+                {comments.data.data.length ? (
+                  <div className="comment-list" role="list">
+                    {comments.data.data.map((comment) => (
+                      <CommentRow
+                        key={comment.id}
                         id={id}
-                        file={file}
+                        comment={comment}
                         account={account.data}
-                        onSaved={refreshAttachments}
+                        now={now}
+                        onSaved={async (deleted = false) => {
+                          if (
+                            deleted &&
+                            comments.data.data.length === 1 &&
+                            page > 1
+                          )
+                            setPage(page - 1);
+                          await refreshComments();
+                        }}
                       />
                     ))}
                   </div>
@@ -406,16 +175,245 @@ export function OrderCollaboration({ id }: { id: number }) {
                   <Empty
                     className="collaboration-empty"
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description={t("Henüz ek bulunmuyor")}
+                    description={t("Henüz yorum bulunmuyor")}
+                  />
+                )}
+                <Pagination
+                  current={page}
+                  pageSize={20}
+                  total={comments.data.total}
+                  hideOnSinglePage
+                  showSizeChanger={false}
+                  onChange={setPage}
+                />
+              </>
+            )}
+            {writable && (
+              <div className="comment-compose">
+                <Input.TextArea
+                  aria-label={t("Yeni yorum")}
+                  aria-describedby={`comment-character-count-${id}`}
+                  placeholder={t("İş emrine yorum yazın…")}
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  maxLength={2000}
+                  variant="borderless"
+                  autoSize={{ minRows: 3, maxRows: 8 }}
+                  disabled={create.isPending}
+                  onKeyDown={(e) => {
+                    if (
+                      e.ctrlKey &&
+                      e.key === "Enter" &&
+                      body.trim() &&
+                      !create.isPending
+                    ) {
+                      e.preventDefault();
+                      create.mutate();
+                    }
+                  }}
+                />
+                <div className="comment-compose-actions">
+                  <div className="comment-compose-hints">
+                    <small>
+                      {t("Ctrl+Enter ile gönder · En fazla 2.000 karakter")}
+                    </small>
+                    <span
+                      className="comment-character-count"
+                      id={`comment-character-count-${id}`}
+                    >
+                      {body.length} / 2000
+                    </span>
+                  </div>
+                  <Button
+                    type="primary"
+                    icon={<SendOutlined aria-hidden />}
+                    disabled={!body.trim()}
+                    loading={create.isPending}
+                    onClick={() => create.mutate()}
+                  >
+                    {t("Yorum gönder")}
+                  </Button>
+                </div>
+                {create.isError && (
+                  <Alert
+                    type="error"
+                    showIcon
+                    title={apiErrorMessage(create.error)}
                   />
                 )}
               </div>
-            ),
-          },
-        ]}
-      />
-    </section>
-  );
+            )}
+          </div>
+        ),
+      },
+      {
+        key: "attachments",
+        label: (
+          <CollaborationTab
+            icon={<PaperClipOutlined />}
+            label={t("Ekler")}
+            count={attachments.data?.length}
+          />
+        ),
+        children: (
+          <div className="collaboration-panel">
+            {writable && (
+              <Upload.Dragger
+                className="attachment-uploader"
+                name="file"
+                accept={{
+                  format:
+                    "image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf",
+                  filter: "native",
+                }}
+                multiple
+                showUploadList={{ showRemoveIcon: false }}
+                beforeUpload={(file, files) => {
+                  let remaining = Math.max(
+                    0,
+                    10 - (attachments.data?.length ?? 0),
+                  );
+                  const rejected = files.flatMap((candidate) => {
+                    const reason = attachmentRejection(candidate);
+                    let explanation: string | undefined;
+                    if (reason)
+                      explanation =
+                        reason === "size"
+                          ? t("Dosya en fazla 5 MB olabilir")
+                          : t("Desteklenmeyen dosya türü");
+                    else if (remaining > 0) remaining--;
+                    else
+                      explanation = t(
+                        "Bir iş emrine en fazla 10 dosya eklenebilir",
+                      );
+                    return explanation
+                      ? [
+                          {
+                            uid: candidate.uid,
+                            text: `${candidate.name}: ${explanation}`,
+                          },
+                        ]
+                      : [];
+                  });
+                  setUploadErrors(rejected.map((item) => item.text));
+                  const failure = rejected.find(
+                    (item) => item.uid === file.uid,
+                  );
+                  if (failure) {
+                    if (failure === rejected[0])
+                      void messageApi.warning(failure.text);
+                    return Upload.LIST_IGNORE;
+                  }
+                  return true;
+                }}
+                customRequest={(options) => {
+                  const controller = new AbortController();
+                  void uploadAttachment(
+                    id,
+                    options.file as File,
+                    controller.signal,
+                    (percent) => options.onProgress?.({ percent }),
+                  )
+                    .then(async (result) => {
+                      options.onSuccess?.(result);
+                      await refreshAttachments();
+                    })
+                    .catch((error) => {
+                      if (!isCancel(error)) {
+                        setUploadErrors((current) => [
+                          ...current,
+                          `${(options.file as File).name}: ${apiErrorMessage(error)}`,
+                        ]);
+                        options.onError?.(
+                          error instanceof Error
+                            ? error
+                            : new Error(apiErrorMessage(error)),
+                        );
+                      }
+                    });
+                  return { abort: () => controller.abort() };
+                }}
+              >
+                <div className="attachment-drop-content">
+                  <span className="attachment-drop-icon" aria-hidden="true">
+                    <InboxOutlined />
+                  </span>
+                  <div className="attachment-drop-copy">
+                    <strong>
+                      {t("Dosyaları buraya sürükleyin veya seçin")}
+                    </strong>
+                    <small>
+                      {t(
+                        "JPEG, PNG ve PDF · Dosya başına 5 MB · En fazla 10 ek",
+                      )}
+                    </small>
+                  </div>
+                </div>
+              </Upload.Dragger>
+            )}
+            {writable && uploadErrors.length > 0 && (
+              <Alert
+                type="warning"
+                showIcon
+                style={{ overflowWrap: "anywhere" }}
+                closable
+                onClose={() => setUploadErrors([])}
+                title={uploadErrors[0]}
+                description={
+                  uploadErrors.length > 1 ? (
+                    <ul
+                      style={{
+                        margin: 0,
+                        paddingInlineStart: 18,
+                        maxHeight: 160,
+                        overflowY: "auto",
+                        overflowWrap: "anywhere",
+                      }}
+                    >
+                      {uploadErrors.slice(1).map((error, index) => (
+                        <li key={index}>{error}</li>
+                      ))}
+                    </ul>
+                  ) : undefined
+                }
+              />
+            )}
+            {attachments.isPending ? (
+              <Spin />
+            ) : attachments.isError ? (
+              <Alert
+                type="error"
+                title={apiErrorMessage(attachments.error)}
+                action={
+                  <Button onClick={() => void attachments.refetch()}>
+                    {t("Yenile")}
+                  </Button>
+                }
+              />
+            ) : attachments.data.length ? (
+              <div className="attachment-grid">
+                {attachments.data.map((file) => (
+                  <AttachmentCard
+                    key={file.id}
+                    id={id}
+                    file={file}
+                    account={account.data}
+                    onSaved={refreshAttachments}
+                  />
+                ))}
+              </div>
+            ) : (
+              <Empty
+                className="collaboration-empty"
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={t("Henüz ek bulunmuyor")}
+              />
+            )}
+          </div>
+        ),
+      },
+    ],
+  };
 }
 function CommentRow({
   id,
@@ -685,5 +683,69 @@ function AttachmentCard({
         />
       )}
     </article>
+  );
+}
+
+export function OrderSections({
+  id,
+  active,
+  selectTab,
+  overview,
+  location,
+  materials,
+  history,
+}: {
+  id: number;
+  active: string;
+  selectTab: (key: string) => void;
+  overview: React.ReactNode;
+  location: React.ReactNode;
+  materials: React.ReactNode;
+  history: React.ReactNode;
+}) {
+  const t = useTranslation();
+  const { items, messageContextHolder } = useCollaborationTabs(
+    id,
+    active === "comments",
+  );
+  return (
+    <section
+      className="order-collaboration order-sections"
+      aria-label={t("İş emri detayı")}
+    >
+      {messageContextHolder}
+      <Tabs
+        activeKey={active}
+        onChange={selectTab}
+        tabBarGutter={0}
+        items={[
+          {
+            key: "overview",
+            icon: <FileTextOutlined aria-hidden />,
+            label: t("Genel bakış"),
+            children: overview,
+          },
+          {
+            key: "location",
+            icon: <EnvironmentOutlined aria-hidden />,
+            label: t("Konum"),
+            children: location,
+          },
+          ...items,
+          {
+            key: "materials",
+            icon: <ToolOutlined aria-hidden />,
+            label: t("Malzemeler"),
+            children: materials,
+          },
+          {
+            key: "history",
+            icon: <HistoryOutlined aria-hidden />,
+            label: t("Durum geçmişi"),
+            children: history,
+          },
+        ]}
+      />
+    </section>
   );
 }
