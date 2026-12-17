@@ -1,64 +1,70 @@
 import { useEffect, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { ColumnMenu } from "../components/column-menu";
+import { useTranslation } from "../i18n/language";
+import { validDay } from "../utils/dashboard-filters";
 import {
   isFiltered,
   type FieldFilter,
   type TableSort,
 } from "../utils/table-view";
-import { validDay } from "../utils/dashboard-filters";
-import { typeLabels, unitLabels } from "./api";
+import { useInventoryLabels } from "./labels";
 
-const statusOptions = { true: "Aktif", false: "Pasif" };
-const stockOptions = { true: "Stok mevcut", false: "Tükendi" };
-const moveOptions = {
-  IN: "Stok girişi",
-  OUT: "Stok çıkışı",
-  TRANSFER: "Transfer",
-  CONSUME: "İş emrinde kullanım",
-};
-const materialOptions = {
-  ...unitLabels,
-  ...Object.fromEntries(
-    Object.entries(unitLabels).map(([key, label]) => [
-      key + "-KIT",
-      label + " · Kit",
-    ]),
-  ),
-};
-type Kind = "text" | "number" | "date" | Record<string, string>;
-const fields: Record<string, Record<string, Kind>> = {
-  warehouses: {
-    code: "text",
-    name: "text",
-    kind: typeLabels,
-    active: statusOptions,
-  },
-  materials: {
-    code: "text",
-    name: "text",
-    kind: materialOptions,
-    active: statusOptions,
-  },
-  stock: {
-    material: "text",
-    quantity: "number",
-    unit: unitLabels,
-    availability: stockOptions,
-  },
-  movements: {
-    createdAt: "date",
-    type: moveOptions,
-    material: "text",
-    source: "text",
-    target: "text",
-    quantity: "number",
-    actor: "text",
-    order: "text",
-    note: "text",
-  },
-};
-export function useInventoryColumns(list: keyof typeof fields) {
+export function useInventoryColumns(
+  list: "warehouses" | "materials" | "stock" | "movements",
+) {
+  const t = useTranslation();
+  const { unitLabels, typeLabels } = useInventoryLabels();
+  const statusOptions = { true: t("Aktif"), false: t("Pasif") };
+  const stockOptions = { true: t("Stok mevcut"), false: t("Tükendi") };
+  const moveOptions = {
+    IN: t("Stok girişi"),
+    OUT: t("Stok çıkışı"),
+    TRANSFER: t("Transfer"),
+    CONSUME: t("İş emrinde kullanım"),
+  };
+  const materialOptions = {
+    ...unitLabels,
+    ...Object.fromEntries(
+      Object.entries(unitLabels).map(([key, label]) => [
+        key + "-KIT",
+        label + " · Kit",
+      ]),
+    ),
+  };
+  type Kind = "text" | "number" | "date" | Record<string, string>;
+  const fields: Record<string, Record<string, Kind>> = {
+    warehouses: {
+      code: "text",
+      name: "text",
+      kind: typeLabels,
+      active: statusOptions,
+    },
+    materials: {
+      code: "text",
+      name: "text",
+      kind: materialOptions,
+      active: statusOptions,
+    },
+    stock: {
+      material: "text",
+      quantity: "number",
+      unit: unitLabels,
+      availability: stockOptions,
+    },
+    movements: {
+      createdAt: "date",
+      type: moveOptions,
+      material: "text",
+      source: "text",
+      target: "text",
+      quantity: "number",
+      actor: "text",
+      order: "text",
+      note: "text",
+    },
+  };
+
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const schema = fields[list];
