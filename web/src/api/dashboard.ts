@@ -2,6 +2,8 @@ import { http } from "./http";
 export interface DashboardSummary {
   openWorkOrders: number;
   overdueWorkOrders: number;
+  urgentOpenWorkOrders: number;
+  unassignedOpenWorkOrders: number;
   completedToday: number;
   staffOnShiftToday: { count: number; totalActive: number };
   pendingLeaves: number;

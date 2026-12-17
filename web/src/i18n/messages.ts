@@ -1,4 +1,9 @@
 const english = {
+  "Acil açık işler": "Urgent open orders",
+  "Atanmamış işler": "Unassigned orders",
+  "7 gün toplamı": "7-day totals",
+  "Geciken iş sayısına göre sıralandı": "Sorted by overdue orders",
+  "Özet {day} tarihine ait. Günlük kartlar bu tarihi gösteriyor.": "This summary is for {day}. Daily cards refer to that date.",
   "Kaynakları bulmak için önce iş emrine bir ekip atayın.":
     "Assign a team to the work order before looking for sources.",
   "Güncel planı yüklemek kaydedilmemiş değişikliklerinizi siler.":

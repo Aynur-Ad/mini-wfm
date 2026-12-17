@@ -24,17 +24,22 @@ export class DashboardService {
         {
           openWorkOrders: number;
           overdueWorkOrders: number;
+          urgentOpenWorkOrders: number;
+          unassignedOpenWorkOrders: number;
           completedToday: number;
           pendingLeaves: number;
           onLeaveToday: number;
         }[]
       >(
         `SELECT
-    (SELECT COUNT(*)::int FROM workforce.work_order WHERE status IN ('OPEN','ASSIGNED','IN_PROGRESS')) AS "openWorkOrders",
-    (SELECT COUNT(*)::int FROM workforce.work_order WHERE status IN ('OPEN','ASSIGNED','IN_PROGRESS') AND due_at < $1) AS "overdueWorkOrders",
+    COUNT(*)::int AS "openWorkOrders",
+    COUNT(*) FILTER (WHERE due_at < $1)::int AS "overdueWorkOrders",
+    COUNT(*) FILTER (WHERE priority = 'URGENT')::int AS "urgentOpenWorkOrders",
+    COUNT(*) FILTER (WHERE team_id IS NULL)::int AS "unassignedOpenWorkOrders",
     (SELECT COUNT(DISTINCT work_order_id)::int FROM workforce.work_order_status_history WHERE to_status='COMPLETED' AND changed_at >= ($2::date::timestamp AT TIME ZONE 'Europe/Istanbul') AND changed_at < (($2::date+1)::timestamp AT TIME ZONE 'Europe/Istanbul')) AS "completedToday",
     (SELECT count(*)::int FROM workforce.leave_request WHERE status='PENDING') AS "pendingLeaves",
-    (SELECT count(DISTINCT workforce_user_id)::int FROM workforce.leave_request WHERE status='APPROVED' AND start_date<=$2::date AND end_date>=$2::date) AS "onLeaveToday"`,
+    (SELECT count(DISTINCT workforce_user_id)::int FROM workforce.leave_request WHERE status='APPROVED' AND start_date<=$2::date AND end_date>=$2::date) AS "onLeaveToday"
+    FROM workforce.work_order WHERE status IN ('OPEN','ASSIGNED','IN_PROGRESS')`,
         [now, day],
       );
       const [staff] = await m.query<{ count: number; totalActive: number }[]>(
