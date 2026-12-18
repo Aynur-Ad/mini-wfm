@@ -513,7 +513,6 @@ const english = {
     "To reset your password, contact your organization’s system administrator and provide your account username.",
   Tamam: "OK",
   "Hesap erişimi": "Account access",
-  "Şifremi unuttum": "Forgot password",
   "Beni hatırla": "Remember me",
   "İş gücünüzü planlayın, saha operasyonlarınızı yönetin.":
     "Plan your workforce, manage your field operations.",
@@ -642,6 +641,11 @@ const english = {
   "Atamayı kaldır": "Unassign",
   Atandı: "Assigned",
   Atanmamış: "Unassigned",
+  Atanmış: "Assigned",
+  "Atanmış personelleri de göster": "Include assigned staff",
+  "Aktif personel bulunamadı": "No active staff found",
+  "Yalnızca aktif personel listelenir. Bir ekibe atanmış olanlar seçilemez.":
+    "Only active staff are shown. Staff already assigned to a team cannot be selected.",
   Açık: "Open",
   Açıklama: "Description",
   Başlık: "Title",

@@ -258,6 +258,51 @@ describe("Ekip üyeleri ekranı", () => {
     ).toBe(false);
   });
 
+  it("atanmış üyeleri ekip adıyla gösterir ancak seçtirmez", async () => {
+    const { user } = renderPage();
+    const modal = within(await openAdd(user));
+    const toggle = modal.getByRole("checkbox", {
+      name: "Atanmış personelleri de göster",
+    });
+    const add = modal.getByRole("button", { name: "Ekle" });
+    await user.click(modal.getByText("Deniz Kaya"));
+    await user.click(toggle);
+    await modal.findByText("Saha Ekibi");
+    expect(modal.getByText("Backend Ekibi")).toBeTruthy();
+    expect(modal.queryByText("Cem Kaya")).toBeNull();
+    expect(buttonDisabled(add)).toBe(true);
+    for (const name of ["Ece Kaya", "Eren Kaya"]) {
+      const radio = modal.getByRole("radio", { name: name + " seç" });
+      expect((radio as HTMLInputElement).disabled).toBe(true);
+      await user.click(modal.getByText(name));
+      expect(buttonDisabled(add)).toBe(true);
+    }
+    await user.click(modal.getByText("Deniz Kaya"));
+    expect(buttonDisabled(add)).toBe(false);
+    await user.click(toggle);
+    await waitFor(() => expect(modal.queryByText("Saha Ekibi")).toBeNull());
+    expect(buttonDisabled(add)).toBe(true);
+  });
+
+  it("atanmışları gizlerken ikinci sayfadan ilk uygun sayfaya döner", async () => {
+    people.push(
+      ...Array.from({ length: 12 }, (_, n) => person(100 + n, "Atanan", 2)),
+    );
+    const { user } = renderPage();
+    const modal = within(await openAdd(user));
+    const toggle = modal.getByRole("checkbox");
+    await user.click(toggle);
+    await user.click(await modal.findByTitle("2"));
+    await waitFor(() => expect(modal.queryByText("Deniz Kaya")).toBeNull());
+    await modal.findByText("P111");
+    await user.click(toggle);
+    await modal.findByText("Deniz Kaya");
+    expect(modal.queryByTitle("2")).toBeNull();
+    expect(api.getWorkforceUsers).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, isActive: true }),
+    );
+  });
+
   it("atanmış personel sayfa sayısını artırmaz", async () => {
     people.push(
       ...Array.from({ length: 25 }, (_, n) => person(100 + n, "Ekiple", 2)),

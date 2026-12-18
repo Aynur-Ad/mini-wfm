@@ -1,10 +1,7 @@
 import { CronTime } from 'cron';
-import { readMailSettings } from '../mail/mail-settings.js';
-import type { MailSettings } from '../mail/mail-settings.js';
 
 export interface Environment {
   PURGE_NOTIFICATIONS_CRON: string;
-  MAIL: MailSettings | null;
   RABBITMQ_URL: string;
   RABBITMQ_QUEUE: string;
   NOTIFICATION_HOST: string;
@@ -84,6 +81,5 @@ export function validateEnvironment(
   return {
     ...result,
     PURGE_NOTIFICATIONS_CRON: purgeCron,
-    MAIL: readMailSettings(input),
   } as unknown as Environment;
 }
