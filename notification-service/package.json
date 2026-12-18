@@ -18,7 +18,6 @@
     "migration:generate": "pnpm run typeorm migration:generate -d ./src/data-source.ts",
     "migration:revert": "pnpm run typeorm migration:revert -d ./src/data-source.ts",
     "migration:create": "pnpm run typeorm migration:create",
-    "mail:smoke": "tsx src/mail/mail-smoke.ts",
     "test:int": "vitest run --config ./vitest.config.int.ts",
     "notifications:purge": "pnpm run build && node dist/notifications/purge-notifications.js"
   },
@@ -34,7 +33,6 @@
     "amqplib": "^0.10.9",
     "cron": "4.4.0",
     "dotenv": "^18.0.7",
-    "nodemailer": "10.6.1",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
