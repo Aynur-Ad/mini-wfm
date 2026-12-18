@@ -102,7 +102,9 @@ function renderPage(options: { peopleList?: boolean; id?: string } = {}) {
   render(
     <QueryClientProvider client={client}>
       <ConfigProvider theme={{ token: { motion: false } }}>
-        <MemoryRouter initialEntries={[`/teams/${options.id ?? 1}`]}>
+        <MemoryRouter
+          initialEntries={[`/teams/${options.id ?? 1}?tab=members`]}
+        >
           <Routes>
             <Route
               path="/teams/:id"
