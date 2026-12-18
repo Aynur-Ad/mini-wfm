@@ -1,3 +1,4 @@
+import { CompactTable } from "../responsive/compact-table";
 import { DeleteOutlined, SaveOutlined } from "@ant-design/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -11,7 +12,6 @@ import {
   Select,
   Space,
   Spin,
-  Table,
   message,
 } from "antd";
 import { useState } from "react";
@@ -249,7 +249,7 @@ export function WarehouseDetail() {
           {t("Hareket geçmişi")}
         </ReturnLink>
       </div>
-      <Table<Stock>
+      <CompactTable<Stock>
         scroll={{ x: 760 }}
         locale={{
           emptyText: <InventoryEmpty text={t("Stok kaydı bulunamadı.")} />,

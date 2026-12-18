@@ -1,3 +1,4 @@
+import { CompactTable } from "../responsive/compact-table";
 import { FailureAnalysisSection } from "../analytics/failure-analysis-section";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -10,7 +11,6 @@ import {
   Select,
   Space,
   Spin,
-  Table,
   Tag,
 } from "antd";
 import type { TableColumnsType } from "antd";
@@ -200,6 +200,9 @@ function TeamReportContent() {
         <div className="report-filter-row">
           <div>
             <label htmlFor="report-date">{t("Vardiya tarih aralığı")}</label>
+            <label className="access-label" htmlFor="report-date-end">
+              {t("Bitiş tarihi")}
+            </label>
             <DatePicker.RangePicker
               format={language === "tr" ? "DD.MM.YYYY" : "DD MMM YYYY"}
               id={{ start: "report-date", end: "report-date-end" }}
@@ -382,7 +385,7 @@ function TeamReportContent() {
               title={t("Ekip detayları")}
               extra={<span>{t("Toplam {n} kayıt", { n: rows.length })}</span>}
             >
-              <Table
+              <CompactTable
                 rowKey="teamId"
                 dataSource={rows}
                 columns={columns}

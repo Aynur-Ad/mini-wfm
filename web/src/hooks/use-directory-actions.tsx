@@ -1,7 +1,8 @@
+import { MenuPopover } from "../responsive/menu-popover";
 import { useRowSelection } from "./use-row-selection";
 import { useId, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Button, Modal, Popover, Radio, Space } from "antd";
+import { Button, Modal, Radio, Space } from "antd";
 import type { TableColumnType } from "antd";
 import { DeleteOutlined, EditOutlined, MoreOutlined } from "@ant-design/icons";
 import { useLanguage, useTranslation } from "../i18n/language";
@@ -37,7 +38,7 @@ export function useDirectoryActions<T extends { id: number }>({
     title: (
       <div className="column-heading">
         {t("İşlemler")}
-        <Popover
+        <MenuPopover
           trigger="click"
           placement="bottomRight"
           open={open}
@@ -51,6 +52,7 @@ export function useDirectoryActions<T extends { id: number }>({
                 aria-label={label(selected)}
               >
                 <Button
+                  data-menu-exit
                   type="text"
                   disabled={busy}
                   icon={<EditOutlined aria-hidden />}
@@ -62,6 +64,7 @@ export function useDirectoryActions<T extends { id: number }>({
                   {t("Düzenle")}
                 </Button>
                 <Button
+                  data-menu-exit
                   type="text"
                   danger
                   disabled={busy}
@@ -98,7 +101,7 @@ export function useDirectoryActions<T extends { id: number }>({
             aria-expanded={open}
             icon={<MoreOutlined aria-hidden />}
           />
-        </Popover>
+        </MenuPopover>
       </div>
     ),
     render: (_, row) => (
@@ -111,5 +114,11 @@ export function useDirectoryActions<T extends { id: number }>({
       />
     ),
   };
-  return { column, holder, clearButton, selectedId: selected?.id };
+  return {
+    column,
+    holder,
+    clearButton,
+    selectedId: selected?.id,
+    selectionLabel: selected ? label(selected) : undefined,
+  };
 }

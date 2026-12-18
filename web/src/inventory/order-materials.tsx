@@ -1,3 +1,4 @@
+import { CompactTable } from "../responsive/compact-table";
 import {
   DeleteOutlined,
   EditOutlined,
@@ -5,17 +6,7 @@ import {
   SearchOutlined,
 } from "@ant-design/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Alert,
-  Button,
-  Form,
-  Modal,
-  Select,
-  Space,
-  Table,
-  Tag,
-  message,
-} from "antd";
+import { Alert, Button, Form, Modal, Select, Space, Tag, message } from "antd";
 import { isAxiosError } from "axios";
 import { useState } from "react";
 import type { Need } from "../api/inventory.api";
@@ -168,7 +159,8 @@ export function OrderMaterials({
           }
         />
       </div>
-      <Table<Planned>
+      <CompactTable<Planned>
+        embedded
         scroll={{ x: 450 }}
         locale={{
           emptyText: (
@@ -204,7 +196,8 @@ export function OrderMaterials({
       {showSources && canFind && (
         <>
           <InventoryError error={sources.error} />
-          <Table<Need>
+          <CompactTable<Need>
+            embedded
             scroll={{ x: 700 }}
             locale={{
               emptyText: (

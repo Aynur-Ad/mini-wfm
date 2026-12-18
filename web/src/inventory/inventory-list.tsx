@@ -1,3 +1,4 @@
+import { CompactTable, FilterToggle } from "../responsive/compact-table";
 import { ClearOutlined, PlusOutlined } from "@ant-design/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -10,7 +11,6 @@ import {
   Radio,
   Select,
   Space,
-  Table,
   message,
 } from "antd";
 import { useState } from "react";
@@ -165,6 +165,9 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
             })
           }
         />
+        <FilterToggle
+          count={columns.filterCount + Number(active !== undefined)}
+        />
         <Select
           aria-label={t("Durum")}
           placeholder={t("Tüm durumlar")}
@@ -197,7 +200,10 @@ export function InventoryList({ kind }: { kind: "warehouses" | "materials" }) {
           onClick={() => void query.refetch()}
         />
       </div>
-      <Table<Warehouse | Material>
+      <CompactTable<Warehouse | Material>
+        selectionLabel={
+          selected ? selected.code + " · " + selected.name : undefined
+        }
         rowClassName={(row) =>
           row.id === selected?.id ? "ant-table-row-selected" : ""
         }

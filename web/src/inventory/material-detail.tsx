@@ -1,3 +1,4 @@
+import { CompactTable } from "../responsive/compact-table";
 import { DeleteOutlined, SaveOutlined } from "@ant-design/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -7,7 +8,6 @@ import {
   Select,
   Space,
   Spin,
-  Table,
   Tabs,
   Tree,
   message,
@@ -210,7 +210,7 @@ export function MaterialDetail() {
                     key={detail.dataUpdatedAt}
                   />
                   <InventoryError error={bom.error} />
-                  <Table
+                  <CompactTable
                     rowKey="materialId"
                     dataSource={leaves.rows}
                     scroll={{ x: 520 }}
@@ -392,7 +392,7 @@ export function MaterialDetail() {
                 <>
                   <h3>{t("Kullanıldığı yerler")}</h3>
                   <InventoryError error={impact.error} />
-                  <Table
+                  <CompactTable
                     rowKey="materialId"
                     loading={impact.isPending}
                     dataSource={kits.rows}
@@ -421,7 +421,7 @@ export function MaterialDetail() {
                       {unitLabels[m.unit]}
                     </strong>
                   </p>
-                  <Table
+                  <CompactTable
                     rowKey="workOrderId"
                     dataSource={affected.rows}
                     scroll={{ x: 520 }}
