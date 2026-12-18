@@ -20,13 +20,18 @@ import { WorkforceClient } from '../common/clients/workforce-client.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { AccountRole as R } from '../accounts/account-role.js';
 export class BomQueryDto {
-  @ApiPropertyOptional({ default: 1 })
+  @ApiPropertyOptional({
+    type: 'number',
+    default: 1,
+    minimum: 0.01,
+    maximum: 1000000,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0.01)
   @Max(1000000)
-  quantity = 1;
+  quantity: number = 1;
 }
 @ApiTags('Material graph')
 @ApiBearerAuth('access-token')

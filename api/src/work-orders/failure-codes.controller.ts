@@ -98,14 +98,24 @@ export class CodePageQuery {
   @IsString()
   @MaxLength(240)
   search?: string;
-  @ApiPropertyOptional({ default: 1, minimum: 1, maximum: 100000 })
+  @ApiPropertyOptional({
+    type: 'integer',
+    default: 1,
+    minimum: 1,
+    maximum: 100000,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(100000)
   page?: number;
-  @ApiPropertyOptional({ default: 40, minimum: 1, maximum: 100 })
+  @ApiPropertyOptional({
+    type: 'integer',
+    default: 40,
+    minimum: 1,
+    maximum: 100,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -167,7 +177,12 @@ export class FailureCodesController {
   }
   @Get('work-order-causes')
   @ApiOkResponse({ type: WorkOrderCodePageDto })
-  @ApiQuery({ name: 'parentId', required: false, example: 'ARZ-01' })
+  @ApiQuery({
+    name: 'parentId',
+    type: String,
+    required: false,
+    example: 'ARZ-01',
+  })
   causes(@Query() query: ParentCodeQuery) {
     return this.find('causeCode', query.parentId, {
       ...(query.flexible !== undefined ? { flexible: query.flexible } : {}),
@@ -186,7 +201,12 @@ export class FailureCodesController {
   }
   @Get('work-order-root-causes')
   @ApiOkResponse({ type: WorkOrderCodePageDto })
-  @ApiQuery({ name: 'parentId', required: false, example: 'SBP-01' })
+  @ApiQuery({
+    name: 'parentId',
+    type: String,
+    required: false,
+    example: 'SBP-01',
+  })
   roots(@Query() query: ParentCodeQuery) {
     return this.find('rootCauseCode', query.parentId, {
       ...(query.flexible !== undefined ? { flexible: query.flexible } : {}),
@@ -205,7 +225,12 @@ export class FailureCodesController {
   }
   @Get('work-order-resolutions')
   @ApiOkResponse({ type: WorkOrderCodePageDto })
-  @ApiQuery({ name: 'parentId', required: false, example: 'KNK-02' })
+  @ApiQuery({
+    name: 'parentId',
+    type: String,
+    required: false,
+    example: 'KNK-02',
+  })
   resolutions(@Query() query: ParentCodeQuery) {
     return this.find('resolutionCode', query.parentId, {
       ...(query.flexible !== undefined ? { flexible: query.flexible } : {}),
@@ -223,7 +248,12 @@ export class FailureCodesController {
     });
   }
   @Get('catalog-filters/by-mapping-code')
-  @ApiQuery({ name: 'mappingCode', required: true, maxLength: 100 })
+  @ApiQuery({
+    name: 'mappingCode',
+    type: String,
+    required: true,
+    maxLength: 100,
+  })
   @ApiOperation({
     summary:
       'Normalize edilmiş mapping koduna göre yalnız aktif kayıtları getirir',

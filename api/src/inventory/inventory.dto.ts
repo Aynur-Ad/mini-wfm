@@ -16,25 +16,40 @@ import {
   ArrayUnique,
 } from 'class-validator';
 export class InventoryQueryDto {
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    maxLength: 6000,
+    description:
+      'JSON sütun filtreleri ve sıralama. Örnek: {"filters":{}}. Filtre kullanmıyorsanız boş bırakın.',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(6000)
   table?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    type: 'integer',
+    default: 1,
+    minimum: 1,
+    maximum: 1000000,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  page = 1;
-  @ApiPropertyOptional()
+  @Max(1000000)
+  page: number = 1;
+  @ApiPropertyOptional({
+    type: 'integer',
+    default: 10,
+    minimum: 1,
+    maximum: 100,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(100)
-  limit = 10;
+  limit: number = 10;
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

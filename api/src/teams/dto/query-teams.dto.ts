@@ -12,8 +12,9 @@ import {
 
 export class QueryTeamsDto {
   @ApiPropertyOptional({
-    description: 'Tablo sütun filtreleri ve sıralama (JSON). Sayfa sınırından önce uygulanır.',
-    example: '{"from":"2026-12-01","direction":"desc"}',
+    maxLength: 6000,
+    description:
+      'Sayfalama öncesi filtre ve sıralama (JSON). Örnek: {"sort":"name","direction":"asc"}. Kullanılmıyorsa boş bırakın.',
   })
   @IsOptional()
   @IsString()
@@ -21,6 +22,7 @@ export class QueryTeamsDto {
   table?: string;
 
   @ApiPropertyOptional({
+    type: 'integer',
     description: 'Sayfa numarası (en az 1)',
     default: 1,
     minimum: 1,
@@ -33,6 +35,7 @@ export class QueryTeamsDto {
   page?: number = 1;
 
   @ApiPropertyOptional({
+    type: 'integer',
     description: 'Sayfa başına kayıt sayısı (1 ile 100 arası)',
     default: 10,
     minimum: 1,
