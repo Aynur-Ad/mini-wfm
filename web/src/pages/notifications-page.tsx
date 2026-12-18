@@ -171,6 +171,9 @@ export function NotificationsPage() {
           </div>
           <div>
             <label htmlFor="notification-date">{t("Tarih aralığı")}</label>
+            <label className="access-label" htmlFor="notification-date-end">
+              {t("Bitiş tarihi")}
+            </label>
             <DatePicker.RangePicker
               format={language === "tr" ? "DD.MM.YYYY" : "DD MMM YYYY"}
               id={{ start: "notification-date", end: "notification-date-end" }}

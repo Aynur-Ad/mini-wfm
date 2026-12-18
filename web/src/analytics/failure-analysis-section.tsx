@@ -1,3 +1,4 @@
+import { CompactTable } from "../responsive/compact-table";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -9,7 +10,6 @@ import {
   Select,
   Space,
   Spin,
-  Table,
   Tag,
   Tooltip,
 } from "antd";
@@ -371,6 +371,9 @@ export function FailureAnalysisSection() {
         <div className="failure-filter-bar">
           <div>
             <label htmlFor="failure-from">{t("İş emri tarih aralığı")}</label>
+            <label className="access-label" htmlFor="failure-to">
+              {t("Bitiş tarihi")}
+            </label>
             <DatePicker.RangePicker
               id={{ start: "failure-from", end: "failure-to" }}
               allowClear={false}
@@ -704,7 +707,7 @@ export function FailureAnalysisSection() {
               </span>
             }
           >
-            <Table<FailureAnalysisRow>
+            <CompactTable<FailureAnalysisRow>
               rowKey={(row) =>
                 JSON.stringify([
                   row.faultCodeVersion,

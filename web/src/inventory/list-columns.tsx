@@ -177,5 +177,10 @@ export function useInventoryColumns(
       />
     );
   }
-  return { title, enabled: settled === text, params: table ? { table } : {} };
+  return {
+    title,
+    filterCount: Object.keys(filters).length,
+    enabled: settled === text,
+    params: table ? { table } : {},
+  };
 }

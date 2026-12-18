@@ -1,3 +1,4 @@
+import { CompactTable, FilterToggle } from "../responsive/compact-table";
 import { useDirectoryActions } from "../hooks/use-directory-actions";
 import { PageHeader } from "../components/page-header";
 import { useTeamOptions, useTeamPage } from "../hooks/use-list-page";
@@ -23,7 +24,6 @@ import {
   Select,
   Space,
   Switch,
-  Table,
   Tag,
   message,
 } from "antd";
@@ -225,6 +225,7 @@ export function TeamsPage() {
             onChange={(e) => table.setSearch(e.target.value)}
           />
         </div>
+        <FilterToggle count={table.filterCount} />
         <div className="filter-field">
           <label htmlFor="team-list-status">{t("Durum")}</label>
           <Select
@@ -290,7 +291,8 @@ export function TeamsPage() {
           }
         />
       ) : (
-        <Table<Team>
+        <CompactTable<Team>
+          selectionLabel={actions.selectionLabel}
           size={density.compact ? "small" : "middle"}
           title={() => <ListToolbar total={records.data?.total} {...density} />}
           rowKey="id"

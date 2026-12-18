@@ -13,6 +13,7 @@ import { router } from "./router";
 import "./index.css";
 import "./workspace-polish.css";
 import "./forms-polish.css";
+import "./responsive/layout.css";
 
 applyTheme();
 applyLanguage(getLanguage());

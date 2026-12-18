@@ -150,6 +150,7 @@ export function useTableModel<T>(
     setFilter,
     clear,
     decorate,
+    filterCount: Object.values(filters).filter(isFiltered).length,
     active: Boolean(search || sort || Object.values(filters).some(isFiltered)),
     setSearch: (value: string) => {
       setState((old) => ({ ...old, search: value, page: 1 }));

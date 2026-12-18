@@ -170,7 +170,7 @@ const english = {
     "This work order is no longer eligible for assignment.",
   "Ana sayfaya dön": "Back to home",
   "Tüm zincirler": "All chains",
-  "Zincir eklemek veya ayırmak için bu sütunun solundaki tüm kodları seçin.":
+  "Zincir eklemek veya ayırmak için önceki gruplardan birer kod seçin.":
     "Select all preceding codes to add or remove a chain link.",
   "Herhangi bir koddan başlayabilirsiniz. Diğer seçenekler seçimlerinize göre daralır.":
     "Start with any code. Other options are filtered by your selections.",

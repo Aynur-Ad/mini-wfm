@@ -1,6 +1,6 @@
 import { midnight, next, minutesInRange, duration } from "./shift-time";
 import dayjs from "dayjs";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button, DatePicker, Empty, Pagination, Select } from "antd";
 import { useQuery } from "@tanstack/react-query";
 import { http } from "../api/http";
@@ -110,6 +110,7 @@ export function Schedule({
   members?: TeamMember[];
 }) {
   const l = useLabels();
+  const rangeId = useId();
   const [range, set] = usePageState<Range>(
     "detail-shifts-" + (teamId ? "team" + teamId : "person" + personId),
     { ...week(), page: 1 },
@@ -157,7 +158,14 @@ export function Schedule({
         >
           {l("Gelecek 7 gün", "Next 7 days")}
         </Button>
+        <label className="access-label" htmlFor={rangeId + "from"}>
+          {l("Vardiya başlangıç tarihi", "Shift start date")}
+        </label>
+        <label className="access-label" htmlFor={rangeId + "to"}>
+          {l("Vardiya bitiş tarihi", "Shift end date")}
+        </label>
         <DatePicker.RangePicker
+          id={{ start: rangeId + "from", end: rangeId + "to" }}
           allowClear={false}
           format="DD.MM.YYYY"
           value={[dayjs(from), dayjs(to)]}
