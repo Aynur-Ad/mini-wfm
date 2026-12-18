@@ -23,6 +23,7 @@ export interface TeamDetail extends Team {
 
 // create-team.dto.ts karşılığı
 export interface CreateTeamDto {
+  memberIds?: number[];
   name: string;
   description?: string;
 }

@@ -36,9 +36,22 @@ export function useCreateTeam() {
 
   return useMutation({
     mutationFn: (payload: CreateTeamDto) => createTeam(payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [TEAMS_QUERY_KEY] });
+    onSuccess: async (_, values) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: [TEAMS_QUERY_KEY] }),
+        values.memberIds?.length
+          ? queryClient.invalidateQueries({
+              queryKey: [WORKFORCE_USERS_QUERY_KEY],
+            })
+          : undefined,
+      ]);
     },
+    onError: (_, values) =>
+      values.memberIds?.length
+        ? queryClient.invalidateQueries({
+            queryKey: [WORKFORCE_USERS_QUERY_KEY, "initial-members"],
+          })
+        : undefined,
   });
 }
 

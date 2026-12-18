@@ -71,7 +71,21 @@ export function useOrderFields(
     },
   ];
 }
+export function staffingState(team: Team) {
+  if (!team.isActive) return "inactive";
+  if (team.activeMembers == null) return undefined;
+  return team.activeMembers > 0 ? "ready" : "empty";
+}
+export function useStaffingOptions() {
+  const t = useTranslation();
+  return [
+    { value: "ready", label: t("Atamaya uygun"), color: "green" },
+    { value: "empty", label: t("Personel bekliyor"), color: "gold" },
+    { value: "inactive", label: t("Kullanılamaz"), color: "default" },
+  ];
+}
 export function useTeamFields(teams: TeamOption[]): FieldSpec<Team>[] {
+  const staffing = useStaffingOptions();
   const t = useTranslation();
   return [
     {
@@ -98,6 +112,14 @@ export function useTeamFields(teams: TeamOption[]): FieldSpec<Team>[] {
         { value: "true", label: t("Aktif") },
         { value: "false", label: t("Pasif") },
       ],
+    },
+    {
+      key: "staffing",
+      label: t("İş emri ataması"),
+      kind: "select",
+      sortable: false,
+      value: staffingState,
+      options: staffing,
     },
     {
       key: "activeMembers",
