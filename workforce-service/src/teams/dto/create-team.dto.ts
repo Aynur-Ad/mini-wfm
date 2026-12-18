@@ -1,4 +1,5 @@
 export class CreateTeamDto {
-    name: string;
-    description?: string;
+  memberIds?: number[];
+  name: string;
+  description?: string;
 }

@@ -1,3 +1,4 @@
+import { InitialTeamMembers } from "./initial-team-members";
 import { useTranslation } from "../i18n/language";
 // web/src/components/team-form-modal.tsx
 import { useEffect } from "react";
@@ -52,8 +53,16 @@ export function TeamFormModal({ open, team, onClose }: TeamFormModalProps) {
         });
         message.success(t("Ekip başarıyla güncellendi"));
       } else {
+        const members = values.memberIds;
+        if (members?.length) payload.memberIds = members;
         await createTeamMutation.mutateAsync(payload);
-        message.success(t("Ekip başarıyla oluşturuldu"));
+        if (members?.length) message.success(t("Ekip başarıyla oluşturuldu"));
+        else
+          message.info(
+            t(
+              "Ekip oluşturuldu. İş emri atamak için en az bir aktif personel ekleyin.",
+            ),
+          );
       }
 
       // 3. Başarılıysa formu temizle ve modal'ı kapat (Hata olursa buraya geçmez, modal açık kalır)
@@ -74,6 +83,8 @@ export function TeamFormModal({ open, team, onClose }: TeamFormModalProps) {
       title={isEditing ? t("Ekibi Düzenle") : t("Yeni Ekip")}
       open={open}
       onOk={handleSubmit}
+      closable={!isSubmitting}
+      keyboard={!isSubmitting}
       onCancel={handleCancel}
       okText={t(isEditing ? "Kaydet" : "Oluştur")}
       footer={(_, { OkBtn }) => (
@@ -116,6 +127,18 @@ export function TeamFormModal({ open, team, onClose }: TeamFormModalProps) {
           />
         </Form.Item>
 
+        {open && !isEditing && (
+          <Form.Item
+            name="memberIds"
+            preserve={false}
+            label={t("Personel seçimi (isteğe bağlı)")}
+            extra={t(
+              "Yalnızca aktif ve ekipsiz personel listelenir. Üyeleri daha sonra da ekleyebilirsiniz.",
+            )}
+          >
+            <InitialTeamMembers />
+          </Form.Item>
+        )}
         <Form.Item label={t("Açıklama")} name="description">
           <Input.TextArea
             rows={4}

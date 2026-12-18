@@ -60,14 +60,16 @@ export class TeamsController {
   @Post()
   @Roles(AccountRole.ADMIN)
   @ApiOperation({
-    summary: 'Yeni bir ekip oluşturur',
+    summary: 'İsteğe bağlı personel seçimiyle ekip oluşturur',
     description: 'İzin verilen roller: ADMIN.',
   })
   @ApiCreatedResponse({ description: 'Ekip başarıyla oluşturuldu' })
   @ApiBadRequestResponse({
-    description: 'Doğrulama hatası (name boş veya 200 karakterden uzun)',
+    description: 'Geçersiz ekip adı veya personel listesi',
   })
-  @ApiConflictResponse({ description: 'Bu isimde bir ekip zaten var' })
+  @ApiConflictResponse({
+    description: 'Ekip adı kullanımda veya seçilen personel artık uygun değil',
+  })
   create(@Body() createTeamDto: CreateTeamDto): Observable<unknown> {
     return this.teamsService.create(createTeamDto);
   }
@@ -88,7 +90,9 @@ export class TeamsController {
 
   @Get('options')
   @Roles(AccountRole.ADMIN, AccountRole.PLANNER, AccountRole.VIEWER)
-  @ApiOperation({summary: 'Tablo filtreleri için ekip kimliği, adı ve durumu'})
+  @ApiOperation({
+    summary: 'Tablo filtreleri için ekip kimliği, adı ve durumu',
+  })
   options() {
     return this.teamsService.options();
   }

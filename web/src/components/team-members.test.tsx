@@ -165,8 +165,10 @@ beforeEach(() => {
   api.getWorkforceUsers.mockImplementation(
     async (params: QueryWorkforceUsersParams = {}) => {
       const { page = 1, limit = 10, search = "", isActive } = params;
+      const filters = JSON.parse(params.table ?? "{}") as { teams?: string[] };
       const filtered = people.filter(
         (p) =>
+          (!filters.teams?.includes("none") || p.teamId === null) &&
           (isActive === undefined || p.isActive === isActive) &&
           [p.firstName, p.lastName, p.registrationNumber].some((value) =>
             value.toLowerCase().includes(search.toLowerCase()),
@@ -234,24 +236,55 @@ describe("Ekip üyeleri ekranı", () => {
     ).toBeTruthy();
   });
 
-  it("başka ekipteki ve mevcut üyeleri ekip adıyla gösterir; atanmış/pasif kişileri seçtirmez", async () => {
+  it("yalnızca aktif ve ekipsiz personeli gösterir", async () => {
     const { user } = renderPage();
     const dialog = await openAdd(user);
-    expect(within(dialog).getByText("Saha Ekibi")).toBeTruthy();
-    expect(within(dialog).getByText("Backend Ekibi")).toBeTruthy();
-    for (const name of ["Ece Kaya seç", "Eren Kaya seç", "Cem Kaya seç"]) {
-      expect(
-        (within(dialog).getByRole("radio", { name }) as HTMLInputElement)
-          .disabled,
-      ).toBe(true);
+    expect(within(dialog).getAllByRole("radio")).toHaveLength(1);
+    for (const name of ["Ece Kaya", "Eren Kaya", "Cem Kaya"]) {
+      expect(within(dialog).queryByText(name)).toBeNull();
     }
     expect(
-      (
-        within(dialog).getByRole("radio", {
-          name: "Deniz Kaya seç",
-        }) as HTMLInputElement
-      ).disabled,
+      within(dialog).queryByRole("columnheader", { name: "Ekip" }),
+    ).toBeNull();
+    expect(
+      within(dialog).queryByRole("columnheader", { name: "Durum" }),
+    ).toBeNull();
+    expect(
+      buttonDisabled(within(dialog).getByRole("button", { name: "Ekle" })),
+    ).toBe(true);
+    await user.click(within(dialog).getByText("Deniz Kaya"));
+    expect(
+      buttonDisabled(within(dialog).getByRole("button", { name: "Ekle" })),
     ).toBe(false);
+  });
+
+  it("atanmış personel sayfa sayısını artırmaz", async () => {
+    people.push(
+      ...Array.from({ length: 25 }, (_, n) => person(100 + n, "Ekiple", 2)),
+    );
+    const { user } = renderPage();
+    const dialog = await openAdd(user);
+    expect(within(dialog).queryByTitle("2")).toBeNull();
+    expect(api.getWorkforceUsers).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        isActive: true,
+        table: JSON.stringify({
+          teams: ["none"],
+          sort: "fullName",
+          direction: "asc",
+        }),
+      }),
+    );
+  });
+
+  it("uygun personel yoksa ekleme işlemini kapalı tutar", async () => {
+    people = people.filter((p) => p.id !== 10);
+    const { user } = renderPage();
+    await user.click(await screen.findByRole("button", { name: /Üye Ekle$/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByText("Uygun personel bulunamadı"),
+    ).toBeTruthy();
     expect(
       buttonDisabled(within(dialog).getByRole("button", { name: "Ekle" })),
     ).toBe(true);
@@ -274,6 +307,12 @@ describe("Ekip üyeleri ekranı", () => {
         page: 1,
         limit: 10,
         search: "Deniz",
+        isActive: true,
+        table: JSON.stringify({
+          teams: ["none"],
+          sort: "fullName",
+          direction: "asc",
+        }),
       }),
     );
     await waitFor(() =>
@@ -407,14 +446,33 @@ describe("Ekip üyeleri ekranı", () => {
     await user.click(within(dialog).getByRole("button", { name: "Ekle" }));
     await waitFor(() =>
       expect(
-        (
-          within(dialog).getByRole("radio", {
-            name: "Deniz Kaya seç",
-          }) as HTMLInputElement
-        ).disabled,
-      ).toBe(true),
+        within(dialog).queryByRole("radio", { name: "Deniz Kaya seç" }),
+      ).toBeNull(),
     );
+    expect(
+      await within(dialog).findByText("Uygun personel bulunamadı"),
+    ).toBeTruthy();
     expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(
+      buttonDisabled(within(dialog).getByRole("button", { name: "Ekle" })),
+    ).toBe(true);
+  });
+
+  it("son sayfadaki tek aday başka ekibe atandığında önceki sayfaya döner", async () => {
+    people.push(
+      ...Array.from({ length: 10 }, (_, n) => person(20 + n, "Aday" + n)),
+    );
+    api.addTeamMember.mockImplementationOnce(async () => {
+      assign(2, 29);
+      throw apiError(409);
+    });
+    const { user } = renderPage();
+    const dialog = await openAdd(user);
+    await user.click(within(dialog).getByTitle("2"));
+    await user.click(await within(dialog).findByText("Aday9 Kaya"));
+    await user.click(within(dialog).getByRole("button", { name: "Ekle" }));
+    expect(await within(dialog).findByText("Deniz Kaya")).toBeTruthy();
+    expect(within(dialog).queryByTitle("2")).toBeNull();
     expect(
       buttonDisabled(within(dialog).getByRole("button", { name: "Ekle" })),
     ).toBe(true);

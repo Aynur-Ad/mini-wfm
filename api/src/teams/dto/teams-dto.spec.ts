@@ -171,3 +171,37 @@ describe('QueryTeamsDto aktif üye filtresi', () => {
     expect(errors.some((e) => e.property === 'hasActiveMembers')).toBe(true);
   });
 });
+
+describe('Kuruluşta ekip üyeliği', () => {
+  it.each([undefined, [], [1, 2]].map((memberIds) => ({ memberIds })))(
+    'geçerli üyeler $memberIds',
+    async ({ memberIds }) => {
+      expect(
+        await validate(
+          plainToInstance(CreateTeamDto, { name: 'Saha', memberIds }),
+        ),
+      ).toHaveLength(0);
+    },
+  );
+  it.each(
+    [null, '1', [1, 1], [0], [1.5], ['1'], [2147483648]].map((memberIds) => ({
+      memberIds,
+    })),
+  )('geçersiz üyeler $memberIds', async ({ memberIds }) => {
+    expect(
+      (
+        await validate(
+          plainToInstance(CreateTeamDto, { name: 'Saha', memberIds }),
+        )
+      ).some((e) => e.property === 'memberIds'),
+    ).toBe(true);
+  });
+  it('ekip düzenleme üzerinden üye değişimine izin vermez', async () => {
+    const dto = plainToInstance(UpdateTeamDto, {
+      name: 'Saha',
+      memberIds: [1],
+    });
+    await validate(dto, { whitelist: true });
+    expect(dto).not.toHaveProperty('memberIds');
+  });
+});

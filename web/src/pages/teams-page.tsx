@@ -3,7 +3,11 @@ import { PageHeader } from "../components/page-header";
 import { useTeamOptions, useTeamPage } from "../hooks/use-list-page";
 import { useDirectoryTable } from "../hooks/use-directory-table";
 import { useTableModel } from "../hooks/use-table-view";
-import { useTeamFields } from "../hooks/use-table-fields";
+import {
+  useTeamFields,
+  staffingState,
+  useStaffingOptions,
+} from "../hooks/use-table-fields";
 import { DateRangeControl } from "../components/column-menu";
 import { useListDensity } from "../hooks/use-list-density";
 import { ListToolbar } from "../components/list-toolbar";
@@ -31,6 +35,7 @@ import { useDeleteTeam, useUpdateTeam } from "../hooks/use-teams";
 import type { Team } from "../types";
 
 export function TeamsPage() {
+  const staffing = useStaffingOptions();
   const density = useListDensity();
   const t = useTranslation();
   const { canManagePeople } = useSession();
@@ -156,6 +161,14 @@ export function TeamsPage() {
             )}
           </Space>
         );
+      },
+    },
+    {
+      title: t("İş emri ataması"),
+      key: "staffing",
+      render: (_, team) => {
+        const option = staffing.find((o) => o.value === staffingState(team));
+        return option ? <Tag color={option.color}>{option.label}</Tag> : "—";
       },
     },
     {
@@ -290,7 +303,7 @@ export function TeamsPage() {
           dataSource={table.rows}
           loading={isFetching}
           locale={{ emptyText: t("Kayıt bulunamadı") }}
-          scroll={{ x: 720 }}
+          scroll={{ x: 960 }}
           pagination={table.pagination}
         />
       )}

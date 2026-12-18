@@ -1,6 +1,14 @@
 import {inventoryMessages} from "./inventory-messages";
 const english = {
   ...inventoryMessages,
+  "Atamaya uygun":"Eligible",
+  "Personel bekliyor":"Awaiting staff",
+  "Kullanılamaz":"Unavailable",
+  "Ad, soyad veya sicil numarasıyla ara":"Search by first name, last name or staff number",
+  "Uygun personel bulunamadı":"No eligible staff found",
+  "Personel seçimi (isteğe bağlı)":"Team members (optional)",
+  "Yalnızca aktif ve ekipsiz personel listelenir. Üyeleri daha sonra da ekleyebilirsiniz.":"Only active, unassigned staff are listed. You can also add members later.",
+  "Ekip oluşturuldu. İş emri atamak için en az bir aktif personel ekleyin.":"Team created. Add at least one active member before assigning work orders.",
   "Acil açık işler": "Urgent open orders",
   "Atanmamış işler": "Unassigned orders",
   "7 gün toplamı": "7-day totals",
@@ -729,8 +737,8 @@ const english = {
   "Personel pasif hale getirildi": "Personnel record deactivated",
   "Personel yükleniyor": "Loading personnel details",
   "Personeli Düzenle": "Edit personnel record",
-  "Personeli ad, soyad veya sicil numarasıyla arayın. Bir ekibe atanmış veya pasif personeller seçilemez.":
-    "Search by name or personnel number. Only active personnel without a team can be selected.",
+  "Yalnızca aktif ve bir ekibe atanmamış personel listelenir.":
+    "Only active staff who are not assigned to a team are listed.",
   "Personeli silmek istediğinize emin misiniz?":
     "Delete this personnel record?",
   Personeller: "Personnel",

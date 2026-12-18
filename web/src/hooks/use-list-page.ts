@@ -60,6 +60,7 @@ function useDirectoryRequest(state: TableState, shiftDay?: string) {
           }
         : {
             names: f.name?.values,
+            staffing: f.staffing?.values,
             description: f.description?.text,
             min: f.activeMembers?.min,
             max: f.activeMembers?.max,
