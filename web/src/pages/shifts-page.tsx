@@ -39,6 +39,10 @@ export function ShiftsPage() {
   const [searchParams] = useSearchParams();
   const requestedDay = searchParams.get("date");
   const homeDay = validDay(requestedDay) ? requestedDay : undefined;
+  function selection(key: string) {
+    const id = Number(searchParams.get(key));
+    return Number.isSafeInteger(id) && id > 0 ? id : undefined;
+  }
   const [calendar, setCalendar] = usePageState<{
     period: "day" | "week" | "month";
     week: Dayjs;
@@ -46,6 +50,8 @@ export function ShiftsPage() {
     person?: number;
     view: "week" | "agenda";
   }>("calendar", {
+    team: selection("teamId"),
+    person: selection("workforceUserId"),
     period: homeDay ? "day" : "week",
     week: homeDay ? dayjs(homeDay) : monday(),
     view: window.matchMedia("(max-width: 680px)").matches ? "agenda" : "week",
@@ -282,7 +288,9 @@ export function ShiftsPage() {
             setTeam(newTeam);
             setPerson(undefined);
             void client.invalidateQueries({ queryKey: ["shifts"] });
-            void client.invalidateQueries({ queryKey: ["workforce-users", "list", "page"] });
+            void client.invalidateQueries({
+              queryKey: ["workforce-users", "list", "page"],
+            });
             void feedback.success(t("Vardiyalar kaydedildi"));
           }}
         />

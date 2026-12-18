@@ -2,7 +2,16 @@ import { useTranslation } from "../i18n/language";
 import { useRef, useState } from "react";
 import { ReturnLink as Link } from "./return-link";
 import { usePageState } from "../navigation/use-page-state";
-import { Button, Popconfirm, Table, Tooltip, Typography, message } from "antd";
+import {
+  Input,
+  Select,
+  Button,
+  Popconfirm,
+  Table,
+  Tooltip,
+  Typography,
+  message,
+} from "antd";
 import type { TableColumnsType } from "antd";
 import { PlusOutlined, UserDeleteOutlined } from "@ant-design/icons";
 import { AddTeamMemberModal } from "./add-team-member-modal";
@@ -84,6 +93,20 @@ export function TeamMembersPanel({
   const [modalOpen, setModalOpen] = useState(false);
   const [messageApi, contextHolder] = message.useMessage();
   const [page, setPage] = usePageState(`team-members-${team.id}`, 1);
+  const [term, setTerm] = usePageState("member-search-" + team.id, "");
+  const [activity, setActivity] = usePageState<string | undefined>(
+    "member-active-" + team.id,
+    undefined,
+  );
+  const filtered = team.members.filter(
+    (m) =>
+      (!activity || m.isActive === (activity === "active")) &&
+      [m.firstName + " " + m.lastName, m.registrationNumber].some((value) =>
+        value
+          .toLocaleLowerCase("tr")
+          .includes(term.trim().toLocaleLowerCase("tr")),
+      ),
+  );
   const columns: TableColumnsType<TeamMember> = [
     {
       title: t("Sicil No"),
@@ -97,7 +120,11 @@ export function TeamMembersPanel({
     {
       title: t("Ad Soyad"),
       key: "fullName",
-      render: (_value, person) => `${person.firstName} ${person.lastName}`,
+      render: (_value, person) => (
+        <Link to={"/workforce-users/" + person.id}>
+          {person.firstName} {person.lastName}
+        </Link>
+      ),
     },
     {
       title: t("Telefon"),
@@ -161,21 +188,49 @@ export function TeamMembersPanel({
           </Tooltip>
         )}
       </div>
+      <div className="record-tools">
+        <Input
+          allowClear
+          aria-label={t("Ad, soyad veya sicil numarası...")}
+          placeholder={t("Ad, soyad veya sicil numarası...")}
+          value={term}
+          onChange={(e) => {
+            setTerm(e.target.value);
+            setPage(1);
+          }}
+        />
+        <Select
+          allowClear
+          aria-label={t("Durum")}
+          placeholder={t("Durum")}
+          options={[
+            { label: t("Aktif"), value: "active" },
+            { label: t("Pasif"), value: "inactive" },
+          ]}
+          value={activity}
+          onChange={(v) => {
+            setActivity(v);
+            setPage(1);
+          }}
+        />
+      </div>
       <Table<TeamMember>
+        scroll={{ x: 430 }}
         rowKey="id"
         columns={
           canManage ? columns : columns.filter(({ key }) => key !== "actions")
         }
-        dataSource={team.members}
-        locale={{ emptyText: t("Bu ekibe henüz personel atanmamış") }}
+        dataSource={filtered}
+        locale={{
+          emptyText: team.members.length
+            ? t("Personel bulunamadı")
+            : t("Bu ekibe henüz personel atanmamış"),
+        }}
         size="small"
         className="team-members-table"
         tableLayout="fixed"
         pagination={{
-          current: Math.min(
-            page,
-            Math.max(1, Math.ceil(team.members.length / 10)),
-          ),
+          current: Math.min(page, Math.max(1, Math.ceil(filtered.length / 10))),
           onChange: setPage,
           pageSize: 10,
           hideOnSinglePage: true,

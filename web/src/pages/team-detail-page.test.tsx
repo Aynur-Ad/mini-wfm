@@ -11,6 +11,7 @@ vi.mock("../hooks/use-teams", () => ({
     data: {
       id: 7,
       name: "Batı",
+      members: [],
       description: "Saha",
       isActive: true,
       createdAt: "2026-12-09",
@@ -40,7 +41,7 @@ describe("Ekip detayındaki bölge sekmesi", () => {
     async (role) => {
       state.role = role;
       const view = render(
-        <MemoryRouter initialEntries={["/teams/7"]}>
+        <MemoryRouter initialEntries={["/teams/7?tab=members"]}>
           <Routes>
             <Route path="/teams/:id" element={<TeamDetailPage />} />
           </Routes>
@@ -53,7 +54,7 @@ describe("Ekip detayındaki bölge sekmesi", () => {
           role === "ADMIN" ? "7 Bölge yönetimi açık" : "7 Bölge salt okunur",
         ),
       ).toBeTruthy();
-      fireEvent.click(screen.getByRole("tab", { name: "Ekip bilgileri" }));
+      fireEvent.click(screen.getByRole("tab", { name: /Üyeler/ }));
       expect(screen.getByText("Ekip üyeleri korunuyor")).toBeTruthy();
       view.unmount();
     },
