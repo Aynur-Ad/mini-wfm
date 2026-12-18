@@ -11,6 +11,7 @@ import {
 
 export class QueryAccountsDto {
   @ApiPropertyOptional({
+    type: 'integer',
     description: 'Sayfa numarası (en az 1)',
     default: 1,
     minimum: 1,
@@ -23,6 +24,7 @@ export class QueryAccountsDto {
   page?: number = 1;
 
   @ApiPropertyOptional({
+    type: 'integer',
     description: 'Sayfa başına kayıt sayısı (1 ile 100 arası)',
     default: 10,
     minimum: 1,

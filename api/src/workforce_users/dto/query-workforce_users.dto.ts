@@ -12,8 +12,9 @@ import {
 
 export class QueryWorkforceUsersDto {
   @ApiPropertyOptional({
-    description: 'Tablo sütun filtreleri ve sıralama (JSON). Sayfa sınırından önce uygulanır.',
-    example: '{"from":"2026-12-01","direction":"desc"}',
+    maxLength: 6000,
+    description:
+      'Sayfalama öncesi filtre ve sıralama (JSON). Örnek: {"sort":"fullName","direction":"asc"}. Kullanılmıyorsa boş bırakın.',
   })
   @IsOptional()
   @IsString()
@@ -21,6 +22,7 @@ export class QueryWorkforceUsersDto {
   table?: string;
 
   @ApiPropertyOptional({
+    type: 'integer',
     description: 'Sayfa numarası',
     default: 1,
     minimum: 1,
@@ -32,6 +34,7 @@ export class QueryWorkforceUsersDto {
   page?: number = 1;
 
   @ApiPropertyOptional({
+    type: 'integer',
     description: 'Sayfa başına kayıt sayısı',
     default: 10,
     minimum: 1,

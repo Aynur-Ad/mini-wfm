@@ -383,6 +383,8 @@ describe('HTTP rol izinleri — gerçek global guard ve controller akışı', ()
       })
       .overrideProvider(GeocodeService)
       .useValue({ search: geocodeSearch })
+      .overrideProvider('NOTIFICATION_TCP')
+      .useValue({ send, close: vi.fn() })
       .overrideProvider('WORKFORCE_TCP')
       .useValue({ send, close: vi.fn() })
       .compile();
@@ -1046,6 +1048,86 @@ describe('HTTP rol izinleri — gerçek global guard ve controller akışı', ()
     expect(result.status).toBe(409);
     expect(result.body.message).toContain('Merkez');
   });
+  it.each([
+    [
+      '/api/work-orders/42/comments?page=2&limit=15',
+      'listWorkOrderComments',
+      { workOrderId: 42, page: 2, limit: 15 },
+    ],
+    [
+      '/api/me/notifications?page=2&unreadOnly=false',
+      'myNotifications',
+      { page: 2, unreadOnly: false },
+    ],
+    [
+      '/api/me/notifications?unreadOnly=true',
+      'myNotifications',
+      { page: 1, unreadOnly: true },
+    ],
+  ] as const)(
+    '%s sorgusunu doğru tiplerle iletir',
+    async (path, pattern, data) => {
+      await request(app.getHttpServer())
+        .get(path)
+        .set('Authorization', 'Bearer ' + tokens.get(AccountRole.ADMIN))
+        .expect(200);
+      expect(send).toHaveBeenCalledWith(
+        pattern,
+        expect.objectContaining({ data }),
+      );
+    },
+  );
+  it.each([
+    '/api/work-orders/42/comments?limit=101',
+    '/api/me/notifications?unreadOnly=invalid',
+  ])('%s için 400 döner', async (path) => {
+    await request(app.getHttpServer())
+      .get(path)
+      .set('Authorization', 'Bearer ' + tokens.get(AccountRole.ADMIN))
+      .expect(400);
+    expect(send).not.toHaveBeenCalled();
+  });
+  it('Swagger sorgu ve yol parametrelerini somut tiplerle yayımlar', () => {
+    for (const [path, item] of Object.entries(swagger.paths)) {
+      for (const method of ['get', 'post', 'put', 'patch', 'delete'] as const) {
+        for (const param of item[method]?.parameters ?? []) {
+          if (!('in' in param) || !['query', 'path'].includes(param.in))
+            continue;
+          const schema = param.schema;
+          const type = schema && 'type' in schema ? schema.type : undefined;
+          const label = method + ' ' + path + ' ' + param.name;
+          expect(
+            ['integer', 'number', 'string', 'boolean', 'array'],
+            label,
+          ).toContain(type);
+          if (['page', 'limit'].includes(param.name))
+            expect(type, label).toBe('integer');
+          if (param.name === 'unreadOnly') expect(type, label).toBe('boolean');
+        }
+      }
+    }
+  });
+
+  it.each([
+    ['/api/work-orders/{id}/comments', 'page', 'integer', 1],
+    ['/api/work-orders/{id}/comments', 'limit', 'integer', 20],
+    ['/api/me/notifications', 'unreadOnly', 'boolean', false],
+    ['/api/me/notifications', 'page', 'integer', 1],
+    ['/api/materials/{id}/bom', 'quantity', 'number', 1],
+  ] as const)(
+    'Swagger %s %s için doğru varsayılanı gösterir',
+    (path, name, type, value) => {
+      expect(swagger.paths[path].get?.parameters).toContainEqual(
+        expect.objectContaining({
+          name,
+          in: 'query',
+          required: false,
+          schema: expect.objectContaining({ type, default: value }),
+        }),
+      );
+    },
+  );
+
   it('Swagger mevcut tüm endpointler için rolleri ve public istisnaları açıklar', () => {
     for (const route of routes) {
       const path = `/api${route.path.replace('/1', '/{id}').replace('/2', '/{workforceUserId}')}`;

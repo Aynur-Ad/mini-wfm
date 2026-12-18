@@ -11,20 +11,30 @@ import {
   IsIn,
 } from 'class-validator';
 export class AuditQueryDto {
-  @ApiPropertyOptional({ default: 1 })
+  @ApiPropertyOptional({
+    type: 'integer',
+    default: 1,
+    minimum: 1,
+    maximum: 1000000,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(1000000)
-  page = 1;
-  @ApiPropertyOptional({ default: 20 })
+  page: number = 1;
+  @ApiPropertyOptional({
+    type: 'integer',
+    default: 20,
+    minimum: 1,
+    maximum: 100,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(100)
-  limit = 20;
+  limit: number = 20;
   @ApiPropertyOptional({ example: 'work_order_comment' })
   @IsOptional()
   @IsString()

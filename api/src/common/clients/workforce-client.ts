@@ -1,11 +1,14 @@
 import type { AuthUser } from '../../auth/auth-user.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import type { Observable } from 'rxjs';
+import { timeout, type Observable } from 'rxjs';
 import {
   requestContext,
   resolveCorrelationId,
 } from '../logging/request-context.js';
+
+// Daha kısa uç nokta süreleri geçerliliğini korur. Yazma istekleri yeniden gönderilmez.
+const WORKFORCE_TIMEOUT_MS = 15_000;
 
 export interface CorrelatedMessage<T> {
   correlationId: string;
@@ -26,6 +29,8 @@ export class WorkforceClient {
       data,
     };
     // Kimlik burada, tek yerde eklenir. Service'ler iş verisini eskisi gibi gönderir.
-    return this.client.send<T>(pattern, envelope);
+    return this.client
+      .send<T>(pattern, envelope)
+      .pipe(timeout(WORKFORCE_TIMEOUT_MS));
   }
 }
