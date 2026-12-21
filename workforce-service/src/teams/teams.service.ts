@@ -1,3 +1,4 @@
+import { ensureStaffCoverage } from './team-staffing.js';
 import { teamPage } from '../common/directory-pages.js';
 import { WorkOrderStatusHistory } from '../work-orders/entities/work-order-status-history.entity.js';
 import { WorkOrder } from '../work-orders/entities/work-order.entity.js';
@@ -5,7 +6,15 @@ import { WorkOrderStatus } from '../work-orders/work-order.enums.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, ILike, In, Not, Raw, Repository } from 'typeorm';
+import {
+  FindOptionsWhere,
+  ILike,
+  In,
+  Not,
+  Raw,
+  QueryFailedError,
+  Repository,
+} from 'typeorm';
 import { CreateTeamDto } from './dto/create-team.dto.js';
 import { QueryTeamsDto } from './dto/query-teams.dto.js';
 import { UpdateTeamDto } from './dto/update-team.dto.js';
@@ -39,13 +48,60 @@ export class TeamsService {
       description: createTeamDto.description ?? null,
     });
 
-    return await this.teamRepository.save(team);
+    const ids = createTeamDto.memberIds ?? [];
+    if (
+      !Array.isArray(ids) ||
+      new Set(ids).size !== ids.length ||
+      ids.some((id) => !Number.isInteger(id) || id < 1 || id > 2147483647)
+    ) {
+      throw new RpcException({
+        statusCode: 400,
+        message: 'Geçersiz personel listesi.',
+      });
+    }
+    try {
+      if (!ids.length) return await this.teamRepository.save(team);
+      return await this.teamRepository.manager.transaction(async (manager) => {
+        const people = manager.getRepository(WorkforceUser);
+        const selected = await people
+          .createQueryBuilder('p')
+          .where('p.id IN (:...ids)', { ids })
+          .orderBy('p.id', 'ASC')
+          .setLock('pessimistic_write')
+          .getMany();
+        if (
+          selected.length !== ids.length ||
+          selected.some((p) => !p.isActive || p.teamId !== null)
+        ) {
+          throw new RpcException({
+            statusCode: 409,
+            message:
+              'Seçilen personellerden biri artık uygun değil. Yalnızca aktif ve ekipsiz personel seçin.',
+          });
+        }
+        const saved = await manager.getRepository(Team).save(team);
+        for (const person of selected) person.teamId = saved.id;
+        await people.save(selected);
+        return saved;
+      });
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        error.driverError.code === '23505'
+      ) {
+        throw new RpcException({
+          statusCode: 409,
+          message: 'Bu isimde bir ekip zaten var',
+        });
+      }
+      throw error;
+    }
   }
 
   options() {
     return this.teamRepository.find({
-      select: {id:true, name:true, isActive:true},
-      order: {name:'ASC', id:'ASC'},
+      select: { id: true, name: true, isActive: true },
+      order: { name: 'ASC', id: 'ASC' },
     });
   }
 
@@ -55,7 +111,8 @@ export class TeamsService {
     page: number;
     limit: number;
   }> {
-    if (queryTeamsDto.table !== undefined) return teamPage(this.teamRepository, queryTeamsDto);
+    if (queryTeamsDto.table !== undefined)
+      return teamPage(this.teamRepository, queryTeamsDto);
     const page = queryTeamsDto.page ?? 1;
     const limit = queryTeamsDto.limit ?? 10;
     const { search, isActive, hasActiveMembers } = queryTeamsDto;
@@ -288,6 +345,7 @@ export class TeamsService {
           message: 'Personel bu ekibin üyesi değil.',
         });
       }
+      if (!assigning) await ensureStaffCoverage(manager, person);
       person.teamId = assigning ? team.id : null;
       const saved = await people.save(person);
       // Tüm ekibi ve üyelerini geri bağlamak döngüsel JSON oluştururdu.

@@ -4,7 +4,7 @@ import { validDay } from "../utils/dashboard-filters";
 import type { TableState } from "./use-table-view";
 import type { FieldFilter } from "../utils/table-view";
 
-const teamKeys = ["name", "isActive"];
+const teamKeys = ["name", "isActive", "staffing"];
 const peopleKeys = ["status", "team", "shiftPlan"];
 
 export function useDirectoryTable(kind: "teams" | "people") {
@@ -18,6 +18,11 @@ export function useDirectoryTable(kind: "teams" | "people") {
   const filters: Record<string, FieldFilter> = {};
   for (const key of selects) {
     const values = params.getAll(key);
+    if (
+      key === "staffing" &&
+      values.some((v) => !["", "ready", "empty", "inactive"].includes(v))
+    )
+      continue;
     if (values.length) filters[key] = { values: values.filter(Boolean) };
   }
   for (const key of texts) {

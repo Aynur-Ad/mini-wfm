@@ -1,3 +1,7 @@
+import {
+  ensureStaffCoverage,
+  lockForStaffChange,
+} from '../teams/team-staffing.js';
 import { peoplePage } from '../common/directory-pages.js';
 import { AccountRole } from '../accounts/account-role.js';
 import { requestContext } from '../common/logging/request-context.js';
@@ -161,7 +165,8 @@ export class WorkforceUsersService {
     page: number;
     limit: number;
   }> {
-    if (queryWorkforceUsersDto.table !== undefined) return peoplePage(this.workforceUserRepository, queryWorkforceUsersDto);
+    if (queryWorkforceUsersDto.table !== undefined)
+      return peoplePage(this.workforceUserRepository, queryWorkforceUsersDto);
     const page = queryWorkforceUsersDto.page ?? 1;
     const limit = queryWorkforceUsersDto.limit ?? 10;
     const { search, isActive } = queryWorkforceUsersDto;
@@ -233,10 +238,13 @@ export class WorkforceUsersService {
     return this.workforceUserRepository.manager.transaction(async (manager) => {
       const repository = manager.getRepository(WorkforceUser);
       // 1. Personeli kilitleyerek getir; yoksa 404 döndür.
-      const workforceUser = await repository.findOne({
-        where: { id },
-        lock: { mode: 'pessimistic_write' },
-      });
+      const deactivating = updateWorkforceUserDto.isActive === false;
+      const workforceUser = deactivating
+        ? await lockForStaffChange(manager, id)
+        : await repository.findOne({
+            where: { id },
+            lock: { mode: 'pessimistic_write' },
+          });
       if (!workforceUser) {
         throw new RpcException({
           statusCode: HttpStatus.NOT_FOUND,
@@ -244,6 +252,7 @@ export class WorkforceUsersService {
         });
       }
 
+      if (deactivating) await ensureStaffCoverage(manager, workforceUser);
       // 2. Sicil değişiyorsa yeni değerin başka personelde kullanılmadığını doğrula.
       if (
         updateWorkforceUserDto.registrationNumber !== undefined &&
@@ -297,10 +306,7 @@ export class WorkforceUsersService {
   async remove(id: number): Promise<{ deleted: boolean; id: number }> {
     return this.workforceUserRepository.manager.transaction(async (manager) => {
       const repository = manager.getRepository(WorkforceUser);
-      const person = await repository.findOne({
-        where: { id },
-        lock: { mode: 'pessimistic_write' },
-      });
+      const person = await lockForStaffChange(manager, id);
       if (!person)
         throw new RpcException({
           statusCode: 404,
@@ -314,6 +320,7 @@ export class WorkforceUsersService {
           message: 'Vardiyası olan personel silinemez',
         });
       }
+      await ensureStaffCoverage(manager, person);
       try {
         await repository.remove(person);
       } catch (error: unknown) {

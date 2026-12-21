@@ -19,6 +19,13 @@ export async function teamPage(repo: Repository<Team>, dto: QueryTeamsDto) {
   if (dto.hasActiveMembers !== undefined)
     q.andWhere(count + (dto.hasActiveMembers ? ' > 0' : ' = 0'));
   const filter = new TableQuery(q, dto.table!);
+  filter.choices(
+    'staffing',
+    "CASE WHEN NOT t.is_active THEN 'inactive' WHEN " +
+      count +
+      " > 0 THEN 'ready' ELSE 'empty' END",
+    ['ready', 'empty', 'inactive'],
+  );
   filter.choices('names', 't.name');
   filter.choices('activity', 't.is_active::text', ['true', 'false']);
   filter.text('description', 't.description');
@@ -106,7 +113,9 @@ export async function peoplePage(
     .limit(limit)
     .getRawAndEntities<{ planned: boolean }>();
   return {
-    data: entities.map((row, i) => Object.assign(row, { planned: raw[i].planned })),
+    data: entities.map((row, i) =>
+      Object.assign(row, { planned: raw[i].planned }),
+    ),
     total,
     page,
     limit,

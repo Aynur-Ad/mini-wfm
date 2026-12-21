@@ -1,6 +1,6 @@
 import { useTranslation } from "../i18n/language";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Button, Input, Modal, Table, Tag, Typography } from "antd";
+import { Alert, Button, Input, Modal, Table, Typography } from "antd";
 import type { TableColumnsType } from "antd";
 import { SearchOutlined } from "@ant-design/icons";
 import { useWorkforceUsers } from "../hooks/use-workforce-users";
@@ -24,6 +24,12 @@ export function AddTeamMemberModal({
   const [params, setParams] = useState<QueryWorkforceUsersParams>({
     page: 1,
     limit: 10,
+    isActive: true,
+    table: JSON.stringify({
+      teams: ["none"],
+      sort: "fullName",
+      direction: "asc",
+    }),
   });
   const [selectedId, setSelectedId] = useState<number>();
   const submitting = useRef(false);
@@ -42,22 +48,23 @@ export function AddTeamMemberModal({
     return () => clearTimeout(timer);
   }, [search]);
 
-  const isSearching = search.trim() !== (params.search ?? "");
-  const unavailableReason = (person: WorkforceUser) => {
-    if (person.teamId !== null) {
-      return person.teamId === team.id
-        ? t("Zaten bu ekibin üyesi")
-        : t("{team} ekibine atanmış", {
-            team: person.team?.name ?? t("Ekip #{id}", { id: person.teamId }),
-          });
+  // Eşzamanlı atamada son sayfadaki tek aday da listeden çıkabilir.
+  if (data && !isFetching && data.page === params.page) {
+    const lastPage = Math.max(1, Math.ceil(data.total / data.limit));
+    if (data.page > lastPage) {
+      setParams({ ...params, page: lastPage });
+      setSelectedId(undefined);
     }
-    return person.isActive ? undefined : t("Personel pasif");
-  };
-  const selected = data?.data.find((person) => person.id === selectedId);
+  }
+
+  const isSearching = search.trim() !== (params.search ?? "");
+  const eligible =
+    data?.data.filter((person) => person.isActive && person.teamId === null) ??
+    [];
+  const selected = eligible.find((person) => person.id === selectedId);
   const canSubmit =
     team.isActive &&
     selected &&
-    !unavailableReason(selected) &&
     !isFetching &&
     !isSearching &&
     !isError &&
@@ -74,6 +81,7 @@ export function AddTeamMemberModal({
       onAdded();
       onClose();
     } catch {
+      setSelectedId(undefined);
       // Ortak HTTP istemcisi backend mesajını gösterir. Modal açık kalır.
     } finally {
       submitting.current = false;
@@ -91,34 +99,13 @@ export function AddTeamMemberModal({
       key: "fullName",
       render: (_value, person) => `${person.firstName} ${person.lastName}`,
     },
-    {
-      title: t("Ekip"),
-      key: "team",
-      render: (_value, person) =>
-        person.teamId !== null ? (
-          <Tag color={person.teamId === team.id ? "blue" : "default"}>
-            {person.team?.name ?? t("Ekip #{id}", { id: person.teamId })}
-          </Tag>
-        ) : (
-          "—"
-        ),
-    },
-    {
-      title: t("Durum"),
-      key: "status",
-      render: (_value, person) => (
-        <Tag color={person.isActive ? "green" : "default"}>
-          {person.isActive ? t("Aktif") : t("Pasif")}
-        </Tag>
-      ),
-    },
   ];
 
   return (
     <Modal
       title={`${team.name} — ${t("Üye Ekle")}`}
       open
-      width={760}
+      width={600}
       okText={t("Ekle")}
       cancelText={t("Vazgeç")}
       onOk={() => {
@@ -135,9 +122,7 @@ export function AddTeamMemberModal({
       mask={{ closable: !mutation.isPending }}
     >
       <Typography.Paragraph type="secondary" style={{ marginTop: 16 }}>
-        {t(
-          "Personeli ad, soyad veya sicil numarasıyla arayın. Bir ekibe atanmış veya pasif personeller seçilemez.",
-        )}
+        {t("Yalnızca aktif ve bir ekibe atanmamış personel listelenir.")}
       </Typography.Paragraph>
       {!team.isActive && (
         <Alert
@@ -180,10 +165,25 @@ export function AddTeamMemberModal({
           rowKey="id"
           size="small"
           columns={columns}
-          dataSource={data?.data ?? []}
+          dataSource={eligible}
           loading={isFetching || isSearching}
-          locale={{ emptyText: t("Aramaya uygun personel bulunamadı") }}
-          scroll={{ x: 580 }}
+          locale={{
+            emptyText: params.search
+              ? t("Aramaya uygun personel bulunamadı")
+              : t("Uygun personel bulunamadı"),
+          }}
+          onRow={(person) => ({
+            onClick: () => {
+              if (
+                team.isActive &&
+                !mutation.isPending &&
+                !isFetching &&
+                !isSearching
+              )
+                setSelectedId(person.id);
+            },
+            style: { cursor: "pointer" },
+          })}
           rowSelection={{
             type: "radio",
             selectedRowKeys: selectedId === undefined ? [] : [selectedId],
@@ -193,11 +193,10 @@ export function AddTeamMemberModal({
               ),
             getCheckboxProps: (person) => ({
               disabled:
-                Boolean(unavailableReason(person)) ||
+                isFetching ||
                 !team.isActive ||
                 mutation.isPending ||
                 isSearching,
-              title: unavailableReason(person),
               "aria-label": t("{name} seç", {
                 name: `${person.firstName} ${person.lastName}`,
               }),
@@ -207,8 +206,9 @@ export function AddTeamMemberModal({
             current: params.page,
             pageSize: params.limit,
             total: data?.total ?? 0,
+            hideOnSinglePage: true,
             showSizeChanger: false,
-            disabled: mutation.isPending,
+            disabled: mutation.isPending || isSearching || isFetching,
             onChange: (page) => {
               setSelectedId(undefined);
               setParams((current) => ({ ...current, page }));
