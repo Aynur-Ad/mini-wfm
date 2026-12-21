@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { ClientProxyFactory } from '@nestjs/microservices';
 import type { ClientProxy } from '@nestjs/microservices';
 import { NEVER, of, throwError } from 'rxjs';
-import { WorkOrderEventsPublisher } from './work-order-events.publisher.js';
+import { NotificationTransport } from '../../common/outbox/notification-transport.js';
 const event = {
   eventId: '123e4567-e89b-42d3-a456-426614174000',
   correlationId: 'request-123',
@@ -27,7 +27,7 @@ function setup() {
   const create = vi
     .spyOn(ClientProxyFactory, 'create')
     .mockReturnValue(client as unknown as ClientProxy);
-  const publisher = new WorkOrderEventsPublisher(
+  const publisher = new NotificationTransport(
     new ConfigService({
       RABBITMQ_URL: 'amqp://127.0.0.1:5672',
       RABBITMQ_QUEUE: 'work_order_events',
@@ -39,7 +39,7 @@ function setup() {
 describe('Olay yayınlama', () => {
   it('kalıcı kuyruğa persistent emit yollar; istemciyi kapatır', async () => {
     const { client, create, publisher } = setup();
-    await publisher.publish('workOrderAssigned', event);
+    await publisher.send('workOrderAssigned', event);
     expect(client.emit).toHaveBeenCalledWith('workOrderAssigned', event);
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -51,36 +51,33 @@ describe('Olay yayınlama', () => {
     );
     expect(client.close).toHaveBeenCalledOnce();
   });
-  it('broker hatası ana işlemi bozmaz', async () => {
+  it('broker hatası yeniden deneme için üst katmana iletilir', async () => {
     const { client, publisher } = setup();
     client.emit.mockReturnValue(throwError(() => new Error('offline')));
-    await expect(
-      publisher.publish('workOrderAssigned', event),
-    ).resolves.toBeUndefined();
+    await expect(publisher.send('workOrderAssigned', event)).rejects.toThrow();
     expect(client.close).toHaveBeenCalledOnce();
   });
   it('bağlanamayan broker sınırsız bekletmez, yeni deneme yeni istemci kullanır', async () => {
     vi.useFakeTimers();
     const { client, create, publisher } = setup();
     client.emit.mockReturnValue(NEVER);
-    const pending = publisher.publish('workOrderAssigned', event);
+    const pending = publisher.send('workOrderAssigned', event);
+    const failed = expect(pending).rejects.toThrow();
     await vi.advanceTimersByTimeAsync(101);
-    await pending;
+    await failed;
     expect(client.close).toHaveBeenCalledOnce();
     client.emit.mockReturnValue(of(undefined));
-    await publisher.publish('workOrderAssigned', event);
+    await publisher.send('workOrderAssigned', event);
     expect(create).toHaveBeenCalledTimes(2);
   });
   it('gerçek kapalı AMQP portunda da zaman aşımıyla döner', async () => {
-    const publisher = new WorkOrderEventsPublisher(
+    const publisher = new NotificationTransport(
       new ConfigService({
         RABBITMQ_URL: 'amqp://127.0.0.1:1',
         RABBITMQ_QUEUE: 'offline_test',
         EVENT_PUBLISH_TIMEOUT_MS: 100,
       }),
     );
-    await expect(
-      publisher.publish('workOrderAssigned', event),
-    ).resolves.toBeUndefined();
+    await expect(publisher.send('workOrderAssigned', event)).rejects.toThrow();
   });
 });

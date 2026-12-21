@@ -11,6 +11,7 @@ it('bugün başlangıçlı PENDING dolar; ikinci iş 0, bildirim tek', async () 
   const query = vi
     .fn()
     .mockResolvedValueOnce([[{ id: 1, createdById: 2 }], 1])
+    .mockResolvedValueOnce([])
     .mockResolvedValueOnce([[], 0]);
   let committed = false;
   const transaction = async (fn: (m: { query: typeof query }) => unknown) => {
@@ -31,6 +32,8 @@ it('bugün başlangıçlı PENDING dolar; ikinci iş 0, bildirim tek', async () 
   expect(
     await service.expirePendingLeaves(new Date('2026-12-13T21:05:01Z')),
   ).toEqual({ processed: 0 });
+  expect(query.mock.calls[1][0]).toContain('notification_outbox');
+  expect(JSON.parse(query.mock.calls[1][1][0])[0].topic).toBe('leaveExpired');
   expect(publish).toHaveBeenCalledOnce();
 });
 it('cron Türkiye 00:05, üst üste çalışmaz', () => {

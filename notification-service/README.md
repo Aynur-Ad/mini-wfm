@@ -790,7 +790,7 @@ Elle uçtan uca kontrol:
 5. `docker compose stop rabbitmq` yapıp başka bir OPEN iş emrini atayın. Atama başarılı kalmalı; hata workforce-service loguna yazılmalı. Sonra `docker compose start rabbitmq` ile broker'ı açın.
 6. Yanlış version ile bir durum değişikliği isteyin. 409 dönmeli ve yeni olay/bildirim oluşmamalı.
 
-`send` + `@MessagePattern` yanıt beklenen TCP okumasıdır; `emit` + `@EventPattern` olmuş bir işin RabbitMQ üzerinden duyurulmasıdır. Tüketici kapalıyken broker'a ulaşan mesaj kalıcı kuyrukta bekler. B23 gereği broker'a ulaştırılamayan olay kaybolabilir; COMMIT ile yayın arasındaki süreç çökmesi de kayba yol açabilir. Outbox bu task'ın kapsamında değildir.
+`send` + `@MessagePattern` yanıt beklenen TCP okumasıdır; `emit` + `@EventPattern` olmuş bir işin RabbitMQ üzerinden duyurulmasıdır. Tüketici kapalıyken broker'a ulaşan mesaj kalıcı kuyrukta bekler. İş emri ve izin olayları workforce servisindeki kalıcı outbox üzerinden yeniden gönderilebilir. Tüketici aynı eventId için processed_event kaydını bildirimle birlikte yazar.
 
 ### Branch, commit ve push
 
@@ -829,5 +829,5 @@ PR açıklaması:
 
 Doğrulama: Hazırlama ortamında 944 test ile üç uygulamanın build/lint kontrolleri geçti. Docker gerektiren entegrasyon testleri bu ortamda çalıştırılamadı; yerel sonuçlar ayrıca eklenmeli.
 
-B23 gereği broker'a ulaştırılamayan olay kaybolabilir; outbox kapsam dışıdır.
+B23 kapsamında broker kesintisinde ana işlem korunur. Bekleyen bildirimler workforce servisi tarafından aynı eventId ile tekrar denenir.
 ```

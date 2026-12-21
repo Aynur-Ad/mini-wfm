@@ -271,7 +271,7 @@ pnpm --dir web lint
 | Konu | Sınırlama |
 | --- | --- |
 | Token ömrü (B16; oturum güncellemesi) | Erişim tokenı 15 dakika geçerlidir; HttpOnly cookie ile yenilenebilir. Hesap veya rol değişikliği mevcut erişim tokenına hemen yansımaz. |
-| Olay teslimi (B23) | RabbitMQ'ya yayın başarısız olduğunda ana işlem geri alınmaz. Olay kaybolabilir; COMMIT ile yayın arasındaki süreç kapanması da kayba neden olabilir. Outbox yoktur. |
+| Olay teslimi (B23) | İş emri ve izin bildirimleri ana işlemle birlikte PostgreSQL'e yazılır. RabbitMQ kesintisi tamamlanan işlemi geri almaz. Yeniden teslimlerde aynı olay kimliği korunur. |
 | Saat dilimi (B25) | Yerel hesaplamalar ayardan gelen sabit UTC farkını kullanır; Türkiye için UTC+3'tür. Yaz saati değişimleri desteklenmez. |
 | Frontend kimlik doğrulaması (F7; oturum güncellemesi) | Erişim tokenı yalnız bellekte, yenileme oturumu HttpOnly cookie'de tutulur. HttpOnly cookie JavaScript tarafından okunamaz; ancak XSS riski tamamen ortadan kalkmaz. |
 | Vardiyada ekip filtresi (MWFM-29) | Personelin güncel ekibine göre çalışır. Geçmiş ekip üyeliği saklanmadığı için vardiya tarihindeki ekip üyeliğini göstermez. |
@@ -300,3 +300,18 @@ Volume'ler silinmediği için veriler korunur.
 | Bildirim oluşmuyor | Atanan ekibin aktif üyelerini, notification-service loglarını ve `work_order_events` kuyruğunu kontrol edin. |
 | Port kullanımda | Önceden açık kalmış geliştirme sürecini durdurun. |
 | Entegrasyon testinde container runtime bulunamıyor | Docker Desktop Linux container modunda açık olmalı; `docker info` çalışmalı. |
+
+### Bildirimlerin yeniden gönderilmesi
+
+İş emri atama, durum değişikliği, gecikme, yorum ve izin talebi, kararı, süre dolumu olayları `workforce.notification_outbox` tablosuna ana işlemle aynı transaction içinde yazılır. Kayıt eklenemezse ana işlem de geri alınır. Yayın COMMIT sonrasında denenir. Envanterin graf eşitleme olayları bu mekanizmanın dışındadır.
+
+Workforce servisi her 5 saniyede bekleyen en fazla 50 olayı denetler. İlk başarısız gönderimde o tur durur. Bekleme 5 saniyeden başlayarak iki kat artar ve 300 saniyeyle sınırlanır. Çalışan gönderim sırasında kapanırsa 30 saniyelik kilit süresi sonunda başka bir çalışan devralabilir. Gönderim onaylanınca satır silinir. Teslim tekrarlanabilir ve sıra garantisi yoktur. Bildirim servisi aynı eventId için processed_event kaydıyla çift işlemeyi önler.
+
+Bekleyen kayıtları izlemek için PostgreSQL'de çalıştırın.
+
+```sql
+SELECT topic, count(*) AS pending, min(created_at) AS oldest, max(attempts) AS attempts
+FROM workforce.notification_outbox GROUP BY topic;
+```
+
+Kuyruk büyürse RabbitMQ bağlantısını ve workforce servisinin eventId ile correlationId içeren loglarını inceleyin. Bekleyen kayıt varken migration geri alınamaz. İlk kurulumda workforce servisini başlatıp migration tamamlandıktan sonra elle zamanlanmış işleri çalıştırın.

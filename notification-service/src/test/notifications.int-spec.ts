@@ -1,3 +1,5 @@
+import type { RmqContext } from '@nestjs/microservices';
+import { LeaveEventsController } from '../notifications/leave-events.controller.js';
 import { AccountNotificationsService } from '../notifications/account-notifications.service.js';
 import { AddAccountNotifications1796976000000 } from '../migrations/1796976000000-AddAccountNotifications.js';
 import 'reflect-metadata';
@@ -187,6 +189,40 @@ describe('Bildirimler — gerçek PostgreSQL', () => {
           row.type === 'workOrderOverdue' && row.title === 'İş emri gecikti',
       ),
     ).toBe(true);
+  });
+  it('aynı izin olayının sekiz teslimi hesap başına tek bildirim oluşturur', async () => {
+    const controller = new LeaveEventsController(source!);
+    let acknowledgements = 0;
+    const context = {
+      getChannelRef: () => ({
+        ack: () => {
+          acknowledgements++;
+        },
+        nack: () => {
+          throw new Error('Beklenmeyen nack');
+        },
+      }),
+      getMessage: () => ({}),
+    } as unknown as RmqContext;
+    const input = {
+      eventId: randomUUID(),
+      correlationId: 'test-expiry',
+      entityId: 77,
+      recipientAccountIds: [1, 1, 2],
+      title: 'İzin süresi doldu',
+      body: 'Talep kapatıldı',
+      occurredAt: new Date().toISOString(),
+    };
+    await waitForDeliveries(() => controller.expired(input, context));
+    expect(acknowledgements).toBe(8);
+    const rows = await source!.query(
+      'SELECT account_id,entity_id FROM notification.notification WHERE event_id=$1 ORDER BY account_id',
+      [input.eventId],
+    );
+    expect(rows).toEqual([
+      { account_id: 1, entity_id: 77 },
+      { account_id: 2, entity_id: 77 },
+    ]);
   });
   it('hesap ve personel birlikte, tekrarlı teslimde yalnız birer kez bildirim alır', async () => {
     const input = {

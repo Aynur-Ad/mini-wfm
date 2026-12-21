@@ -27,6 +27,7 @@ function setup(createdById = 1) {
   const source = {
     transaction: vi.fn(async (fn: (m: unknown) => unknown) => {
       const result = await fn({
+        query: vi.fn(),
         getRepository: (entity: { name: string }) =>
           entity.name === 'WorkOrder'
             ? {
