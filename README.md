@@ -1,6 +1,8 @@
 # Mini WFM
 
-Mini WFM, saha ekipleri, personel, vardiyalar ve iş emirleri için bir iş gücü yönetimi uygulamasıdır.
+Ekipera (Mini WFM), saha ekiplerinin vardiyalarını, izinlerini, iş emirlerini ve malzeme hareketlerini web üzerinden yönetir. Harita, raporlar ve uygulama içi bildirimler günlük takibi destekler.
+
+[Web](web/README.md) · [API](api/README.md) · [Workforce](workforce-service/README.md) · [Bildirimler](notification-service/README.md) · [Graf](graph-service/README.md)
 
 ## Mimari
 
@@ -8,10 +10,12 @@ Mini WFM, saha ekipleri, personel, vardiyalar ve iş emirleri için bir iş güc
 | --- | --- |
 | `web` | React, TypeScript, Vite ve Ant Design arayüzü; API'ye HTTP ile bağlanır. |
 | `api` | NestJS HTTP API; doğrulama, JWT, rol kontrolü ve Swagger. Servislere TCP ile bağlanır, veritabanına erişmez. |
-| `workforce-service` | İş kurallarını uygular; TypeORM ile PostgreSQL'in `workforce` şemasına erişir. İş emri olaylarını RabbitMQ'ya yayınlar. |
+| `workforce-service` | İş kurallarını uygular; TypeORM ile PostgreSQL'in `workforce` şemasına erişir. İş emri ve izin bildirimlerini kalıcı kuyruğa yazar. Envanter değişikliklerini ayrı olaylarla yayınlar. |
 | `notification-service` | RabbitMQ olaylarından bildirim oluşturur; `notification` şemasına yazar ve API'ye TCP üzerinden okuma sağlar. HTTP portu açmaz. |
+| `graph-service` | Envanter olaylarıyla Neo4j grafını günceller. Malzeme bileşeni, etki ve kaynak sorgularını yanıtlar. |
+| Neo4j | Malzeme ve depo ilişkilerini graf olarak saklar. |
 | PostgreSQL / PostGIS | Uygulama verilerini ve iş emri konumlarını saklar. |
-| RabbitMQ | İş emri olaylarını kalıcı kuyruk üzerinden bildirim servisine iletir. |
+| RabbitMQ | İş emri ve izin olaylarını bildirim servisine, envanter olaylarını graf servisine iletir. |
 | Redis | Adres arama sonuçlarını süreli önbellekte tutar; erişilemediğinde uygulamalar önbelleksiz devam eder. |
 
 ## Gereksinimler
@@ -29,8 +33,8 @@ Nest CLI uygulamaların bağımlılıklarında bulunur; global kurulum gerekmez.
 ### 1. Depoyu indirin
 
 ```powershell
-git clone https://github.com/Aynur-Ad/mini-wfm.git mini-vfm
-cd mini-vfm
+git clone https://github.com/Aynur-Ad/mini-wfm.git
+cd mini-wfm
 ```
 
 ### 2. Ortam dosyalarını hazırlayın
@@ -40,6 +44,7 @@ Aşağıdaki komutlar yalnızca eksik `.env` dosyalarını oluşturur:
 ```powershell
 if (!(Test-Path api/.env)) { Copy-Item api/.env.example api/.env }
 if (!(Test-Path workforce-service/.env)) { Copy-Item workforce-service/.env.example workforce-service/.env }
+if (!(Test-Path graph-service/.env)) { Copy-Item graph-service/.env.example graph-service/.env }
 if (!(Test-Path notification-service/.env)) { Copy-Item notification-service/.env.example notification-service/.env }
 ```
 
@@ -72,6 +77,8 @@ WORKFORCE_HOST=127.0.0.1
 WORKFORCE_PORT=4001
 NOTIFICATION_HOST=127.0.0.1
 NOTIFICATION_PORT=4002
+GRAPH_HOST=127.0.0.1
+GRAPH_PORT=4003
 ```
 
 API'de ayrıca en az 32 karakterlik `JWT_SECRET` gerekir. Bir anahtar üretin ve çıkan değeri yalnızca `api/.env` içindeki `JWT_SECRET` alanına yazın:
@@ -120,23 +127,31 @@ Ortam dosyalarını hazırladıktan sonra proje kökünde çalıştırın:
 docker compose --profile backend up --build -d --wait
 ```
 
-Bu komut PostGIS destekli PostgreSQL, RabbitMQ, Redis ve üç backend uygulamasını başlatır. Servisler açılırken bekleyen migration'lar otomatik uygulanır. Swagger'a `http://localhost:3000/docs` adresinden erişebilirsiniz.
+Bu komut PostGIS destekli PostgreSQL, RabbitMQ, Redis, Neo4j ve dört backend uygulamasını başlatır. Servisler açılırken bekleyen migration'lar otomatik uygulanır. Swagger'a `http://localhost:3000/docs` adresinden erişebilirsiniz.
+
+Web arayüzü ayrı çalışır. Başka bir terminalde şu komutları çalıştırın.
+
+```powershell
+pnpm --dir web install --frozen-lockfile
+pnpm --dir web dev
+```
 
 ### Yerelde geliştirme
 
 Backend Docker'da çalışıyorsa önce uygulama container'larını durdurun:
 
 ```powershell
-docker compose --profile backend stop api workforce-service notification-service
+docker compose --profile backend stop api workforce-service notification-service graph-service
 ```
 
 Altyapıyı başlatıp yerelde çalıştıracağınız uygulamaların bağımlılıklarını kurun:
 
 ```powershell
-docker compose up -d --wait postgres rabbitmq redis
+docker compose up -d --wait postgres rabbitmq redis neo4j
 pnpm --dir api install --frozen-lockfile
 pnpm --dir workforce-service install --frozen-lockfile
 pnpm --dir notification-service install --frozen-lockfile
+pnpm --dir graph-service install --frozen-lockfile
 pnpm --dir web install --frozen-lockfile
 ```
 
@@ -146,6 +161,7 @@ Her yerel uygulamayı proje kökünden ayrı bir terminalde başlatın. Backend 
 | --- | --- |
 | Workforce service | `pnpm --dir workforce-service start:dev` |
 | Notification service | `pnpm --dir notification-service start:dev` |
+| Graph service | `pnpm --dir graph-service start:dev` |
 | API | `pnpm --dir api start:dev` |
 | Web | `pnpm --dir web dev` |
 
@@ -166,6 +182,8 @@ Web geliştirme sunucusu `/api` isteklerini Vite proxy ile `http://localhost:300
 | API ve Swagger | 3000 | HTTP; `/api` ve `/docs` |
 | Workforce service | 4001 | TCP. Docker ağında servisler arası erişim. |
 | Notification service | 4002 | TCP. Docker ağında servisler arası erişim. |
+| Graph service | 4003 | TCP, Docker ağında servisler arası erişim |
+| Neo4j | 7474 / 7687 | HTTP / Bolt |
 | PostgreSQL | 5433 → 5432 | Bilgisayardan erişim → container içi port |
 | RabbitMQ | 5672 | AMQP |
 | RabbitMQ yönetimi | 15672 | HTTP |
@@ -230,25 +248,36 @@ Redis kapalıyken çalışmayı doğrulamak için `docker compose stop redis` uy
 
 ## Testler
 
-Unit ve servis testleri:
+Önce yukarıdaki beş uygulamanın bağımlılıklarını kurun. Proje kökündeki komutlar uygulamaları sırayla çalıştırır. İlk hata akışı durdurur. Tek bir serviste çalışıyorsanız aşağıdaki bağımsız komutlar da geçerlidir.
+
+| Kök komutu | Kapsam |
+| --- | --- |
+| `pnpm test` | API, workforce, bildirim, graf ve web birim testleri |
+| `pnpm run lint` | Beş uygulamanın kod denetimi |
+| `pnpm run build` | Beş uygulamanın derlemesi |
+| `pnpm run test:int` | Workforce, bildirim ve graf entegrasyon testleri. Docker gerekir. |
+
+Tek uygulama için ilgili satırı çalıştırın.
 
 ```powershell
 pnpm --dir api test
 pnpm --dir workforce-service test
 pnpm --dir notification-service test
+pnpm --dir graph-service test
 pnpm --dir web test
 ```
 
 Backend testleri Vitest kullanır. Unit testlerde veritabanı ve istemciler mock'lanır; bildirim servisinde ayrıca yerel TCP bağlantısını kullanan bir test vardır. RedisService ve Nominatim istemcisi de mock'lanır; adres arama unit testleri internete çıkmaz. Bu komutlar Docker gerektirmez. Frontend testleri Vitest, JSDOM ve Testing Library ile çalışır.
 
-Gerçek PostgreSQL entegrasyon testleri için Docker Desktop açık olmalıdır:
+Gerçek PostgreSQL ve Neo4j entegrasyon testleri için Docker Desktop açık olmalıdır:
 
 ```powershell
 pnpm --dir workforce-service test:int
 pnpm --dir notification-service test:int
+pnpm --dir graph-service test:int
 ```
 
-Testcontainers geçici PostgreSQL/PostGIS container'ları oluşturur, migration'ları uygular ve test sonunda kaynakları temizler. Testler geliştirme `.env` dosyalarını veya geliştirme veritabanını kullanmaz. İlk çalıştırmada gerekli Docker image'ları indirilir.
+Testcontainers geçici PostgreSQL/PostGIS ve Neo4j container'ları oluşturur, migration'ları uygular ve test sonunda kaynakları temizler. Testler geliştirme `.env` dosyalarını veya geliştirme veritabanını kullanmaz. İlk çalıştırmada gerekli Docker image'ları indirilir.
 
 ## Build ve lint
 
@@ -256,6 +285,7 @@ Testcontainers geçici PostgreSQL/PostGIS container'ları oluşturur, migration'
 pnpm --dir api build
 pnpm --dir workforce-service build
 pnpm --dir notification-service build
+pnpm --dir graph-service build
 pnpm --dir web build
 ```
 
@@ -263,10 +293,11 @@ pnpm --dir web build
 pnpm --dir api lint
 pnpm --dir workforce-service lint
 pnpm --dir notification-service lint
+pnpm --dir graph-service lint
 pnpm --dir web lint
 ```
 
-## Bilinen sınırlamalar
+## Tasarım kararları ve bilinen sınırlamalar
 
 | Konu | Sınırlama |
 | --- | --- |
@@ -297,6 +328,7 @@ Volume'ler silinmediği için veriler korunur.
 | `401` / `403` | Token'ın geçerliliğini ve hesabın rolünü Swagger'da kontrol edin. |
 | `503` | İlgili TCP servisini ve API host/port ayarlarını kontrol edin. Adres aramada Nominatim erişimini, sağlayıcı URL'sini ve beş saniyelik zaman aşımını da kontrol edin. |
 | Health'te `redis: down` | `docker compose ps redis`, `docker compose logs redis` ve ilgili Redis adresini kontrol edin. Redis kapalıyken uygulamalar önbelleksiz çalışır. |
+| Malzeme ilişkileri güncel değil | `docker compose --profile backend logs --tail=100 graph-service neo4j` ile bağlantıyı ve `inventory_events` kuyruğunu kontrol edin. |
 | Bildirim oluşmuyor | Atanan ekibin aktif üyelerini, notification-service loglarını ve `work_order_events` kuyruğunu kontrol edin. |
 | Port kullanımda | Önceden açık kalmış geliştirme sürecini durdurun. |
 | Entegrasyon testinde container runtime bulunamıyor | Docker Desktop Linux container modunda açık olmalı; `docker info` çalışmalı. |

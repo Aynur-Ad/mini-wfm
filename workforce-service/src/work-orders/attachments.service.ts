@@ -84,11 +84,9 @@ export class AttachmentsService {
     const storedName = randomUUID();
     const originalName =
       Array.from(
-        normalizeAttachmentName(String(d.originalName ?? 'dosya')).replace(
-          /[\x00-\x1f\x7f]/g,
-          '',
-        ),
+        normalizeAttachmentName(String(d.originalName ?? 'dosya')),
       )
+        .filter((char) => char.charCodeAt(0) >= 32 && char.charCodeAt(0) !== 127)
         .slice(0, 255)
         .join('') || 'dosya';
     let written = false;

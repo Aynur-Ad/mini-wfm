@@ -1,3 +1,27 @@
+# Bildirim servisi
+
+İş emri ve izin olaylarını RabbitMQ üzerinden alır. Uygulama içi bildirimleri PostgreSQL'in `notification` şemasında tutar. API, TCP 4002 üzerinden erişir.
+
+Eksik bildirim için önce [bekleyen olayları](../README.md#bildirimlerin-yeniden-gönderilmesi), sonra `work_order_events` kuyruğunu ve tüketici loglarını kontrol edin. Aynı olay kimliği yeniden geldiğinde `processed_event` kaydı mükerrer işlemeyi önler.
+
+## Yerel komutlar
+
+[Kurulum](../README.md#kurulum) sonrasında proje kökünden ihtiyacınız olan komutu çalıştırın. Geliştirme sunucusunu ayrı terminalde açık tutun.
+
+```powershell
+pnpm --dir notification-service start:dev
+pnpm --dir notification-service test
+pnpm --dir notification-service lint
+pnpm --dir notification-service build
+```
+
+Docker açıkken entegrasyon testleri için `pnpm --dir notification-service test:int` çalıştırın.
+
+<details>
+<summary>Önceki aşamalara ait geliştirme notları</summary>
+
+Bu arşiv eski kurulum adımlarını ve geçmiş test sonuçlarını da içerir. Güncel komutlar için üstteki bölümü kullanın.
+
 # Mini WFM
 
 Mini WFM, ekip ve personel kayıtlarının yönetildiği bir staj projesidir. Ekip ve personel oluşturma, listeleme, detay görüntüleme, güncelleme ve silme işlemlerini içerir.
@@ -831,3 +855,5 @@ Doğrulama: Hazırlama ortamında 944 test ile üç uygulamanın build/lint kont
 
 B23 kapsamında broker kesintisinde ana işlem korunur. Bekleyen bildirimler workforce servisi tarafından aynı eventId ile tekrar denenir.
 ```
+
+</details>

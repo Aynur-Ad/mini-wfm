@@ -1,12 +1,12 @@
 {
-  "name": "mini-vfm",
+  "name": "mini-wfm",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "description": "Ekipera saha iş gücü yönetimi",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC"
+    "test": "pnpm --dir api run test && pnpm --dir workforce-service run test && pnpm --dir notification-service run test && pnpm --dir graph-service run test && pnpm --dir web run test",
+    "test:int": "pnpm --dir workforce-service run test:int && pnpm --dir notification-service run test:int && pnpm --dir graph-service run test:int",
+    "build": "pnpm --dir api run build && pnpm --dir workforce-service run build && pnpm --dir notification-service run build && pnpm --dir graph-service run build && pnpm --dir web run build",
+    "lint": "pnpm --dir api run lint && pnpm --dir workforce-service run lint && pnpm --dir notification-service run lint && pnpm --dir graph-service run lint && pnpm --dir web run lint"
+  }
 }
