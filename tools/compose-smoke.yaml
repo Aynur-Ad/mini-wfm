@@ -1,0 +1,14 @@
+# Only used by docker-smoke.mjs with its own project and named volumes.
+services:
+  postgres:
+    ports: !reset []
+  redis:
+    ports: !reset []
+  rabbitmq:
+    ports: !reset []
+  neo4j:
+    ports: !reset []
+  api:
+    ports: !reset []
+  web:
+    ports: !reset []
