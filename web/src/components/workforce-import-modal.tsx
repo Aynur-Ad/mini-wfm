@@ -1,3 +1,4 @@
+import { useReturnFocus } from "../responsive/use-return-focus";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -22,6 +23,7 @@ const exampleUrl =
   "data:text/csv;charset=utf-8," + encodeURIComponent("\uFEFF" + example);
 
 export function WorkforceImportModal({ onClose }: { onClose: () => void }) {
+  useReturnFocus();
   const t = useTranslation();
   const client = useQueryClient();
   const [file, setFile] = useState<File>();

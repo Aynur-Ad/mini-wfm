@@ -1,3 +1,4 @@
+import { useReturnFocus } from "../responsive/use-return-focus";
 import { useTranslation } from "../i18n/language";
 import { useEffect, useRef } from "react";
 import { Button, Form, Input, Modal, message } from "antd";
@@ -30,6 +31,7 @@ export function WorkforceUserFormModal({
   onClose,
   onSaved,
 }: WorkforceUserFormModalProps) {
+  useReturnFocus(open);
   const t = useTranslation();
   const [form] = Form.useForm<FormValues>();
   const [messageApi, contextHolder] = message.useMessage();

@@ -43,9 +43,12 @@
 }
 .failure-count-bars {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 .failure-count-bars button {
+  min-width: 0;
+  width: 100%;
   border: 0;
   background: transparent;
   padding: 7px 8px;
@@ -68,9 +71,8 @@
 }
 .failure-bar-heading > span {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .failure-bar-heading strong {
   white-space: nowrap;
@@ -103,7 +105,7 @@
   min-height: 260px;
 }
 .failure-donut {
-  width: 180px;
+  width: min(180px, 100%);
   flex-shrink: 0;
   position: relative;
 }
@@ -130,11 +132,15 @@
 }
 .failure-donut-legend {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 100%;
   gap: 8px;
   min-width: 0;
   flex: 1;
 }
 .failure-donut-legend button {
+  width: 100%;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -158,11 +164,11 @@
   border-radius: 3px;
 }
 .failure-donut-legend button > span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   font-size: 12px;
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .failure-donut-legend strong {
   font-size: 13px;
@@ -242,9 +248,9 @@
   margin-bottom: 8px;
 }
 .failure-stack-heading > span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .failure-stack-track {
   display: flex;
@@ -296,7 +302,7 @@
 }
 @media (max-width: 1100px) {
   .failure-analysis-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .failure-analysis-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -310,7 +316,7 @@
     width: 100%;
   }
   .failure-analysis-metrics {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -376,4 +382,44 @@
 .failure-count-bars button:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
+}
+
+.failure-analysis-grid .ant-card-head-wrapper {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 12px;
+}
+.failure-analysis-grid .ant-card-head-title {
+  flex: 1 1 185px;
+  overflow-wrap: anywhere;
+}
+.failure-analysis-grid .ant-card-extra {
+  margin-inline-start: auto;
+}
+.failure-donut-legend strong {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 600px) {
+  .failure-analysis .ant-card-body {
+    padding: 14px;
+  }
+  .failure-analysis .ant-card-head {
+    padding-inline: 14px;
+  }
+  .failure-analysis .failure-bar-heading {
+    gap: 6px;
+    align-items: flex-start;
+  }
+  .failure-analysis .failure-bar-heading small {
+    display: block;
+    text-align: end;
+  }
+  .failure-analysis .failure-donut-legend {
+    flex: auto;
+  }
+  .failure-analysis .failure-filter-bar > .ant-space {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
 }

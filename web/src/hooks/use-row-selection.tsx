@@ -11,6 +11,7 @@ const controls = [
   "textarea",
   "select",
   "label",
+  "summary",
   "[contenteditable=true]",
   "[role=button]",
   "[role=menu]",
@@ -51,6 +52,7 @@ export function useRowSelection<T extends { id: number }>(rows: readonly T[]) {
     select: (id: number) => setSelection({ key, id }),
     clearButton: selected ? (
       <Button
+        className="clear-selection"
         icon={<CloseOutlined aria-hidden />}
         onClick={() => setSelection(undefined)}
       >

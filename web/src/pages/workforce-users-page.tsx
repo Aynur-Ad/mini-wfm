@@ -1,3 +1,4 @@
+import { CompactTable, FilterToggle } from "../responsive/compact-table";
 import { useDirectoryActions } from "../hooks/use-directory-actions";
 import { PageHeader } from "../components/page-header";
 import dayjs from "dayjs";
@@ -21,7 +22,6 @@ import {
   Select,
   Space,
   Switch,
-  Table,
   Tag,
   message,
 } from "antd";
@@ -267,6 +267,7 @@ export function WorkforceUsersPage() {
             onChange={(event) => table.setSearch(event.target.value)}
           />
         </div>
+        <FilterToggle count={table.filterCount} />
         <div className="filter-field">
           <label htmlFor="people-list-status">{t("Durum")}</label>
           <Select
@@ -344,7 +345,8 @@ export function WorkforceUsersPage() {
           }
         />
       ) : (
-        <Table<WorkforceUser>
+        <CompactTable<WorkforceUser>
+          selectionLabel={actions.selectionLabel}
           size={density.compact ? "small" : "middle"}
           title={() => <ListToolbar total={records.data?.total} {...density} />}
           rowKey="id"

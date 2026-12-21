@@ -109,7 +109,7 @@ function CatalogColumn({
   const listKey = JSON.stringify([context, search]);
   const scrollTop = scroll.key === listKey ? scroll.top : 0;
   const managementHint = t(
-    "Zincir eklemek veya ayırmak için bu sütunun solundaki tüm kodları seçin.",
+    "Zincir eklemek veya ayırmak için önceki gruplardan birer kod seçin.",
   );
   const query = useCodeOptions(
     faultCodeFields[index].key,

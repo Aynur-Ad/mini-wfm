@@ -202,3 +202,32 @@ describe("map navigation", () => {
     client.clear();
   });
 });
+
+it("opens the category from the keyboard and restores focus on Escape", async () => {
+  const client = new QueryClient();
+  const user = userEvent.setup();
+  const view = render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <AppLayout />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  const trigger = screen.getByRole("button", { name: "Organizasyon" });
+  trigger.focus();
+  await user.keyboard("{ArrowRight}");
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole("menuitem", { name: "Ekipler" }),
+    ),
+  );
+  await user.keyboard("{ArrowDown}");
+  expect(document.activeElement).toBe(
+    screen.getByRole("menuitem", { name: "Personeller" }),
+  );
+  await user.keyboard("{Escape}");
+  expect(document.activeElement).toBe(trigger);
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  view.unmount();
+  client.clear();
+});

@@ -1,5 +1,6 @@
+import { MenuPopover } from "../responsive/menu-popover";
 import { DeleteOutlined, EditOutlined, MoreOutlined } from "@ant-design/icons";
-import { Button, Modal, Popover, Space } from "antd";
+import { Button, Modal, Space } from "antd";
 import { useState } from "react";
 import { useTranslation } from "../i18n/language";
 import type { Material, Warehouse } from "./api";
@@ -22,7 +23,7 @@ export function RecordActions({
     <div className="column-heading">
       {t("İşlem")}
       {context}
-      <Popover
+      <MenuPopover
         trigger="click"
         placement="bottomRight"
         open={open}
@@ -32,6 +33,7 @@ export function RecordActions({
           row ? (
             <Space orientation="vertical">
               <Button
+                data-menu-exit
                 disabled={busy}
                 type="text"
                 icon={<EditOutlined aria-hidden />}
@@ -43,6 +45,7 @@ export function RecordActions({
                 {t("Düzenle")}
               </Button>
               <Button
+                data-menu-exit
                 disabled={busy}
                 type="text"
                 danger
@@ -75,7 +78,7 @@ export function RecordActions({
           type="text"
           icon={<MoreOutlined aria-hidden />}
         />
-      </Popover>
+      </MenuPopover>
     </div>
   );
 }

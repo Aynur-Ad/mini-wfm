@@ -1,3 +1,4 @@
+import { CompactTable, FilterToggle } from "../responsive/compact-table";
 import { useOrderTable } from "../hooks/use-order-table";
 import { PageHeader } from "../components/page-header";
 import { useWorkspaceOrders, useTeamOptions } from "../hooks/use-list-page";
@@ -10,7 +11,7 @@ import type { Translator } from "../i18n/messages";
 import { useTranslation } from "../i18n/language";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Segmented, Input, Select, Table, Tag } from "antd";
+import { Alert, Button, Segmented, Input, Select, Tag } from "antd";
 import type { TableColumnsType } from "antd";
 import {
   ClockCircleOutlined,
@@ -225,6 +226,9 @@ export function WorkOrdersPage() {
             enterButton={<SearchOutlined aria-label={t("Ara")} />}
           />
         </div>
+        <FilterToggle
+          count={table.filterCount + Number(Boolean(urlFilters.completedOn))}
+        />
         <div className="filter-field">
           <label htmlFor="orders-status">{t("Durum")}</label>
           <Select
@@ -344,7 +348,7 @@ export function WorkOrdersPage() {
           }
         />
       ) : (
-        <Table<WorkOrderListItem>
+        <CompactTable<WorkOrderListItem>
           size={density.compact ? "small" : "middle"}
           title={() => <ListToolbar total={orders.data?.total} {...density} />}
           rowKey="id"

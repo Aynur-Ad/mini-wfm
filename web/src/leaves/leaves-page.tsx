@@ -1,3 +1,5 @@
+import { CompactTable, FilterToggle } from "../responsive/compact-table";
+import { useId } from "react";
 import "./leaves.css";
 import "../forms-polish.css";
 import { leaveActions } from "./leave-policy";
@@ -16,7 +18,6 @@ import {
   Select,
   Space,
   Spin,
-  Table,
 } from "antd";
 import {
   ArrowLeftOutlined,
@@ -204,6 +205,7 @@ export function LeavesPanel({
   workforceUserId?: number;
   personName?: string;
 }) {
+  const dateId = useId();
   const t = useLeaveText(),
     navigate = useReturnNavigate(),
     [params, updateParams] = useSearchParams(),
@@ -282,6 +284,15 @@ export function LeavesPanel({
         </div>
       )}
       <div className="leaves-filter-card">
+        <FilterToggle
+          count={
+            [
+              filters.status,
+              !workforceUserId && filters.workforceUserId,
+              filters.from || filters.to,
+            ].filter(Boolean).length
+          }
+        />
         <div className="leaves-filter-fields">
           <label className="leaves-filter-field">
             <span>{t("Durum")}</span>
@@ -318,9 +329,16 @@ export function LeavesPanel({
               />
             </label>
           )}
-          <label className="leaves-filter-field leaves-filter-field--dates">
+          <div className="leaves-filter-field leaves-filter-field--dates">
             <span>{t("Tarih aralığı")}</span>
+            <label className="access-label" htmlFor={dateId + "-start"}>
+              {t("Başlangıç tarihi")}
+            </label>
+            <label className="access-label" htmlFor={dateId + "-end"}>
+              {t("Bitiş tarihi")}
+            </label>
             <DatePicker.RangePicker
+              id={{ start: dateId + "-start", end: dateId + "-end" }}
               format="DD.MM.YYYY"
               placeholder={[t("Başlangıç tarihi"), t("Bitiş tarihi")]}
               value={
@@ -344,7 +362,7 @@ export function LeavesPanel({
                 })
               }
             />
-          </label>
+          </div>
         </div>
         <div className="leaves-filter-actions">
           <Button
@@ -389,7 +407,8 @@ export function LeavesPanel({
         />
       )}
       <div className="leaves-table-card">
-        <Table<Leave>
+        <CompactTable<Leave>
+          embedded={!!workforceUserId}
           rowKey="id"
           loading={query.isPending}
           dataSource={query.data?.data}

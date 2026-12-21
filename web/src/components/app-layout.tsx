@@ -1,3 +1,5 @@
+import { useNarrow } from "../responsive/use-narrow";
+import { Drawer } from "antd";
 import { NotificationBell } from "./notification-bell";
 import energyHeader from "../assets/energy-header.svg";
 import energyGrid from "../assets/energy-grid.svg";
@@ -89,9 +91,13 @@ export function AppLayout() {
   const queryClient = useQueryClient();
   const { account } = useSession();
   const user = account.data;
-  const [expanded, setExpanded] = useState(false);
+  const mobile = useNarrow();
+  const [desktopOpen, setExpanded] = useState(false);
+  const [menuVisible, setMenuVisible] = useState(false);
+  const expanded = mobile || desktopOpen;
   const [group, setGroup] = useState("");
   const [flyout, setFlyout] = useState("");
+  const flyoutTrigger = useRef<HTMLButtonElement | null>(null);
   const flyoutBlocked = useRef(false);
   function closeFlyout() {
     flyoutBlocked.current = true;
@@ -115,26 +121,28 @@ export function AppLayout() {
     void navigate("/login", { replace: true });
   }
 
-  return (
-    <Layout
-      className={
-        "workspace-layout" +
-        (isMapPage ? " workspace-layout-map" : "") +
-        (expanded ? " nav-open" : "")
-      }
+  const navigation = (
+    <nav
+      onClick={(event) => {
+        if (
+          mobile &&
+          event.target instanceof Element &&
+          event.target.closest("a")
+        )
+          setMenuVisible(false);
+      }}
+      aria-label={t("Ana menü")}
+      className={expanded ? "side-nav expanded" : "side-nav"}
     >
-      <nav
-        aria-label={t("Ana menü")}
-        className={expanded ? "side-nav expanded" : "side-nav"}
-      >
-        <div className="nav-brand-row">
-          <Link
-            to="/dashboard"
-            className="nav-brand-link"
-            aria-label={t("Ekipera ana sayfa")}
-          >
-            <WorkspaceBrand compact={!expanded} />
-          </Link>
+      <div className="nav-brand-row">
+        <Link
+          to="/dashboard"
+          className="nav-brand-link"
+          aria-label={t("Ekipera ana sayfa")}
+        >
+          <WorkspaceBrand compact={!expanded} />
+        </Link>
+        {!mobile && (
           <Button
             className="nav-expand-button"
             size="small"
@@ -148,115 +156,220 @@ export function AppLayout() {
               else setExpanded(true);
             }}
           />
-        </div>
-        <Link
-          className="dashboard-link"
-          aria-label={t("Ana Sayfa")}
-          aria-current={active("/dashboard") ? "page" : undefined}
-          to="/dashboard"
-        >
-          <DashboardOutlined />
-          {expanded && t("Ana Sayfa")}
-        </Link>
-        {groups
-          .filter((group) => group.name !== "Ayarlar" || user?.role === "ADMIN")
-          .map(({ name, icon, pages }) => {
-            const open = expanded && group === name;
-            return (
-              <div key={name}>
-                <Popover
-                  open={!expanded && flyout === name}
-                  trigger={expanded ? [] : ["hover", "focus", "click"]}
-                  placement="rightTop"
-                  destroyOnHidden
-                  fresh
-                  mouseEnterDelay={0}
-                  motion={{ motionName: "" }}
-                  mouseLeaveDelay={0.15}
-                  onOpenChange={(open) => {
-                    if (open && flyoutBlocked.current) return;
-                    setFlyout((current) =>
-                      open ? name : current === name ? "" : current,
-                    );
-                  }}
-                  classNames={{ root: "workspace-nav-flyout" }}
-                  content={
-                    <div
-                      hidden={expanded || flyout !== name}
-                      className="nav-flyout-content"
-                      role="menu"
-                      aria-label={t(name)}
-                    >
-                      <div className="nav-flyout-title">
-                        {icon}
-                        <strong>{t(name)}</strong>
-                      </div>
-                      {pages.map((page) => (
-                        <Link
-                          key={page.path}
-                          role="menuitem"
-                          to={page.path}
-                          aria-current={active(page.path) ? "page" : undefined}
-                          onClick={closeFlyout}
-                        >
-                          {t(page.label)}
-                        </Link>
-                      ))}
-                    </div>
-                  }
-                >
-                  <button
-                    className={
-                      pages.some((p) => active(p.path))
-                        ? "category active"
-                        : "category"
-                    }
-                    onMouseEnter={() => {
-                      flyoutBlocked.current = false;
-                      if (!expanded) setFlyout(name);
-                    }}
-                    onFocus={() => {
-                      flyoutBlocked.current = false;
-                      if (!expanded) setFlyout(name);
+        )}
+      </div>
+      <Link
+        className="dashboard-link"
+        aria-label={t("Ana Sayfa")}
+        aria-current={active("/dashboard") ? "page" : undefined}
+        to="/dashboard"
+      >
+        <DashboardOutlined />
+        {expanded && t("Ana Sayfa")}
+      </Link>
+      {groups
+        .filter((group) => group.name !== "Ayarlar" || user?.role === "ADMIN")
+        .map(({ name, icon, pages }) => {
+          const open = expanded && group === name;
+          return (
+            <div key={name}>
+              <Popover
+                open={!expanded && flyout === name}
+                trigger={expanded ? [] : ["hover", "click"]}
+                placement="rightTop"
+                destroyOnHidden
+                fresh
+                mouseEnterDelay={0}
+                motion={{ motionName: "" }}
+                mouseLeaveDelay={0.15}
+                onOpenChange={(open) => {
+                  if (open && flyoutBlocked.current) return;
+                  setFlyout((current) =>
+                    open ? name : current === name ? "" : current,
+                  );
+                }}
+                classNames={{ root: "workspace-nav-flyout" }}
+                content={
+                  <div
+                    hidden={expanded || flyout !== name}
+                    className="nav-flyout-content"
+                    role="menu"
+                    onKeyDown={(event) => {
+                      const items = Array.from(
+                        event.currentTarget.querySelectorAll("a"),
+                      );
+                      const index = items.indexOf(
+                        event.target as HTMLAnchorElement,
+                      );
+                      if (
+                        event.key === "Escape" ||
+                        event.key === "ArrowLeft" ||
+                        event.key === "Tab"
+                      ) {
+                        event.preventDefault();
+                        flyoutTrigger.current?.focus();
+                        closeFlyout();
+                      } else if (
+                        ["ArrowUp", "ArrowDown", "Home", "End"].includes(
+                          event.key,
+                        )
+                      ) {
+                        event.preventDefault();
+                        const n =
+                          event.key === "Home"
+                            ? 0
+                            : event.key === "End"
+                              ? items.length - 1
+                              : (index +
+                                  (event.key === "ArrowDown" ? 1 : -1) +
+                                  items.length) %
+                                items.length;
+                        items[n]?.focus();
+                      }
                     }}
                     aria-label={t(name)}
-                    aria-expanded={expanded ? open : flyout === name}
-                    aria-haspopup={!expanded ? "menu" : undefined}
-                    onClick={() => {
-                      if (expanded) setGroup(group === name ? "" : name);
-                    }}
                   >
-                    {icon}
-                    {expanded && (
-                      <>
-                        <span>{t(name)}</span>
-                        <DownOutlined className="nav-chevron" />
-                      </>
-                    )}
-                  </button>
-                </Popover>
-                {open && (
-                  <div className="nav-links">
-                    {pages.map((p) => (
+                    <div className="nav-flyout-title">
+                      {icon}
+                      <strong>{t(name)}</strong>
+                    </div>
+                    {pages.map((page) => (
                       <Link
-                        key={p.path}
-                        to={p.path}
-                        aria-current={active(p.path) ? "page" : undefined}
+                        key={page.path}
+                        role="menuitem"
+                        to={page.path}
+                        aria-current={active(page.path) ? "page" : undefined}
+                        onClick={closeFlyout}
                       >
-                        {t(p.label)}
+                        {t(page.label)}
                       </Link>
                     ))}
                   </div>
-                )}
-              </div>
-            );
-          })}
-        <div className="energy-sidebar-art" aria-hidden="true">
-          <img src={energyGrid} alt="" draggable={false} />
-        </div>
-      </nav>
+                }
+              >
+                <button
+                  className={
+                    pages.some((p) => active(p.path))
+                      ? "category active"
+                      : "category"
+                  }
+                  onKeyDown={(event) => {
+                    if (expanded) return;
+                    if (event.key === "Escape") {
+                      closeFlyout();
+                      return;
+                    }
+                    if (
+                      ["ArrowRight", "ArrowDown", "Enter", " "].includes(
+                        event.key,
+                      )
+                    ) {
+                      event.preventDefault();
+                      flyoutTrigger.current = event.currentTarget;
+                      flyoutBlocked.current = false;
+                      setFlyout(name);
+                      requestAnimationFrame(() =>
+                        document
+                          .querySelector<HTMLElement>(
+                            ".workspace-nav-flyout [role=menu]:not([hidden]) a",
+                          )
+                          ?.focus(),
+                      );
+                    }
+                  }}
+                  onMouseEnter={() => {
+                    flyoutBlocked.current = false;
+                    if (!expanded) setFlyout(name);
+                  }}
+                  onBlur={(event) => {
+                    if (
+                      !expanded &&
+                      !(
+                        event.relatedTarget instanceof Element &&
+                        event.relatedTarget.closest(".nav-flyout-content")
+                      )
+                    ) {
+                      setFlyout((current) => (current === name ? "" : current));
+                    }
+                  }}
+                  onFocus={(event) => {
+                    flyoutTrigger.current = event.currentTarget;
+                    flyoutBlocked.current = false;
+                    if (!expanded) setFlyout(name);
+                  }}
+                  aria-label={t(name)}
+                  aria-expanded={expanded ? open : flyout === name}
+                  aria-haspopup={!expanded ? "menu" : undefined}
+                  onClick={() => {
+                    if (expanded) setGroup(group === name ? "" : name);
+                  }}
+                >
+                  {icon}
+                  {expanded && (
+                    <>
+                      <span>{t(name)}</span>
+                      <DownOutlined className="nav-chevron" />
+                    </>
+                  )}
+                </button>
+              </Popover>
+              {open && (
+                <div className="nav-links">
+                  {pages.map((p) => (
+                    <Link
+                      key={p.path}
+                      to={p.path}
+                      aria-current={active(p.path) ? "page" : undefined}
+                    >
+                      {t(p.label)}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      <div className="energy-sidebar-art" aria-hidden="true">
+        <img src={energyGrid} alt="" draggable={false} />
+      </div>
+    </nav>
+  );
+  return (
+    <Layout
+      className={
+        "workspace-layout" +
+        (isMapPage ? " workspace-layout-map" : "") +
+        (!mobile && expanded ? " nav-open" : "")
+      }
+    >
+      {mobile ? (
+        <Drawer
+          destroyOnHidden
+          title={t("Ana menü")}
+          placement="left"
+          size="min(300px, 88vw)"
+          rootClassName="handset-drawer"
+          open={menuVisible}
+          onClose={() => setMenuVisible(false)}
+        >
+          {navigation}
+        </Drawer>
+      ) : (
+        navigation
+      )}
+
       <Layout className="workspace-main">
         <Layout.Header className="workspace-header">
+          {mobile && (
+            <Button
+              className="mobile-navigation"
+              type="text"
+              aria-label={t("Ana menü")}
+              aria-expanded={menuVisible}
+              icon={<MenuOutlined aria-hidden />}
+              onClick={() => setMenuVisible(true)}
+            />
+          )}
           <div
             className="workspace-header-visual"
             aria-hidden="true"

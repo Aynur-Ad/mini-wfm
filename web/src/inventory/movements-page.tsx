@@ -1,6 +1,7 @@
+import { CompactTable, FilterToggle } from "../responsive/compact-table";
 import { ClearOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import { Button, DatePicker, Select, Table } from "antd";
+import { Button, DatePicker, Select } from "antd";
 import dayjs from "dayjs";
 import { useSearchParams } from "react-router-dom";
 import { inventoryApi } from "../api/inventory.api";
@@ -47,6 +48,14 @@ export function MovementsPage() {
         crumbs={[{ label: t("Envanter") }, { label: t("Stok hareketleri") }]}
       />
       <div className="inventory-toolbar inventory-card">
+        <FilterToggle
+          count={
+            columns.filterCount +
+            [filters.materialId, filters.warehouseId, filters.type].filter(
+              Boolean,
+            ).length
+          }
+        />
         <Select
           aria-label={t("Depo")}
           placeholder={t("Depo")}
@@ -124,7 +133,7 @@ export function MovementsPage() {
           query.error || options.warehouses.error || options.materials.error
         }
       />
-      <Table<Movement>
+      <CompactTable<Movement>
         scroll={{ x: 1540 }}
         locale={{
           emptyText: (

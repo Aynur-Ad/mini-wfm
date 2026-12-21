@@ -1,3 +1,4 @@
+import { useReturnFocus } from "../responsive/use-return-focus";
 import { useTranslation } from "../i18n/language";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -28,6 +29,7 @@ export function AddTeamMemberModal({
   onClose,
   onAdded,
 }: AddTeamMemberModalProps) {
+  useReturnFocus();
   const t = useTranslation();
   const [search, setSearch] = useState("");
   const [showAssigned, setShowAssigned] = useState(false);

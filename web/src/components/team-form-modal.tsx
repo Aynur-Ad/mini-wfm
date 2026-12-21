@@ -1,3 +1,4 @@
+import { useReturnFocus } from "../responsive/use-return-focus";
 import { InitialTeamMembers } from "./initial-team-members";
 import { useTranslation } from "../i18n/language";
 // web/src/components/team-form-modal.tsx
@@ -13,6 +14,7 @@ interface TeamFormModalProps {
 }
 
 export function TeamFormModal({ open, team, onClose }: TeamFormModalProps) {
+  useReturnFocus(open);
   const t = useTranslation();
   const [form] = Form.useForm<CreateTeamDto>();
   const createTeamMutation = useCreateTeam();

@@ -1,13 +1,6 @@
-import { useState } from "react";
-import {
-  Button,
-  DatePicker,
-  Input,
-  InputNumber,
-  Popover,
-  Checkbox,
-  Space,
-} from "antd";
+import { MenuPopover } from "../responsive/menu-popover";
+import { useState, useId } from "react";
+import { Button, DatePicker, Input, InputNumber, Checkbox, Space } from "antd";
 import {
   MoreOutlined,
   SortAscendingOutlined,
@@ -28,24 +21,33 @@ export function DateRangeControl({
   label: string;
 }) {
   const t = useTranslation();
+  const id = useId();
   return (
-    <DatePicker.RangePicker
-      aria-label={label}
-      allowEmpty={[true, true]}
-      value={[
-        value?.from ? dayjs(value.from) : null,
-        value?.to ? dayjs(value.to) : null,
-      ]}
-      format="DD.MM.YYYY"
-      placeholder={[t("Başlangıç tarihi"), t("Bitiş tarihi")]}
-      onChange={(range) =>
-        onChange({
-          ...value,
-          from: range?.[0]?.format("YYYY-MM-DD"),
-          to: range?.[1]?.format("YYYY-MM-DD"),
-        })
-      }
-    />
+    <>
+      <label className="access-label" htmlFor={id + "-from"}>
+        {label + " · " + t("Başlangıç tarihi")}
+      </label>
+      <label className="access-label" htmlFor={id + "-to"}>
+        {label + " · " + t("Bitiş tarihi")}
+      </label>
+      <DatePicker.RangePicker
+        id={{ start: id + "-from", end: id + "-to" }}
+        allowEmpty={[true, true]}
+        value={[
+          value?.from ? dayjs(value.from) : null,
+          value?.to ? dayjs(value.to) : null,
+        ]}
+        format="DD.MM.YYYY"
+        placeholder={[t("Başlangıç tarihi"), t("Bitiş tarihi")]}
+        onChange={(range) =>
+          onChange({
+            ...value,
+            from: range?.[0]?.format("YYYY-MM-DD"),
+            to: range?.[1]?.format("YYYY-MM-DD"),
+          })
+        }
+      />
+    </>
   );
 }
 interface Props {
@@ -97,7 +99,7 @@ export function ColumnMenu({
   return (
     <div className="column-heading">
       <span>{label}</span>
-      <Popover
+      <MenuPopover
         trigger="click"
         open={open}
         onOpenChange={changeOpen}
@@ -293,7 +295,9 @@ export function ColumnMenu({
                 {t("Düzenleme ve silme işlemleri ilgili satırdan yapılır.")}
               </p>
             )}
-            <Button onClick={() => changeOpen(false)}>{t("Kapat")}</Button>
+            <Button data-menu-exit onClick={() => changeOpen(false)}>
+              {t("Kapat")}
+            </Button>
           </div>
         }
       >
@@ -306,7 +310,7 @@ export function ColumnMenu({
           data-active={active}
           icon={<MoreOutlined aria-hidden />}
         />
-      </Popover>
+      </MenuPopover>
     </div>
   );
 }
