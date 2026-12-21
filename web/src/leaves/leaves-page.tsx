@@ -17,7 +17,6 @@ import {
   Space,
   Spin,
   Table,
-  Tabs,
 } from "antd";
 import {
   ArrowLeftOutlined,
@@ -79,9 +78,10 @@ function errorText(e: unknown) {
   }
   return "İşlem tamamlanamadı. Yeniden deneyin.";
 }
-function usePeople() {
+function usePeople(enabled = true) {
   return useQuery({
     queryKey: ["leave-people"],
+    enabled,
     queryFn: async () => {
       const all: { id: number; firstName: string; lastName: string }[] = [];
       for (let page = 1; ; page++) {
@@ -197,14 +197,27 @@ export function LeaveActions({
     </>
   );
 }
-export function LeavesPanel({ workforceUserId }: { workforceUserId?: number }) {
+export function LeavesPanel({
+  workforceUserId,
+  personName,
+}: {
+  workforceUserId?: number;
+  personName?: string;
+}) {
   const t = useLeaveText(),
     navigate = useReturnNavigate(),
-    [params, setParams] = useSearchParams(),
+    [params, updateParams] = useSearchParams(),
     filters = leaveFilters(params, workforceUserId);
+  const location = useLocation();
+  const setParams = (change: (params: URLSearchParams) => URLSearchParams) =>
+    updateParams(change, {
+      state: location.state,
+      replace: !!workforceUserId,
+      preventScrollReset: !!workforceUserId,
+    });
   const role = useSession().account.data?.role,
     client = useQueryClient(),
-    people = usePeople();
+    people = usePeople(!personName);
   const [open, setOpen] = useState(false),
     [form] = Form.useForm();
   const query = useQuery({
@@ -513,7 +526,7 @@ export function LeavesPanel({ workforceUserId }: { workforceUserId?: number }) {
           {mutation.isError && (
             <Alert type="error" showIcon title={errorText(mutation.error)} />
           )}{" "}
-          {people.isError && (
+          {!personName && people.isError && (
             <Alert
               type="error"
               showIcon
@@ -537,11 +550,15 @@ export function LeavesPanel({ workforceUserId }: { workforceUserId?: number }) {
                 showSearch
                 optionFilterProp="label"
                 disabled={!!workforceUserId}
-                loading={people.isPending}
-                options={people.data?.map((p) => ({
-                  value: p.id,
-                  label: p.firstName + " " + p.lastName,
-                }))}
+                loading={!personName && people.isPending}
+                options={
+                  personName
+                    ? [{ value: workforceUserId, label: personName }]
+                    : people.data?.map((p) => ({
+                        value: p.id,
+                        label: p.firstName + " " + p.lastName,
+                      }))
+                }
               />
             </Form.Item>
             <Form.Item
@@ -590,19 +607,8 @@ export function LeavesPage() {
     </section>
   );
 }
-export function PersonLeaves({ id }: { id: number }) {
-  const t = useLeaveText();
-  return (
-    <Tabs
-      items={[
-        {
-          key: "leaves",
-          label: t("İzinler"),
-          children: <LeavesPanel workforceUserId={id} />,
-        },
-      ]}
-    />
-  );
+export function PersonLeaves({ id, name }: { id: number; name?: string }) {
+  return <LeavesPanel workforceUserId={id} personName={name} />;
 }
 export function LeaveDetailPage() {
   const t = useLeaveText(),

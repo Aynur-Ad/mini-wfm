@@ -1,3 +1,15 @@
+import { useDetailTab, useLabels } from "../details/use-detail-tab";
+import { Schedule } from "../details/schedule";
+import { TeamOrders, TeamMetrics } from "../details/team-orders";
+import { Alert } from "antd";
+import {
+  FileTextOutlined,
+  CalendarOutlined,
+  TeamOutlined,
+  EnvironmentOutlined,
+  ProfileOutlined,
+} from "@ant-design/icons";
+import { AddTeamMemberModal } from "../components/add-team-member-modal";
 import { PageHeader } from "../components/page-header";
 import { BackNavigation } from "../components/back-navigation";
 import { dateTimeFormat, useTranslation } from "../i18n/language";
@@ -21,6 +33,14 @@ export function TeamDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
 
+  const { active, select } = useDetailTab([
+    "members",
+    "zone",
+    "shifts",
+    "work-orders",
+  ]);
+  const l = useLabels();
+  const [adding, setAdding] = useState(false);
   const teamId = Number(id);
   const isValidId = Boolean(
     id && /^[1-9][0-9]*$/.test(id) && Number.isSafeInteger(teamId),
@@ -79,6 +99,7 @@ export function TeamDetailPage() {
     );
   }
   if (!team) return null;
+  const count = team.members.filter((m) => m.isActive).length;
 
   return (
     <section aria-labelledby="team-detail-title">
@@ -101,76 +122,151 @@ export function TeamDetailPage() {
         }
       />
 
-      <Tabs
-        items={[
-          {
-            key: "details",
-            label: t("Ekip bilgileri"),
-            children: (
-              <>
-                <Descriptions
-                  bordered
-                  column={1}
-                  items={[
-                    {
-                      key: "name",
-                      label: t("Ad"),
-                      children: team.name,
-                    },
-                    {
-                      key: "description",
-                      label: t("Açıklama"),
-                      children:
-                        team.description && team.description.trim() !== ""
-                          ? team.description
-                          : "-",
-                    },
-                    {
-                      key: "isActive",
-                      label: t("Durum"),
-                      children: team.isActive ? (
-                        <Tag color="green">{t("Aktif")}</Tag>
-                      ) : (
-                        <Tag color="default">{t("Pasif")}</Tag>
-                      ),
-                    },
-                    {
-                      key: "createdAt",
-                      label: t("Oluşturulma"),
-                      children: dayjs(team.createdAt).format(dateTimeFormat()),
-                    },
-                    {
-                      key: "updatedAt",
-                      label: t("Son Güncelleme"),
-                      children: dayjs(team.updatedAt).format(dateTimeFormat()),
-                    },
-                  ]}
-                />
-
+      <div className="record-meta">
+        <Tag color={team.isActive ? "green" : "default"}>
+          {team.isActive ? t("Aktif") : t("Pasif")}
+        </Tag>
+        <Tag color={team.isActive && count ? "cyan" : "default"}>
+          {!team.isActive
+            ? l("Atama kapalı", "Assignment disabled")
+            : count
+              ? l("İş emri atanabilir", "Ready for assignment")
+              : l("Personel bekliyor", "Awaiting staff")}
+        </Tag>
+      </div>
+      <div className="order-sections record-detail">
+        <Tabs
+          activeKey={active}
+          onChange={select}
+          tabBarGutter={0}
+          items={[
+            {
+              key: "overview",
+              icon: <FileTextOutlined aria-hidden />,
+              label: t("Genel bakış"),
+              children: (
+                <>
+                  {active === "overview" && (
+                    <TeamMetrics team={team} count={count} />
+                  )}
+                  {team.isActive && !count && (
+                    <Alert
+                      type="warning"
+                      showIcon
+                      title={l(
+                        "Aktif personeli olmayan ekibe iş emri atanamaz.",
+                        "A team needs an active member to receive orders.",
+                      )}
+                      action={
+                        canManagePeople ? (
+                          <Button onClick={() => setAdding(true)}>
+                            {t("Üye Ekle")}
+                          </Button>
+                        ) : undefined
+                      }
+                    />
+                  )}
+                  <Descriptions
+                    bordered
+                    column={1}
+                    items={[
+                      {
+                        key: "name",
+                        label: t("Ad"),
+                        children: team.name,
+                      },
+                      {
+                        key: "description",
+                        label: t("Açıklama"),
+                        children:
+                          team.description && team.description.trim() !== ""
+                            ? team.description
+                            : "-",
+                      },
+                      {
+                        key: "isActive",
+                        label: t("Durum"),
+                        children: team.isActive ? (
+                          <Tag color="green">{t("Aktif")}</Tag>
+                        ) : (
+                          <Tag color="default">{t("Pasif")}</Tag>
+                        ),
+                      },
+                      {
+                        key: "createdAt",
+                        label: t("Oluşturulma"),
+                        children: dayjs(team.createdAt).format(
+                          dateTimeFormat(),
+                        ),
+                      },
+                      {
+                        key: "updatedAt",
+                        label: t("Son Güncelleme"),
+                        children: dayjs(team.updatedAt).format(
+                          dateTimeFormat(),
+                        ),
+                      },
+                    ]}
+                  />
+                </>
+              ),
+            },
+            {
+              key: "members",
+              label: t("Üyeler") + " (" + team.members.length + ")",
+              icon: <TeamOutlined aria-hidden />,
+              children: (
                 <TeamMembersPanel
                   key={team.id}
                   team={team}
                   canManage={canManagePeople}
                 />
-              </>
-            ),
-          },
-          {
-            key: "zone",
-            label: t("Bölge"),
-            children: (
-              <Suspense fallback={<Spin />}>
-                <TeamZonePanel
+              ),
+            },
+            {
+              key: "zone",
+              icon: <EnvironmentOutlined aria-hidden />,
+              label: t("Bölge"),
+              children: (
+                <Suspense fallback={<Spin />}>
+                  <TeamZonePanel
+                    key={team.id}
+                    teamId={team.id}
+                    canManage={canManagePeople}
+                  />
+                </Suspense>
+              ),
+            },
+            {
+              key: "shifts",
+              label: l("Vardiyalar", "Shifts"),
+              icon: <CalendarOutlined aria-hidden />,
+              children: active === "shifts" && (
+                <Schedule
                   key={team.id}
                   teamId={team.id}
-                  canManage={canManagePeople}
+                  members={team.members}
                 />
-              </Suspense>
-            ),
-          },
-        ]}
-      />
-
+              ),
+            },
+            {
+              key: "work-orders",
+              label: t("İş Emirleri"),
+              icon: <ProfileOutlined aria-hidden />,
+              children: active === "work-orders" && (
+                <TeamOrders key={team.id} id={team.id} />
+              ),
+            },
+          ]}
+        />
+      </div>
+      {adding && canManagePeople && (
+        <AddTeamMemberModal
+          team={team}
+          onAdded={() => select("members")}
+          onClose={() => setAdding(false)}
+        />
+      )}
       {/* MWFM-14'te yaptığımız düzenleme modal'ı */}
       {canManagePeople && (
         <TeamFormModal
