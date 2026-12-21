@@ -7,14 +7,18 @@ export class WorkOrderMaterialsController {
   @MessagePattern<string>('listOrderMaterials') list(@Payload() id: number) {
     return this.s.list(id);
   }
+  @MessagePattern<string>('getOrderMaterialPlan') plan(@Payload() id: number) {
+    return this.s.plan(id);
+  }
   @MessagePattern<string>('saveOrderMaterials') save(
     @Payload()
     p: {
       id: number;
+      version: number;
       items: { materialId: number; quantity: number }[];
     },
   ) {
-    return this.s.save(p.id, p.items);
+    return this.s.save(p.id, p.items, p.version);
   }
   @MessagePattern<string>('consumeOrderMaterials') consume(
     @Payload()

@@ -5,19 +5,37 @@ import { filterRecords, isFiltered } from "../utils/table-view";
 import type { FieldFilter, FieldSpec, TableSort } from "../utils/table-view";
 import { useLanguage } from "../i18n/language";
 
+export interface TableState {
+  filters: Record<string, FieldFilter>;
+  sort?: TableSort;
+  search: string;
+  page: number;
+  size: number;
+}
+
 export function useTableView<T>(
   records: readonly T[],
   fields: FieldSpec<T>[],
   searchKeys: string[],
 ) {
+  const [state, setState] = usePageState<TableState>("table", {
+    filters: {},
+    search: "",
+    page: 1,
+    size: 10,
+  });
+  return useTableModel(records, fields, searchKeys, state, setState);
+}
+
+export function useTableModel<T>(
+  records: readonly T[],
+  fields: FieldSpec<T>[],
+  searchKeys: string[],
+  state: TableState,
+  setState: (change: (old: TableState) => TableState) => void,
+  includeAllOptions = false,
+) {
   const language = useLanguage();
-  const [state, setState] = usePageState<{
-    filters: Record<string, FieldFilter>;
-    sort?: TableSort;
-    search: string;
-    page: number;
-    size: number;
-  }>("table", { filters: {}, search: "", page: 1, size: 10 });
   const { filters, sort, search, page, size } = state;
   const setPage = (value: number) =>
     setState((old) => ({ ...old, page: value }));
@@ -59,6 +77,8 @@ export function useTableView<T>(
           .filter((value) => value !== undefined && value !== null)
           .map(String),
       );
+      if (includeAllOptions)
+        field.options?.forEach(({ value }) => presentValues.add(value));
       const labels = new Map(
         field.options?.map((option) => [option.value, option.label]),
       );

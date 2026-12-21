@@ -280,3 +280,39 @@ it("counts only directed substitution edges, excluding stock edges and paths ove
     }),
   ]);
 });
+
+it("combines overlapping kit leaves once and ranks equal-time substitutes by warehouse code", async () => {
+  await neo.run([
+    { statement: "MATCH (n) DETACH DELETE n" },
+    {
+      statement: `
+      CREATE (o:WorkOrder {id:1}), (t:Team {id:1}),
+        (v:Warehouse {id:1,active:true}), (a:Warehouse {id:2,code:'A',active:true}),
+        (b:Warehouse {id:3,code:'B',active:true}),
+        (kit:Material {id:10,isKit:true}),
+        (m:Material {id:11,code:'M',active:true,isKit:false,unit:'PIECE'}),
+        (x:Material {id:12,code:'X',active:true,isKit:false,unit:'PIECE'}),
+        (y:Material {id:13,code:'Y',active:true,isKit:false,unit:'PIECE'}),
+        (t)-[:USES]->(v), (o)-[:NEEDS {qty:2}]->(kit),
+        (kit)-[:CONTAINS {qty:4}]->(m), (o)-[:NEEDS {qty:3}]->(m),
+        (m)-[:CAN_BE_REPLACED_BY]->(x)-[:CAN_BE_REPLACED_BY]->(y),
+        (a)-[:SHIPS_TO {hours:1}]->(v), (b)-[:SHIPS_TO {hours:1}]->(v),
+        (v)-[:HOLDS {qty:1}]->(m), (b)-[:HOLDS {qty:10}]->(m),
+        (b)-[:HOLDS {qty:10}]->(x), (a)-[:HOLDS {qty:10}]->(y)`,
+    },
+  ]);
+  const result = await new GraphQueries(neo).sources(1, 1);
+  expect(result.needs).toEqual([
+    expect.objectContaining({
+      materialId: 11,
+      required: 11,
+      available: 1,
+      missing: 10,
+      sources: [
+        expect.objectContaining({ materialId: 11, warehouseCode: "B" }),
+        expect.objectContaining({ materialId: 13, warehouseCode: "A" }),
+        expect.objectContaining({ materialId: 12, warehouseCode: "B" }),
+      ],
+    }),
+  ]);
+});
