@@ -1,6 +1,15 @@
 import { useTranslation } from "../i18n/language";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Button, Input, Modal, Table, Typography } from "antd";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Input,
+  Modal,
+  Table,
+  Tag,
+  Typography,
+} from "antd";
 import type { TableColumnsType } from "antd";
 import { SearchOutlined } from "@ant-design/icons";
 import { useWorkforceUsers } from "../hooks/use-workforce-users";
@@ -21,20 +30,23 @@ export function AddTeamMemberModal({
 }: AddTeamMemberModalProps) {
   const t = useTranslation();
   const [search, setSearch] = useState("");
+  const [showAssigned, setShowAssigned] = useState(false);
   const [params, setParams] = useState<QueryWorkforceUsersParams>({
     page: 1,
     limit: 10,
     isActive: true,
-    table: JSON.stringify({
-      teams: ["none"],
-      sort: "fullName",
-      direction: "asc",
-    }),
   });
   const [selectedId, setSelectedId] = useState<number>();
   const submitting = useRef(false);
   const mutation = useAddTeamMember();
-  const { data, isFetching, isError, refetch } = useWorkforceUsers(params);
+  const { data, isFetching, isError, refetch } = useWorkforceUsers({
+    ...params,
+    table: JSON.stringify({
+      teams: showAssigned ? undefined : ["none"],
+      sort: "fullName",
+      direction: "asc",
+    }),
+  });
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -58,10 +70,13 @@ export function AddTeamMemberModal({
   }
 
   const isSearching = search.trim() !== (params.search ?? "");
-  const eligible =
-    data?.data.filter((person) => person.isActive && person.teamId === null) ??
-    [];
-  const selected = eligible.find((person) => person.id === selectedId);
+  const rows =
+    data?.data.filter(
+      (person) => person.isActive && (showAssigned || person.teamId === null),
+    ) ?? [];
+  const selected = rows.find(
+    (person) => person.id === selectedId && person.teamId === null,
+  );
   const canSubmit =
     team.isActive &&
     selected &&
@@ -93,11 +108,33 @@ export function AddTeamMemberModal({
       title: t("Sicil No"),
       dataIndex: "registrationNumber",
       key: "registrationNumber",
+      width: "36%",
+      render: (value: string) => (
+        <span style={{ overflowWrap: "anywhere" }}>{value}</span>
+      ),
     },
     {
       title: t("Ad Soyad"),
       key: "fullName",
-      render: (_value, person) => `${person.firstName} ${person.lastName}`,
+      render: (_value, person) => (
+        <div style={{ overflowWrap: "anywhere" }}>
+          <div>
+            {person.firstName} {person.lastName}
+          </div>
+          {showAssigned && person.teamId !== null && (
+            <Tag
+              style={{
+                whiteSpace: "normal",
+                overflowWrap: "anywhere",
+                maxWidth: "100%",
+                marginInlineEnd: 0,
+              }}
+            >
+              {person.team?.name || t("Atanmış")}
+            </Tag>
+          )}
+        </div>
+      ),
     },
   ];
 
@@ -122,7 +159,11 @@ export function AddTeamMemberModal({
       mask={{ closable: !mutation.isPending }}
     >
       <Typography.Paragraph type="secondary" style={{ marginTop: 16 }}>
-        {t("Yalnızca aktif ve bir ekibe atanmamış personel listelenir.")}
+        {showAssigned
+          ? t(
+              "Yalnızca aktif personel listelenir. Bir ekibe atanmış olanlar seçilemez.",
+            )
+          : t("Yalnızca aktif ve bir ekibe atanmamış personel listelenir.")}
       </Typography.Paragraph>
       {!team.isActive && (
         <Alert
@@ -132,6 +173,18 @@ export function AddTeamMemberModal({
           style={{ marginBottom: 16 }}
         />
       )}
+      <Checkbox
+        checked={showAssigned}
+        disabled={mutation.isPending}
+        onChange={(event) => {
+          setSelectedId(undefined);
+          setShowAssigned(event.target.checked);
+          setParams((current) => ({ ...current, page: 1 }));
+        }}
+        style={{ marginBottom: 12 }}
+      >
+        {t("Atanmış personelleri de göster")}
+      </Checkbox>
       <Input
         aria-label={t("Eklenecek personeli ara")}
         placeholder={t("Ad, soyad veya sicil numarası...")}
@@ -165,16 +218,20 @@ export function AddTeamMemberModal({
           rowKey="id"
           size="small"
           columns={columns}
-          dataSource={eligible}
+          dataSource={rows}
+          tableLayout="fixed"
           loading={isFetching || isSearching}
           locale={{
-            emptyText: params.search
-              ? t("Aramaya uygun personel bulunamadı")
-              : t("Uygun personel bulunamadı"),
+            emptyText: showAssigned
+              ? t("Aktif personel bulunamadı")
+              : params.search
+                ? t("Aramaya uygun personel bulunamadı")
+                : t("Uygun personel bulunamadı"),
           }}
           onRow={(person) => ({
             onClick: () => {
               if (
+                person.teamId === null &&
                 team.isActive &&
                 !mutation.isPending &&
                 !isFetching &&
@@ -182,7 +239,9 @@ export function AddTeamMemberModal({
               )
                 setSelectedId(person.id);
             },
-            style: { cursor: "pointer" },
+            style: {
+              cursor: person.teamId === null ? "pointer" : "not-allowed",
+            },
           })}
           rowSelection={{
             type: "radio",
@@ -193,6 +252,7 @@ export function AddTeamMemberModal({
               ),
             getCheckboxProps: (person) => ({
               disabled:
+                person.teamId !== null ||
                 isFetching ||
                 !team.isActive ||
                 mutation.isPending ||

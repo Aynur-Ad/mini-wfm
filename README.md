@@ -192,6 +192,10 @@ Geçersiz veya süresi dolmuş token `401`, yetersiz rol `403` döndürür. Yetk
 
 Erişim tokenı 15 dakika geçerlidir ve web uygulamasında yalnız bellekte tutulur. Tarayıcı oturumu HttpOnly cookie ile yenilenir; normal oturum süresi 8 saat, “Beni hatırla” seçildiğinde 30 gündür. `POST /api/auth/refresh` erişim tokenını yeniler, `POST /api/auth/logout` bu tarayıcının yenileme oturumunu iptal eder.
 
+**MWFM-26 ve MWFM-43 (B16 / F7).** Plandaki uzun ömürlü tokenı localStorage'da saklamak yerine kısa ömürlü erişim tokenı ve yenilenebilir tarayıcı oturumu kullanılır. Böylece sekme kapatıldığında erişim tokenı bellekte kalmaz. Korumalı bir istek 401 aldığında istemci oturumu yenilemeyi dener ve başarılı olursa isteği en fazla bir kez tekrarlar. Geçersiz yenileme oturumu giriş ekranına dönüşle sonuçlanır. 403 yanıtında yetki uyarısı gösterilir. Hesap erişimi için sistem yöneticisine başvurulur. Bildirimler uygulama içindedir.
+
+**MWFM-20 · Ekip detayı → Üye Ekle.** İlk açılışta yalnızca aktif ve ekipsiz adaylar gelir. “Atanmış personelleri de göster” seçeneği, aktif üyeleri ekip adlarıyla birlikte listeye dahil eder. Bu kişiler seçilemez. Seçenek değiştirildiğinde arama korunur, seçim temizlenir ve ilk sayfaya dönülür. Filtre ve sayfalama sunucuda uygulanır.
+
 ## Redis anahtarları
 
 | Anahtar | TTL | Amaç |
