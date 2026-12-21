@@ -4,6 +4,11 @@ import { cleanup } from "@testing-library/react";
 afterEach(cleanup);
 
 // JSDOM'da olmayan tarayıcı API'leri; üretim uygulamasını etkilemez.
+Object.defineProperty(window, "scrollTo", {
+  configurable: true,
+  writable: true,
+  value: () => {},
+});
 Object.defineProperty(window, "matchMedia", {
   writable: true,
   value: (query: string) => ({

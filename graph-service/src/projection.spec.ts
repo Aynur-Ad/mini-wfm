@@ -3,12 +3,24 @@ import { it, expect } from "vitest";
 import { project, validEvent } from "./projection.js";
 import { GraphController } from "./graph.controller.js";
 it("subscribes to all seven durable event kinds", () => {
-  expect(
-    Reflect.getMetadata(
-      "microservices:pattern",
-      GraphController.prototype.event,
-    ),
-  ).toHaveLength(7);
+  const handler = Object.getOwnPropertyDescriptor(
+    GraphController.prototype,
+    "event",
+  )?.value;
+  if (typeof handler !== "function") throw new Error("Missing event handler");
+  const topics = Reflect.getMetadata("microservices:pattern", handler);
+  expect(topics).toHaveLength(7);
+  expect(topics).toEqual(
+    expect.arrayContaining([
+      "materialChanged",
+      "materialComponentsChanged",
+      "materialSubstitutesChanged",
+      "stockChanged",
+      "warehouseChanged",
+      "warehouseLinksChanged",
+      "workOrderMaterialsChanged",
+    ]),
+  );
 });
 it("validates stock snapshots and parameterizes user fields", () => {
   const e = {

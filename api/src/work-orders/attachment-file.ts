@@ -17,7 +17,8 @@ export function validateAttachment(buffer: Buffer) {
 // RFC 5987 UTF-8 adı ve güvenli ASCII yedeği. Kullanıcı girdisi başlığa ham yazılmaz.
 export function downloadDisposition(name: string): string {
   const clean =
-    Array.from(name.replace(/[\x00-\x1f\x7f]/g, '').replace(/[\\/]/g, '_'))
+    Array.from(name.replace(/[\\/]/g, '_'))
+      .filter((char) => char.charCodeAt(0) >= 32 && char.charCodeAt(0) !== 127)
       .slice(0, 255)
       .join('') || 'dosya';
   const fallback = clean.replace(/[^a-zA-Z0-9._ -]/g, '_');
