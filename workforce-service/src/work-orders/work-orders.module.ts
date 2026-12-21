@@ -1,3 +1,4 @@
+import { NotificationOutboxModule } from '../common/outbox/notification-outbox.js';
 import { InventoryModule } from '../inventory/inventory.module.js';
 import { WorkOrderAttachment } from './entities/work-order-attachment.entity.js';
 import { AttachmentsController } from './attachments.controller.js';
@@ -31,6 +32,7 @@ import { WorkOrdersController } from './work-orders.controller.js';
 import { WorkOrdersService } from './work-orders.service.js';
 @Module({
   imports: [
+    NotificationOutboxModule,
     ZonesModule,
     InventoryModule,
     TypeOrmModule.forFeature([

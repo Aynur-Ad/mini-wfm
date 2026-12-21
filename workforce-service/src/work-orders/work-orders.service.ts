@@ -1,3 +1,4 @@
+import { stageNotifications } from '../common/outbox/notification-outbox.js';
 import { TableQuery } from '../common/table-query.js';
 import {
   normalizePoint,
@@ -213,24 +214,42 @@ export class WorkOrdersService {
 
     let column = sortColumns[sortBy];
     let direction: 'ASC' | 'DESC' = sortOrder === 'asc' ? 'ASC' : 'DESC';
-    let summary: { total: number; inProgress: number; overdue: number } | undefined;
+    let summary:
+      { total: number; inProgress: number; overdue: number } | undefined;
     if (dto.table !== undefined) {
       const filter = new TableQuery(query, dto.table);
       filter.text('orderText', "concat(wo.title, ' ', wo.code)");
-      filter.choices('priorities', 'wo.priority', Object.values(WorkOrderPriority));
+      filter.choices(
+        'priorities',
+        'wo.priority',
+        Object.values(WorkOrderPriority),
+      );
       filter.choices('states', 'wo.status', Object.values(WorkOrderStatus));
       filter.teams('wo.teamId');
       filter.dates('wo.dueAt');
-      filter.choices('deadlines',
-        "CASE WHEN " + overdueSql + " THEN 'overdue' WHEN wo.status IN (:...closed) THEN 'closed' ELSE 'onTime' END",
-        ['overdue', 'closed', 'onTime']);
-      ({column, direction} = filter.finish({...sortColumns, order: 'wo.title', team:'team.name'}, sortBy, sortOrder));
-      summary = await query.clone().select('COUNT(*)::int','total')
-        .addSelect("COUNT(*) FILTER (WHERE wo.status = 'IN_PROGRESS')::int", 'inProgress')
+      filter.choices(
+        'deadlines',
+        'CASE WHEN ' +
+          overdueSql +
+          " THEN 'overdue' WHEN wo.status IN (:...closed) THEN 'closed' ELSE 'onTime' END",
+        ['overdue', 'closed', 'onTime'],
+      );
+      ({ column, direction } = filter.finish(
+        { ...sortColumns, order: 'wo.title', team: 'team.name' },
+        sortBy,
+        sortOrder,
+      ));
+      summary = await query
+        .clone()
+        .select('COUNT(*)::int', 'total')
+        .addSelect(
+          "COUNT(*) FILTER (WHERE wo.status = 'IN_PROGRESS')::int",
+          'inProgress',
+        )
         .addSelect('COUNT(*) FILTER (WHERE ' + overdueSql + ')::int', 'overdue')
-        .getRawOne<{total:number; inProgress:number; overdue:number}>();
+        .getRawOne<{ total: number; inProgress: number; overdue: number }>();
     }
-    const total = summary?.total ?? await query.clone().getCount();
+    const total = summary?.total ?? (await query.clone().getCount());
     const rows = await query
       .orderBy(column, direction)
       .addOrderBy('wo.id', direction)
@@ -262,7 +281,9 @@ export class WorkOrdersService {
         priority_rank: number;
       }>();
     return {
-      ...(summary && { summary: { inProgress: summary.inProgress, overdue: summary.overdue } }),
+      ...(summary && {
+        summary: { inProgress: summary.inProgress, overdue: summary.overdue },
+      }),
       data: rows.map(
         ({
           joinedTeamId,
@@ -452,29 +473,38 @@ export class WorkOrdersService {
         'UPDATE workforce.work_order SET material_version=material_version+1 WHERE id=$1',
         [id],
       );
-      return { saved, fromStatus, workforceUserIds };
+      const event: WorkOrderEvent = {
+        eventId: randomUUID(),
+        correlationId,
+        workOrderId: saved.id,
+        workOrderCode: saved.code,
+        teamId: saved.teamId,
+        occurredAt: new Date().toISOString(),
+        fromStatus: fromStatus,
+        toStatus: saved.status,
+        workforceUserIds: workforceUserIds,
+      };
+      const assigned =
+        saved.status === WorkOrderStatus.ASSIGNED
+          ? { ...event, eventId: randomUUID() }
+          : undefined;
+      if (this.events) {
+        await stageNotifications(manager, [
+          { topic: 'workOrderStatusChanged', payload: event },
+        ]);
+        if (assigned)
+          await stageNotifications(manager, [
+            { topic: 'workOrderAssigned', payload: assigned },
+          ]);
+      }
+      return { saved, event, assigned };
     });
-    // Buraya sadece COMMIT başarıyla tamamlandıysa ulaşılır (B22).
-    const event: WorkOrderEvent = {
-      eventId: randomUUID(),
-      correlationId,
-      workOrderId: result.saved.id,
-      workOrderCode: result.saved.code,
-      teamId: result.saved.teamId,
-      occurredAt: new Date().toISOString(),
-      fromStatus: result.fromStatus,
-      toStatus: result.saved.status,
-      workforceUserIds: result.workforceUserIds,
-    };
     if (this.events) {
-      const pending = [this.events.publish('workOrderStatusChanged', event)];
-      if (result.saved.status === WorkOrderStatus.ASSIGNED)
-        pending.push(
-          this.events.publish('workOrderAssigned', {
-            ...event,
-            eventId: randomUUID(),
-          }),
-        );
+      const pending = [
+        this.events.publish('workOrderStatusChanged', result.event),
+      ];
+      if (result.assigned)
+        pending.push(this.events.publish('workOrderAssigned', result.assigned));
       await Promise.all(pending);
     }
     await this.inventoryEvents?.changed('workOrderMaterialsChanged', id);

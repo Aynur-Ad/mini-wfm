@@ -1,3 +1,4 @@
+import { stageNotifications } from '../common/outbox/notification-outbox.js';
 import { Injectable } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { DataSource } from 'typeorm';
@@ -70,12 +71,10 @@ export class CommentsService {
       });
     const body = commentBody(input);
     const result = await this.source.transaction(async (manager) => {
-      const order = await manager
-        .getRepository(WorkOrder)
-        .findOne({
-          where: { id: workOrderId },
-          lock: { mode: 'pessimistic_read' },
-        });
+      const order = await manager.getRepository(WorkOrder).findOne({
+        where: { id: workOrderId },
+        lock: { mode: 'pessimistic_read' },
+      });
       if (!order)
         throw new RpcException({
           statusCode: 404,
@@ -92,31 +91,38 @@ export class CommentsService {
           updatedAt: now,
         }),
       );
-      return {
+      const result = {
         order,
         comment: await repository.findOneOrFail({
           where: { id: comment.id },
           relations: { author: true },
         }),
       };
+      const event = {
+        eventId: randomUUID(),
+        correlationId: resolveCorrelationId(
+          requestContext.getStore()?.correlationId,
+        ),
+        workOrderId,
+        workOrderCode: result.order.code,
+        teamId: result.order.teamId,
+        occurredAt: result.comment.createdAt.toISOString(),
+        fromStatus: result.order.status,
+        toStatus: result.order.status,
+        workforceUserIds: [],
+        recipientAccountIds:
+          result.order.createdById === actor.id
+            ? []
+            : [result.order.createdById],
+        authorAccountId: actor.id,
+        commentId: result.comment.id,
+      };
+      await stageNotifications(manager, [
+        { topic: 'workOrderCommented', payload: event },
+      ]);
+      return { ...result, event };
     });
-    await this.events.publish('workOrderCommented', {
-      eventId: randomUUID(),
-      correlationId: resolveCorrelationId(
-        requestContext.getStore()?.correlationId,
-      ),
-      workOrderId,
-      workOrderCode: result.order.code,
-      teamId: result.order.teamId,
-      occurredAt: result.comment.createdAt.toISOString(),
-      fromStatus: result.order.status,
-      toStatus: result.order.status,
-      workforceUserIds: [],
-      recipientAccountIds:
-        result.order.createdById === actor.id ? [] : [result.order.createdById],
-      authorAccountId: actor.id,
-      commentId: result.comment.id,
-    });
+    await this.events.publish('workOrderCommented', result.event);
     return view(result.comment);
   }
   async change(

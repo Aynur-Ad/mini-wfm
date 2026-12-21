@@ -1,3 +1,5 @@
+import { NotificationOutbox } from '../common/outbox/notification-outbox.js';
+import { NotificationTransport } from '../common/outbox/notification-transport.js';
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
@@ -12,7 +14,12 @@ try {
   const service = new ExpireLeavesService(
     db,
     new AccountEventsPublisher(
-      new ConfigService(validateEnvironment(process.env)),
+      new NotificationOutbox(
+        db,
+        new NotificationTransport(
+          new ConfigService(validateEnvironment(process.env)),
+        ),
+      ),
     ),
   );
   console.log(await service.expirePendingLeaves());

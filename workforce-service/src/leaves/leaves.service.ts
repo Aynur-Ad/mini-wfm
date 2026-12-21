@@ -1,3 +1,4 @@
+import { stageNotifications } from '../common/outbox/notification-outbox.js';
 import { Injectable } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { DataSource } from 'typeorm';
@@ -7,7 +8,10 @@ import { leaveTransition } from './leave-status.js';
 import type { LeaveStatus } from './leave-status.js';
 import { turkeyDay } from '../dashboard/dashboard.service.js';
 import { requestContext } from '../common/logging/request-context.js';
-import { AccountEventsPublisher } from './account-events.publisher.js';
+import {
+  AccountEventsPublisher,
+  leaveEvent,
+} from './account-events.publisher.js';
 export interface LeaveRow {
   id: number;
   workforceUserId: number;
@@ -134,9 +138,9 @@ export class LeavesService {
       fail(400, 'Geçersiz izin türü');
     if ((d.reason?.length ?? 0) > 500)
       fail(400, 'Açıklama en fazla 500 karakter olabilir');
-    const id = await this.source.transaction(async (m) => {
-      const [person] = await m.query<{ active: boolean }[]>(
-        'SELECT is_active AS active FROM workforce.workforce_user WHERE id=$1 FOR UPDATE',
+    const { id, event } = await this.source.transaction(async (m) => {
+      const [person] = await m.query<{ active: boolean; name: string }[]>(
+        "SELECT is_active AS active,first_name||' '||last_name AS name FROM workforce.workforce_user WHERE id=$1 FOR UPDATE",
         [d.workforceUserId],
       );
       if (!person) fail(404, 'Personel bulunamadı');
@@ -162,19 +166,22 @@ export class LeavesService {
           actor.id,
         ],
       );
-      return row.id;
+      const admins = await m.query<{ id: number }[]>(
+        `SELECT id FROM workforce.account WHERE is_active=true AND role='ADMIN'`,
+      );
+      const event = leaveEvent({
+        entityId: row.id,
+        recipientAccountIds: admins.map((a) => a.id),
+        title: 'Yeni izin talebi',
+        body: `Yeni izin talebi: ${person.name}, ${String(workdays).replace('.', ',')} iş günü`,
+      });
+      await stageNotifications(m, [
+        { topic: 'leaveRequested', payload: event },
+      ]);
+      return { id: row.id, event };
     });
-    const row = await this.find(id);
-    const admins = await this.source.query<{ id: number }[]>(
-      `SELECT id FROM workforce.account WHERE is_active=true AND role='ADMIN'`,
-    );
-    await this.events.publish('leaveRequested', {
-      entityId: id,
-      recipientAccountIds: admins.map((a) => a.id),
-      title: 'Yeni izin talebi',
-      body: `Yeni izin talebi: ${row.personName}, ${String(row.workdays).replace('.', ',')} iş günü`,
-    });
-    return row;
+    await this.events.publish('leaveRequested', event);
+    return this.find(id);
   }
   async decide(
     id: number,
@@ -195,7 +202,7 @@ export class LeavesService {
       turkeyDay(now),
     );
     if (typeof next !== 'string') fail(next.statusCode, next.message);
-    await this.source.transaction(async (m) => {
+    const decision = await this.source.transaction(async (m) => {
       await m.query(
         'SELECT id FROM workforce.workforce_user WHERE id=$1 FOR UPDATE',
         [initial.workforceUserId],
@@ -216,24 +223,27 @@ export class LeavesService {
         [id, next, actor.id, now, note?.trim() || null, initial.status],
       );
       if (!rows.length) fail(409, 'Talep başka biri tarafından güncellendi');
+      const row = initial,
+        label = {
+          approve: 'onaylandı',
+          reject: 'reddedildi',
+          cancel: 'iptal edildi',
+        }[action];
+      const dateLabel = new Intl.DateTimeFormat('tr-TR', {
+        day: 'numeric',
+        month: 'long',
+        timeZone: 'UTC',
+      }).format(new Date(row.endDate + 'T00:00:00Z'));
+      const event = leaveEvent({
+        entityId: id,
+        recipientAccountIds: [row.createdById],
+        title: `İzin talebiniz ${label}`,
+        body: `İzin talebiniz ${label}: ${row.personName}, ${row.startDate === row.endDate ? '' : Number(row.startDate.slice(8)) + '–'}${dateLabel}`,
+      });
+      await stageNotifications(m, [{ topic: 'leaveDecided', payload: event }]);
+      return event;
     });
-    const row = await this.find(id),
-      label = {
-        approve: 'onaylandı',
-        reject: 'reddedildi',
-        cancel: 'iptal edildi',
-      }[action];
-    const dateLabel = new Intl.DateTimeFormat('tr-TR', {
-      day: 'numeric',
-      month: 'long',
-      timeZone: 'UTC',
-    }).format(new Date(row.endDate + 'T00:00:00Z'));
-    await this.events.publish('leaveDecided', {
-      entityId: id,
-      recipientAccountIds: [row.createdById],
-      title: `İzin talebiniz ${label}`,
-      body: `İzin talebiniz ${label}: ${row.personName}, ${row.startDate === row.endDate ? '' : Number(row.startDate.slice(8)) + '–'}${dateLabel}`,
-    });
-    return row;
+    await this.events.publish('leaveDecided', decision);
+    return this.find(id);
   }
 }

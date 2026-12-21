@@ -1,3 +1,4 @@
+import { stageNotifications } from '../common/outbox/notification-outbox.js';
 import { Injectable, Logger } from '@nestjs/common';
 import type { OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -88,7 +89,7 @@ export class OverdueWorkOrdersService implements OnApplicationBootstrap {
               'UPDATE "workforce"."work_order" SET "overdue_notified_at" = $1 WHERE "id" = ANY($2::int[])',
               [now, orders.map((order) => order.id)],
             );
-            return orders.map((order): WorkOrderEvent => ({
+            const pending = orders.map((order): WorkOrderEvent => ({
               eventId: randomUUID(),
               correlationId,
               workOrderId: order.id,
@@ -103,6 +104,14 @@ export class OverdueWorkOrdersService implements OnApplicationBootstrap {
                   ? []
                   : [...(recipients.get(order.teamId) ?? [])],
             }));
+            await stageNotifications(
+              manager,
+              pending.map((payload) => ({
+                topic: 'workOrderOverdue',
+                payload,
+              })),
+            );
+            return pending;
           },
         );
         found = pending.length;
