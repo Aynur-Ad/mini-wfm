@@ -7,10 +7,11 @@ import {
   fireEvent,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { ConfigProvider } from "antd";
 import { AxiosError } from "axios";
 import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
-import { OrderCollaboration } from "./order-collaboration";
+import { OrderSections } from "./order-collaboration";
 const mock = vi.hoisted(() => ({
   role: "PLANNER",
   comments: vi.fn(),
@@ -38,6 +39,20 @@ vi.mock("./order-collaboration.api", async (original) => ({
   uploadAttachment: mock.upload,
   deleteAttachment: mock.removeAttachment,
 }));
+function CollaborationTabs() {
+  const [active, selectTab] = useState("comments");
+  return (
+    <OrderSections
+      id={2}
+      active={active}
+      selectTab={selectTab}
+      overview={null}
+      location={null}
+      materials={null}
+      history={null}
+    />
+  );
+}
 function show() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -45,7 +60,7 @@ function show() {
   return render(
     <QueryClientProvider client={client}>
       <ConfigProvider theme={{ token: { motion: false } }}>
-        <OrderCollaboration id={2} />
+        <CollaborationTabs />
       </ConfigProvider>
     </QueryClientProvider>,
   );

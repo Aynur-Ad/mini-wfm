@@ -1,5 +1,5 @@
 import { OrderMaterials } from "../inventory/order-materials";
-import { OrderCollaboration } from "../work-orders/order-collaboration";
+import { OrderSections } from "../work-orders/order-collaboration";
 import { NearbyStaffCard } from "../work-orders/nearby-staff-card";
 import { OrderLocationCard } from "../work-orders/order-location-card";
 import { FaultCodesCard } from "../work-orders/fault-codes-card";
@@ -24,7 +24,7 @@ import {
 } from "antd";
 import { EditOutlined, ReloadOutlined } from "@ant-design/icons";
 import { isAxiosError } from "axios";
-import { useParams } from "react-router-dom";
+import { useParams, useLocation, useSearchParams } from "react-router-dom";
 import { apiErrorMessage } from "../api/http";
 import { useSession } from "../auth/use-session";
 import { TEAMS_QUERY_KEY } from "../hooks/query-keys";
@@ -91,10 +91,30 @@ function OrderDetails({ id }: { id: number }) {
     queryKey: orderKey(id),
     queryFn: ({ signal }) => getWorkOrder(id, signal),
   });
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const requested = params.get("tab");
+  const active =
+    requested &&
+    ["location", "comments", "attachments", "materials", "history"].includes(
+      requested,
+    )
+      ? requested
+      : "overview";
+  function selectTab(key: string) {
+    const next = new URLSearchParams(params);
+    if (key === "overview") next.delete("tab");
+    else next.set("tab", key);
+    setParams(next, {
+      replace: true,
+      state: location.state,
+      preventScrollReset: true,
+    });
+  }
   const history = useQuery({
     queryKey: historyKey(id),
     queryFn: ({ signal }) => getWorkOrderHistory(id, signal),
-    enabled: detail.isSuccess,
+    enabled: detail.isSuccess && active === "history",
   });
   const teams = useQuery({
     queryKey: [TEAMS_QUERY_KEY, "order-options"],
@@ -181,7 +201,7 @@ function OrderDetails({ id }: { id: number }) {
     try {
       const result = await detail.refetch();
       if (result.isSuccess) {
-        await history.refetch();
+        await client.invalidateQueries({ queryKey: historyKey(id) });
         void client.invalidateQueries({ queryKey: [...ordersKey, "list"] });
         setConflict("");
       }
@@ -269,104 +289,123 @@ function OrderDetails({ id }: { id: number }) {
           }
         />
       )}
-      <section className="order-main-card">
-        <Descriptions
-          bordered
-          column={1}
-          items={[
-            { key: "team", label: t("Ekip"), children: teamName(order.teamId) },
-            {
-              key: "dueAt",
-              label: t("Bitiş zamanı"),
-              children: displayDate(order.dueAt),
-            },
-            {
-              key: "description",
-              label: t("Açıklama"),
-              children: (
-                <span className="order-description">
-                  {order.description || "—"}
-                </span>
-              ),
-            },
-          ]}
-        />
-        {canWriteOrders(role) && actions.length > 0 && (
-          <Space wrap className="order-actions">
+      {canWriteOrders(role) && actions.length > 0 && (
+        <Space wrap className="order-actions">
+          <Button
+            icon={<EditOutlined aria-hidden />}
+            disabled={locked}
+            onClick={() => setEditing(order)}
+          >
+            {t("Düzenle")}
+          </Button>
+          {actions.map((target) => (
             <Button
-              icon={<EditOutlined aria-hidden />}
+              key={target}
               disabled={locked}
-              onClick={() => setEditing(order)}
+              type={target === actions[0] ? "primary" : "default"}
+              danger={target === "CANCELLED"}
+              onClick={() => openTransition(target, order.version)}
             >
-              {t("Düzenle")}
+              {t(actionLabels[target])}
             </Button>
-            {actions.map((target) => (
-              <Button
-                key={target}
-                disabled={locked}
-                type={target === actions[0] ? "primary" : "default"}
-                danger={target === "CANCELLED"}
-                onClick={() => openTransition(target, order.version)}
-              >
-                {t(actionLabels[target])}
-              </Button>
-            ))}
-          </Space>
-        )}
-      </section>
-      <OrderLocationCard order={order} />
-      <NearbyStaffCard order={order} />
-      <FaultCodesCard order={order} />
-      <OrderCollaboration id={id} />
-      <OrderMaterials
-        key={id}
-        id={id}
-        status={order.status}
-        teamId={order.teamId}
-      />
-      <section className="order-history" aria-labelledby="history-title">
-        <h2 id="history-title">{t("Durum geçmişi")}</h2>
-        {history.isPending ? (
-          <Spin aria-label={t("Durum geçmişi yükleniyor")} />
-        ) : history.isError ? (
-          <Alert
-            title={t("Durum geçmişi yüklenemedi")}
-            type="error"
-            showIcon
-            action={
-              <Button onClick={() => void history.refetch()}>
-                {t("Yenile")}
-              </Button>
-            }
-          />
-        ) : history.data.length ? (
-          <Timeline
-            items={history.data.map((entry) => ({
-              key: entry.id,
-              color: entry.toStatus === "CANCELLED" ? "gray" : "green",
-              content: (
-                <div className="history-entry">
-                  <strong>
-                    {entry.fromStatus
-                      ? `${t(statusLabels[entry.fromStatus])} → ${t(statusLabels[entry.toStatus])}`
-                      : t("İş emri oluşturuldu")}
-                  </strong>
-                  <span>
-                    {displayDate(entry.changedAt)} · {entry.changedBy.username}
-                    {entry.teamId !== null
-                      ? ` · ${teamName(entry.teamId)}`
-                      : ""}
-                  </span>
-                  {entry.reason && <p>{entry.reason}</p>}
-                </div>
-              ),
-            }))}
-          />
-        ) : (
-          <p>{t("Bu iş emri için henüz durum geçmişi oluşmadı.")}</p>
-        )}
-      </section>
+          ))}
+        </Space>
+      )}
 
+      <OrderSections
+        id={id}
+        active={active}
+        selectTab={selectTab}
+        overview={
+          <>
+            {" "}
+            <section className="order-main-card">
+              <Descriptions
+                bordered
+                column={1}
+                items={[
+                  {
+                    key: "team",
+                    label: t("Ekip"),
+                    children: teamName(order.teamId),
+                  },
+                  {
+                    key: "dueAt",
+                    label: t("Bitiş zamanı"),
+                    children: displayDate(order.dueAt),
+                  },
+                  {
+                    key: "description",
+                    label: t("Açıklama"),
+                    children: (
+                      <span className="order-description">
+                        {order.description || "—"}
+                      </span>
+                    ),
+                  },
+                ]}
+              />
+            </section>
+            <FaultCodesCard order={order} />
+          </>
+        }
+        location={
+          active === "location" ? (
+            <>
+              <OrderLocationCard order={order} />
+              <NearbyStaffCard order={order} />
+            </>
+          ) : null
+        }
+        materials={
+          <OrderMaterials id={id} status={order.status} teamId={order.teamId} />
+        }
+        history={
+          <section className="order-history" aria-labelledby="history-title">
+            <h2 id="history-title">{t("Durum geçmişi")}</h2>
+            {history.isPending ? (
+              <Spin aria-label={t("Durum geçmişi yükleniyor")} />
+            ) : history.isError ? (
+              <Alert
+                title={t("Durum geçmişi yüklenemedi")}
+                type="error"
+                showIcon
+                action={
+                  <Button onClick={() => void history.refetch()}>
+                    {t("Yenile")}
+                  </Button>
+                }
+              />
+            ) : history.data.length ? (
+              <Timeline
+                items={history.data.map((entry) => ({
+                  key: entry.id,
+                  color: entry.toStatus === "CANCELLED" ? "gray" : "green",
+                  content: (
+                    <div className="history-entry">
+                      <strong>
+                        {entry.fromStatus
+                          ? `${t(statusLabels[entry.fromStatus])} → ${t(statusLabels[entry.toStatus])}`
+                          : t("İş emri oluşturuldu")}
+                      </strong>
+                      <span>
+                        {displayDate(entry.changedAt)} ·{" "}
+                        {entry.changedBy.username}
+                        {entry.teamId !== null
+                          ? ` · ${teamName(entry.teamId)}`
+                          : ""}
+                      </span>
+                      {entry.reason && <p>{entry.reason}</p>}
+                    </div>
+                  ),
+                }))}
+              />
+            ) : (
+              <p>{t("Bu iş emri için henüz durum geçmişi oluşmadı.")}</p>
+            )}
+          </section>
+        }
+      />
       {editing && (
         <OrderForm
           order={editing}
