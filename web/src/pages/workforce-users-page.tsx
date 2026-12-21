@@ -1,13 +1,10 @@
 import { PageHeader } from "../components/page-header";
 import dayjs from "dayjs";
-import {
-  useWorkspacePeople,
-  useWorkspaceTeams,
-} from "../hooks/use-workspace-records";
-import { useTableView } from "../hooks/use-table-view";
+import { useTeamOptions, usePeoplePage } from "../hooks/use-list-page";
+import { useDirectoryTable } from "../hooks/use-directory-table";
+import { useTableModel } from "../hooks/use-table-view";
 import { usePeopleFields } from "../hooks/use-table-fields";
 import { DateRangeControl } from "../components/column-menu";
-import { useShiftsRange } from "../api/shifts";
 import { useListDensity } from "../hooks/use-list-density";
 import { ListToolbar } from "../components/list-toolbar";
 import { WorkforceImportModal } from "../components/workforce-import-modal";
@@ -144,31 +141,28 @@ export function WorkforceUsersPage() {
   const t = useTranslation();
   const { canManagePeople } = useSession();
   const [messageApi, contextHolder] = message.useMessage();
-  const [planDate, setPlanDate] = useState(() => dayjs().startOf("day"));
   const [importOpen, setImportOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingPerson, setEditingPerson] = useState<WorkforceUser | null>(
     null,
   );
-  const records = useWorkspacePeople(),
-    teams = useWorkspaceTeams();
-  const shifts = useShiftsRange(planDate, planDate.add(1, "day"));
-  const scheduled = new Set((shifts.data ?? []).map((s) => s.workforceUserId));
-  const fields = usePeopleFields(
-    teams.data ?? [],
-    shifts.data ? scheduled : undefined,
+  const controls = useDirectoryTable("people");
+  const teams = useTeamOptions();
+  const records = usePeoplePage(controls.state, controls.shiftDay);
+  const fields = usePeopleFields(teams.data ?? []);
+  const table = useTableModel(
+    records.data?.data ?? [],
+    fields,
+    [],
+    controls.state,
+    (change) => controls.update(change(controls.state)),
+    { total: records.data?.total },
   );
-  const table = useTableView(records.data ?? [], fields, [
-    "registrationNumber",
-    "fullName",
-    "phone",
-  ]);
-  const isFetching = records.isFetching;
+  const isFetching = records.isFetching || records.isPending;
   const isError = records.isError;
   function refetch() {
     void records.refetch();
     void teams.refetch();
-    void shifts.refetch();
   }
   const openCreate = () => {
     setEditingPerson(null);
@@ -249,10 +243,10 @@ export function WorkforceUsersPage() {
       title: t("Vardiya planı"),
       key: "shiftPlan",
       render: (_, person) => (
-        <Tag color={scheduled.has(person.id) ? "cyan" : "default"}>
-          {shifts.data
-            ? t(scheduled.has(person.id) ? "Planlı" : "Plansız")
-            : t(shifts.isError ? "Yüklenemedi" : "Yükleniyor")}
+        <Tag color={person.planned ? "cyan" : "default"}>
+          {person.planned === undefined
+            ? "—"
+            : t(person.planned ? "Planlı" : "Plansız")}
         </Tag>
       ),
     },
@@ -358,12 +352,14 @@ export function WorkforceUsersPage() {
           <DatePicker
             aria-label={t("Vardiya günü")}
             allowClear={false}
-            value={planDate}
+            value={dayjs(controls.shiftDay)}
             format="DD.MM.YYYY"
             onChange={(v) => {
               if (v) {
-                setPlanDate(v.startOf("day"));
-                table.firstPage();
+                controls.update(
+                  { ...controls.state, page: 1 },
+                  v.format("YYYY-MM-DD"),
+                );
               }
             }}
           />
@@ -372,7 +368,7 @@ export function WorkforceUsersPage() {
           <Button onClick={table.clear}>{t("Filtreleri temizle")}</Button>
         )}
       </div>
-      {(teams.isError || shifts.isError) && (
+      {teams.isError && (
         <Alert
           type="warning"
           showIcon
@@ -399,12 +395,7 @@ export function WorkforceUsersPage() {
       ) : (
         <Table<WorkforceUser>
           size={density.compact ? "small" : "middle"}
-          title={() => (
-            <ListToolbar
-              total={records.data ? table.rows.length : undefined}
-              {...density}
-            />
-          )}
+          title={() => <ListToolbar total={records.data?.total} {...density} />}
           rowKey="id"
           columns={table.decorate(
             canManagePeople

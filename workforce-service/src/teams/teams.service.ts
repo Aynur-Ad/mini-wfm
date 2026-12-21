@@ -1,3 +1,4 @@
+import { teamPage } from '../common/directory-pages.js';
 import { WorkOrderStatusHistory } from '../work-orders/entities/work-order-status-history.entity.js';
 import { WorkOrder } from '../work-orders/entities/work-order.entity.js';
 import { WorkOrderStatus } from '../work-orders/work-order.enums.js';
@@ -41,12 +42,20 @@ export class TeamsService {
     return await this.teamRepository.save(team);
   }
 
+  options() {
+    return this.teamRepository.find({
+      select: {id:true, name:true, isActive:true},
+      order: {name:'ASC', id:'ASC'},
+    });
+  }
+
   async findAll(queryTeamsDto: QueryTeamsDto = {}): Promise<{
     data: Team[];
     total: number;
     page: number;
     limit: number;
   }> {
+    if (queryTeamsDto.table !== undefined) return teamPage(this.teamRepository, queryTeamsDto);
     const page = queryTeamsDto.page ?? 1;
     const limit = queryTeamsDto.limit ?? 10;
     const { search, isActive, hasActiveMembers } = queryTeamsDto;

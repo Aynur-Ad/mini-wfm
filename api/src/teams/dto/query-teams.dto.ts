@@ -5,11 +5,21 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  MaxLength,
   Max,
   Min,
 } from 'class-validator';
 
 export class QueryTeamsDto {
+  @ApiPropertyOptional({
+    description: 'Tablo sütun filtreleri ve sıralama (JSON). Sayfa sınırından önce uygulanır.',
+    example: '{"from":"2026-12-01","direction":"desc"}',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(6000)
+  table?: string;
+
   @ApiPropertyOptional({
     description: 'Sayfa numarası (en az 1)',
     default: 1,

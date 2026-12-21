@@ -5,7 +5,7 @@ import { expect, it, vi } from "vitest";
 import { WorkOrdersPage } from "../work-orders-page";
 const orders = vi.hoisted(() =>
   vi.fn(() => ({
-    data: [],
+    data: {data:[],total:0},
     isPending: false,
     isError: false,
     refetch: vi.fn(),
@@ -14,9 +14,9 @@ const orders = vi.hoisted(() =>
 vi.mock("../../auth/use-session", () => ({
   useSession: () => ({ account: { data: { role: "VIEWER" } } }),
 }));
-vi.mock("../../hooks/use-workspace-records", () => ({
+vi.mock("../../hooks/use-list-page", () => ({
   useWorkspaceOrders: orders,
-  useWorkspaceTeams: () => ({
+  useTeamOptions: () => ({
     data: [],
     isPending: false,
     isError: false,
@@ -42,7 +42,7 @@ it("kart URLsi API filtrelerine iletilir ve temizlenebilir", async () => {
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  expect(orders).toHaveBeenCalledWith({
+  expect(orders).toHaveBeenCalledWith(expect.anything(), {
     status: ["COMPLETED"],
     completedOn: "2026-12-15",
   });
@@ -51,7 +51,7 @@ it("kart URLsi API filtrelerine iletilir ve temizlenebilir", async () => {
     screen.getAllByRole("button", { name: "Filtreleri temizle" })[0],
   );
   await waitFor(() => expect(screen.getByTestId("url").textContent).toBe(""));
-  expect(orders).toHaveBeenLastCalledWith({});
+  expect(orders).toHaveBeenLastCalledWith(expect.anything(), {});
   view.unmount();
   client.clear();
 });

@@ -11,12 +11,22 @@ import {
   IsISO8601,
   Matches,
   IsString,
+  MaxLength,
   Max,
   Min,
 } from 'class-validator';
 import { WorkOrderPriority, WorkOrderStatus } from '../work-order.enums.js';
 
 export class QueryWorkOrdersDto {
+  @ApiPropertyOptional({
+    description: 'Tablo sütun filtreleri ve sıralama (JSON). Sayfa sınırından önce uygulanır.',
+    example: '{"from":"2026-12-01","direction":"desc"}',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(6000)
+  table?: string;
+
   @ApiPropertyOptional({
     example: '2026-12-15',
     description: 'Türkiye saatine göre tamamlanma günü (durum geçmişinden)',

@@ -1,3 +1,4 @@
+import { TableQuery } from '../common/table-query.js';
 import {
   normalizePoint,
   pointTransformer,
@@ -210,11 +211,29 @@ export class WorkOrdersService {
       );
     }
 
-    // total, sayfa sınırından önceki filtrelenmiş kayıt sayısıdır.
-    const total = await query.clone().getCount();
+    let column = sortColumns[sortBy];
+    let direction: 'ASC' | 'DESC' = sortOrder === 'asc' ? 'ASC' : 'DESC';
+    let summary: { total: number; inProgress: number; overdue: number } | undefined;
+    if (dto.table !== undefined) {
+      const filter = new TableQuery(query, dto.table);
+      filter.text('orderText', "concat(wo.title, ' ', wo.code)");
+      filter.choices('priorities', 'wo.priority', Object.values(WorkOrderPriority));
+      filter.choices('states', 'wo.status', Object.values(WorkOrderStatus));
+      filter.teams('wo.teamId');
+      filter.dates('wo.dueAt');
+      filter.choices('deadlines',
+        "CASE WHEN " + overdueSql + " THEN 'overdue' WHEN wo.status IN (:...closed) THEN 'closed' ELSE 'onTime' END",
+        ['overdue', 'closed', 'onTime']);
+      ({column, direction} = filter.finish({...sortColumns, order: 'wo.title', team:'team.name'}, sortBy, sortOrder));
+      summary = await query.clone().select('COUNT(*)::int','total')
+        .addSelect("COUNT(*) FILTER (WHERE wo.status = 'IN_PROGRESS')::int", 'inProgress')
+        .addSelect('COUNT(*) FILTER (WHERE ' + overdueSql + ')::int', 'overdue')
+        .getRawOne<{total:number; inProgress:number; overdue:number}>();
+    }
+    const total = summary?.total ?? await query.clone().getCount();
     const rows = await query
-      .orderBy(sortColumns[sortBy], sortOrder === 'asc' ? 'ASC' : 'DESC')
-      .addOrderBy('wo.id', sortOrder === 'asc' ? 'ASC' : 'DESC')
+      .orderBy(column, direction)
+      .addOrderBy('wo.id', direction)
       .offset((page - 1) * limit)
       .limit(limit)
       .getRawMany<{
@@ -243,6 +262,7 @@ export class WorkOrdersService {
         priority_rank: number;
       }>();
     return {
+      ...(summary && { summary: { inProgress: summary.inProgress, overdue: summary.overdue } }),
       data: rows.map(
         ({
           joinedTeamId,
