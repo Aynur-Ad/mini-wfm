@@ -1,4 +1,6 @@
+import {inventoryMessages} from "./inventory-messages";
 const english = {
+  ...inventoryMessages,
   "Acil açık işler": "Urgent open orders",
   "Atanmamış işler": "Unassigned orders",
   "7 gün toplamı": "7-day totals",

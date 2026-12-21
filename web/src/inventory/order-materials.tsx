@@ -1,19 +1,9 @@
-import "./inventory.css";
-import { QuantityField, Truncate, Refresh, InventoryEmpty } from "./ui";
-import { numberText } from "./policy";
 import {
-  EditOutlined,
-  SearchOutlined,
   DeleteOutlined,
+  EditOutlined,
   PlusOutlined,
+  SearchOutlined,
 } from "@ant-design/icons";
-import { ReturnLink } from "../components/return-link";
-import { isAxiosError } from "axios";
-import { useTranslation } from "../i18n/language";
-import { useMaterialPlan } from "../hooks/use-material-plan";
-import type { MaterialPlan, Planned } from "../api/material-plan.api";
-import type { Stock } from "./api";
-import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
@@ -26,29 +16,29 @@ import {
   Tag,
   message,
 } from "antd";
+import { isAxiosError } from "axios";
+import { useState } from "react";
+import type { Need } from "../api/inventory.api";
+import { inventoryApi } from "../api/inventory.api";
+import type { MaterialPlan, Planned } from "../api/material-plan.api";
 import { useSession } from "../auth/use-session";
-import { http } from "../api/http";
-import { all, get, inventoryKey, unitLabels } from "./api";
+import { ReturnLink } from "../components/return-link";
+import { useMaterialPlan } from "../hooks/use-material-plan";
+import { useTranslation } from "../i18n/language";
+import { inventoryKey } from "./api";
+import "./inventory.css";
+import { useInventoryLabels } from "./labels";
 import { useInventoryOptions } from "./options";
-import { InventoryError } from "./pages";
-interface Source {
-  warehouseId: number;
-  warehouseCode: string;
-  materialId: number;
-  materialCode: string;
-  quantity: number;
-  hours: number;
-  isSubstitute: boolean;
-}
-interface Need {
-  materialId: number;
-  code: string;
-  unit: string;
-  required: number;
-  available: number;
-  missing: number;
-  sources: Source[];
-}
+import { numberText } from "./policy";
+import { stockQuantity, useStockBalance } from "./stock-balance";
+import { StockPreview } from "./stock-preview";
+import {
+  InventoryEmpty,
+  InventoryError,
+  QuantityField,
+  Refresh,
+  Truncate,
+} from "./ui";
 export function OrderMaterials({
   id,
   status,
@@ -59,6 +49,8 @@ export function OrderMaterials({
   teamId: number | null;
 }) {
   const t = useTranslation();
+  const { unitLabels } = useInventoryLabels();
+
   const [editVersion, setEditVersion] = useState<number>();
   const { plan, save } = useMaterialPlan(id);
   const conflict =
@@ -90,18 +82,13 @@ export function OrderMaterials({
   const vehicle = options.warehouses.data?.find(
     (w) => w.active && w.type === "VEHICLE" && w.teamId === teamId,
   );
-  const vehicleStock = useQuery({
-    queryKey: [...inventoryKey, "consume-stock", vehicle?.id],
-    queryFn: () =>
-      all<Stock>("/warehouses/" + vehicle!.id + "/stock", { hideZero: true }),
-    enabled: consuming && !!vehicle,
-  });
+  const vehicleStock = useStockBalance(vehicle?.id, consuming);
+  const consumed = Form.useWatch("quantity", consumeForm);
   const selectedId = Form.useWatch("materialId", consumeForm);
   const selected = options.materials.data?.find((m) => m.id === selectedId);
   const available =
     selected && !selected.isKit && vehicleStock.isSuccess
-      ? (vehicleStock.data.find((s) => s.materialId === selectedId)?.quantity ??
-        0)
+      ? stockQuantity(vehicleStock.data, selectedId)
       : undefined;
   const sources = useQuery({
     queryKey: [
@@ -112,20 +99,15 @@ export function OrderMaterials({
       teamId,
       plan.data?.version,
     ],
-    queryFn: ({ signal }) =>
-      get<{ needs: Need[] }>(
-        "/work-orders/" + id + "/material-sources",
-        undefined,
-        signal,
-      ),
+    queryFn: ({ signal }) => inventoryApi.sources(id, signal),
     enabled: showSources && canFind,
   });
   const consume = useMutation({
     mutationFn: (data: { materialId: number; quantity: number }) =>
-      http.post("/work-orders/" + id + "/materials/consume", data),
+      inventoryApi.consume(id, data),
     onSuccess: async () => {
       setConsuming(false);
-      notice.success("İşlem kaydedildi.");
+      notice.success(t("İşlem kaydedildi."));
       await client.invalidateQueries({ queryKey: inventoryKey });
     },
   });
@@ -134,7 +116,9 @@ export function OrderMaterials({
       {holder}
       <InventoryError error={plan.error} />
       <p className="inventory-help">
-        Planlama stok düşürmez. Kullanım, ekibin aktif araç deposundan işlenir.
+        {t(
+          "Planlama stok düşürmez. Kullanım, ekibin aktif araç deposundan işlenir.",
+        )}
       </p>
       {openStatus && !teamId && (
         <p className="inventory-help">
@@ -148,7 +132,7 @@ export function OrderMaterials({
             disabled={!plan.isSuccess}
             onClick={() => plan.data && edit(plan.data)}
           >
-            Planı düzenle
+            {t("Planı düzenle")}
           </Button>
         )}
         {write && ["ASSIGNED", "IN_PROGRESS"].includes(status) && (
@@ -159,7 +143,7 @@ export function OrderMaterials({
               setConsuming(true);
             }}
           >
-            Malzeme kullan
+            {t("Malzeme kullan")}
           </Button>
         )}
         {openStatus && (
@@ -171,11 +155,13 @@ export function OrderMaterials({
             }}
           >
             {" "}
-            {showSources ? "Kaynakları kapat" : "Kaynakları bul"}
+            {showSources
+              ? t("Kaynakları kapat")
+              : t("Eksik malzemeleri nereden alabilirim?")}
           </Button>
         )}
         <Refresh
-          label="Malzeme planını yenile"
+          label={t("Malzeme planını yenile")}
           loading={plan.isFetching || sources.isFetching}
           onClick={() =>
             void client.invalidateQueries({ queryKey: inventoryKey })
@@ -186,7 +172,7 @@ export function OrderMaterials({
         scroll={{ x: 450 }}
         locale={{
           emptyText: (
-            <InventoryEmpty text="Henüz malzeme planı oluşturulmadı." />
+            <InventoryEmpty text={t("Henüz malzeme planı oluşturulmadı.")} />
           ),
         }}
         rowKey="materialId"
@@ -195,7 +181,7 @@ export function OrderMaterials({
         pagination={false}
         columns={[
           {
-            title: "Malzeme",
+            title: t("Malzeme"),
             render: (_, r) => (
               <ReturnLink to={"/inventory/materials/" + r.materialId}>
                 <Truncate text={r.code + " · " + r.name} />
@@ -203,13 +189,13 @@ export function OrderMaterials({
             ),
           },
           {
-            title: "Planlanan miktar",
+            title: t("Planlanan miktar"),
             dataIndex: "quantity",
             align: "right",
             render: numberText,
           },
           {
-            title: "Birim",
+            title: t("Birim"),
             dataIndex: "unit",
             render: (v) => unitLabels[v],
           },
@@ -222,7 +208,7 @@ export function OrderMaterials({
             scroll={{ x: 700 }}
             locale={{
               emptyText: (
-                <InventoryEmpty text="Gösterilecek ihtiyaç bulunamadı." />
+                <InventoryEmpty text={t("Gösterilecek ihtiyaç bulunamadı.")} />
               ),
             }}
             rowKey="materialId"
@@ -230,21 +216,21 @@ export function OrderMaterials({
             dataSource={sources.data?.needs}
             pagination={false}
             columns={[
-              { title: "Malzeme", dataIndex: "code" },
+              { title: t("Malzeme"), dataIndex: "code" },
               {
-                title: "İhtiyaç",
+                title: t("İhtiyaç"),
                 dataIndex: "required",
                 align: "right",
                 render: numberText,
               },
               {
-                title: "Araçta",
+                title: t("Araçta"),
                 dataIndex: "available",
                 align: "right",
                 render: numberText,
               },
               {
-                title: "Eksik",
+                title: t("Eksik"),
                 dataIndex: "missing",
                 render: (_, r) => (
                   <span
@@ -260,10 +246,10 @@ export function OrderMaterials({
                 ),
               },
               {
-                title: "Önerilen kaynaklar",
+                title: t("Önerilen kaynaklar"),
                 render: (_, r) =>
                   r.missing === 0 ? (
-                    <Tag color="green">Araç stoğu yeterli</Tag>
+                    <Tag color="green">{t("Araç stoğu yeterli")}</Tag>
                   ) : r.sources.length ? (
                     <Space orientation="vertical">
                       {r.sources.map((s) => (
@@ -276,16 +262,19 @@ export function OrderMaterials({
                           >
                             {s.warehouseCode}
                           </ReturnLink>{" "}
-                          · {s.materialCode} · {numberText(s.hours)} saat ·{" "}
-                          {numberText(s.quantity)} {unitLabels[r.unit]}{" "}
-                          {s.isSubstitute && <Tag color="blue">Muadil</Tag>}
+                          · {s.materialCode} · {numberText(s.hours)}{" "}
+                          {t("saat ·")} {numberText(s.quantity)}{" "}
+                          {unitLabels[r.unit]}{" "}
+                          {s.isSubstitute && (
+                            <Tag color="blue">{t("Muadil")}</Tag>
+                          )}
                         </div>
                       ))}
                     </Space>
                   ) : (
                     <Alert
                       type="info"
-                      title="Eksik miktarı karşılayan kaynak bulunamadı"
+                      title={t("Eksik miktarı karşılayan kaynak bulunamadı")}
                     />
                   ),
               },
@@ -296,8 +285,8 @@ export function OrderMaterials({
       <Modal
         className="inventory-modal"
         width={700}
-        okText="Kaydet"
-        cancelText="Vazgeç"
+        okText={t("Kaydet")}
+        cancelText={t("Vazgeç")}
         okButtonProps={{
           disabled:
             conflict ||
@@ -305,7 +294,7 @@ export function OrderMaterials({
             options.materials.isPending ||
             !!options.materials.error,
         }}
-        title="Malzeme planı"
+        title={t("Malzeme planı")}
         open={editVersion !== undefined}
         onCancel={() => {
           if (!save.isPending) setEditVersion(undefined);
@@ -353,7 +342,7 @@ export function OrderMaterials({
               {
                 onSuccess: () => {
                   setEditVersion(undefined);
-                  notice.success("İşlem kaydedildi.");
+                  notice.success(t("İşlem kaydedildi."));
                 },
               },
             );
@@ -366,16 +355,16 @@ export function OrderMaterials({
                   <div className="inventory-form-row" key={f.key}>
                     <Form.Item
                       name={[f.name, "materialId"]}
-                      label="Malzeme veya kit"
+                      label={t("Malzeme veya kit")}
                       rules={[
                         {
                           required: true,
-                          message: "Bu alanı doldurun.",
+                          message: t("Bu alanı doldurun."),
                         },
                       ]}
                     >
                       <Select
-                        placeholder="Malzeme veya kit"
+                        placeholder={t("Malzeme veya kit")}
                         style={{ width: 230 }}
                         options={options.materials.data
                           ?.filter((m) => m.active)
@@ -394,7 +383,7 @@ export function OrderMaterials({
                       type="text"
                       danger
                       icon={<DeleteOutlined aria-hidden />}
-                      aria-label="Malzemeyi kaldır"
+                      aria-label={t("Malzemeyi kaldır")}
                       onClick={() => remove(f.name)}
                     />
                   </div>
@@ -404,7 +393,7 @@ export function OrderMaterials({
                   icon={<PlusOutlined aria-hidden />}
                   onClick={() => add({ quantity: 1 })}
                 >
-                  Malzeme ekle
+                  {t("Malzeme ekle")}
                 </Button>
               </Space>
             )}
@@ -414,8 +403,8 @@ export function OrderMaterials({
       <Modal
         className="inventory-modal"
         width={560}
-        okText="Kullanımı kaydet"
-        cancelText="Vazgeç"
+        okText={t("Kullanımı kaydet")}
+        cancelText={t("Vazgeç")}
         okButtonProps={{
           disabled:
             !vehicle ||
@@ -424,7 +413,7 @@ export function OrderMaterials({
             !!options.materials.error ||
             !["ASSIGNED", "IN_PROGRESS"].includes(status),
         }}
-        title="Araçtan malzeme kullan"
+        title={t("Araçtan malzeme kullan")}
         open={consuming}
         onCancel={() => {
           if (!consume.isPending) setConsuming(false);
@@ -447,22 +436,14 @@ export function OrderMaterials({
           <Alert
             showIcon
             type="warning"
-            title="Ekibin aktif araç deposu bulunamadı."
+            title={t("Ekibin aktif araç deposu bulunamadı.")}
           />
         )}
         {vehicle && (
           <p className="inventory-help">
-            Araç deposu:{" "}
+            {t("Araç deposu:")}{" "}
             <strong>
               {vehicle.code} · {vehicle.name}
-            </strong>
-          </p>
-        )}
-        {available !== undefined && (
-          <p className="inventory-help">
-            Mevcut stok:{" "}
-            <strong>
-              {numberText(available)} {unitLabels[selected?.unit ?? ""]}
             </strong>
           </p>
         )}
@@ -470,7 +451,9 @@ export function OrderMaterials({
           <Alert
             showIcon
             type="info"
-            title="Kit bileşenlerinin aktifliği ve yeterli stoğu kayıt sırasında birlikte doğrulanır."
+            title={t(
+              "Kit bileşenlerinin aktifliği ve yeterli stoğu kayıt sırasında birlikte doğrulanır.",
+            )}
           />
         )}
         <Form
@@ -480,12 +463,13 @@ export function OrderMaterials({
         >
           <Form.Item
             name="materialId"
-            label="Malzeme veya kit"
-            rules={[{ required: true, message: "Bu alanı doldurun." }]}
+            label={t("Malzeme veya kit")}
+            rules={[{ required: true, message: t("Bu alanı doldurun.") }]}
           >
             <Select
               showSearch
               optionFilterProp="label"
+              onChange={() => consumeForm.setFieldValue("quantity", undefined)}
               options={options.materials.data
                 ?.filter(
                   (m) =>
@@ -504,6 +488,12 @@ export function OrderMaterials({
           <QuantityField
             materials={options.materials.data}
             available={available}
+          />
+          <StockPreview
+            current={available}
+            quantity={consumed}
+            unit={selected?.unit}
+            operation="out"
           />
         </Form>
       </Modal>

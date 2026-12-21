@@ -1,6 +1,7 @@
+import { DeleteOutlined, EditOutlined, MoreOutlined } from "@ant-design/icons";
+import { Button, Modal, Popover, Space } from "antd";
 import { useState } from "react";
-import { Button, Popover, Space, Modal } from "antd";
-import { EditOutlined, DeleteOutlined, MoreOutlined } from "@ant-design/icons";
+import { useTranslation } from "../i18n/language";
 import type { Material, Warehouse } from "./api";
 type Row = Warehouse | Material;
 export function RecordActions({
@@ -14,18 +15,19 @@ export function RecordActions({
   remove: (id: number) => Promise<unknown>;
   busy: boolean;
 }) {
+  const t = useTranslation();
   const [open, setOpen] = useState(false);
   const [modal, context] = Modal.useModal();
   return (
     <div className="column-heading">
-      İşlem
+      {t("İşlem")}
       {context}
       <Popover
         trigger="click"
         placement="bottomRight"
         open={open}
         onOpenChange={setOpen}
-        title={row?.code ?? "İşlem"}
+        title={row?.code ?? t("İşlem")}
         content={
           row ? (
             <Space orientation="vertical">
@@ -38,7 +40,7 @@ export function RecordActions({
                   edit(row);
                 }}
               >
-                Düzenle
+                {t("Düzenle")}
               </Button>
               <Button
                 disabled={busy}
@@ -48,26 +50,26 @@ export function RecordActions({
                 onClick={() => {
                   setOpen(false);
                   modal.confirm({
-                    title: "Kayıt silinsin mi?",
+                    title: t("Kayıt silinsin mi?"),
                     content: row.code + " · " + row.name,
-                    okText: "Sil",
-                    cancelText: "Vazgeç",
+                    okText: t("Sil"),
+                    cancelText: t("Vazgeç"),
                     okButtonProps: { danger: true },
                     onOk: () => remove(row.id),
                   });
                 }}
               >
-                Sil
+                {t("Sil")}
               </Button>
             </Space>
           ) : (
-            <span>Önce işlem yapmak istediğiniz satırı seçin.</span>
+            <span>{t("Önce işlem yapmak istediğiniz satırı seçin.")}</span>
           )
         }
       >
         <Button
           className="column-menu-trigger"
-          aria-label="İşlem sütun menüsü"
+          aria-label={t("İşlem sütun menüsü")}
           aria-expanded={open}
           size="small"
           type="text"

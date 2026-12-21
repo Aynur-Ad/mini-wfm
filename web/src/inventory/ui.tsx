@@ -1,13 +1,16 @@
-import "./inventory.css";
-import { Form, InputNumber, Tooltip, Empty, Button } from "antd";
 import {
   CheckCircleOutlined,
   MinusCircleOutlined,
   ReloadOutlined,
 } from "@ant-design/icons";
-import { unitLabels } from "./api";
-import { quantityError, maximumQuantity } from "./policy";
+import { Alert, Button, Empty, Form, InputNumber, Tooltip } from "antd";
+import { apiErrorMessage } from "../api/http";
+import { useTranslation } from "../i18n/language";
+import "./inventory.css";
+import { useInventoryLabels } from "./labels";
+import { maximumQuantity, quantityError } from "./policy";
 export function StatusBadge({ active }: { active: boolean }) {
+  const t = useTranslation();
   return (
     <span
       className={
@@ -20,11 +23,12 @@ export function StatusBadge({ active }: { active: boolean }) {
       ) : (
         <MinusCircleOutlined aria-hidden />
       )}
-      {active ? "Aktif" : "Pasif"}
+      {active ? t("Aktif") : t("Pasif")}
     </span>
   );
 }
 export function StockBadge({ quantity }: { quantity: number }) {
+  const t = useTranslation();
   return (
     <span
       className={
@@ -37,7 +41,7 @@ export function StockBadge({ quantity }: { quantity: number }) {
       ) : (
         <MinusCircleOutlined aria-hidden />
       )}
-      {quantity > 0 ? "Stok mevcut" : "Tükendi"}
+      {quantity > 0 ? t("Stok mevcut") : t("Tükendi")}
     </span>
   );
 }
@@ -48,30 +52,33 @@ export function Truncate({ text }: { text?: string | null }) {
     </Tooltip>
   );
 }
-export function InventoryEmpty({
-  text = "Kayıt bulunamadı.",
-}: {
-  text?: string;
-}) {
-  return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={text} />;
+export function InventoryEmpty({ text }: { text?: string }) {
+  const t = useTranslation();
+  return (
+    <Empty
+      image={Empty.PRESENTED_IMAGE_SIMPLE}
+      description={text ?? t("Kayıt bulunamadı.")}
+    />
+  );
 }
 export function Refresh({
   loading,
   onClick,
-  label = "Yenile",
+  label,
 }: {
   loading: boolean;
   onClick: () => void;
   label?: string;
 }) {
+  const t = useTranslation();
   return (
     <Button
-      aria-label={label}
+      aria-label={label ?? t("Yenile")}
       icon={<ReloadOutlined aria-hidden />}
       loading={loading}
       onClick={onClick}
     >
-      Yenile
+      {t("Yenile")}
     </Button>
   );
 }
@@ -86,6 +93,8 @@ export function QuantityField({
   materials?: { id: number; unit: string }[];
   available?: number;
 }) {
+  const t = useTranslation();
+  const { unitLabels } = useInventoryLabels();
   return (
     <Form.Item noStyle shouldUpdate>
       {({ getFieldValue }) => {
@@ -95,14 +104,14 @@ export function QuantityField({
         return (
           <Form.Item
             name={name}
-            label="Miktar"
+            label={t("Miktar")}
             rules={[
-              { required: true, message: "Miktar girin." },
+              { required: true, message: t("Miktar girin.") },
               {
                 validator: async (_, value: unknown) => {
                   if (value == null) return;
                   const error = quantityError(value, unit, available);
-                  if (error) throw new Error(error);
+                  if (error) throw new Error(t(error));
                 },
               },
             ]}
@@ -110,15 +119,20 @@ export function QuantityField({
             <InputNumber
               style={{ width: "100%" }}
               min={unit === "PIECE" ? 1 : 0.01}
-              max={Math.min(maximumQuantity, available ?? maximumQuantity)}
+              max={maximumQuantity}
               precision={unit === "PIECE" ? 0 : 2}
               step={unit === "PIECE" ? 1 : 0.01}
               suffix={unitLabels[unit ?? ""]}
-              placeholder="Miktar girin"
+              placeholder={t("Miktar girin")}
             />
           </Form.Item>
         );
       }}
     </Form.Item>
   );
+}
+export function InventoryError({ error }: { error: unknown }) {
+  return error ? (
+    <Alert showIcon type="error" title={apiErrorMessage(error)} />
+  ) : null;
 }

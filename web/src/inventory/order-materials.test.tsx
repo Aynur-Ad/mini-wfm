@@ -61,7 +61,9 @@ function setup() {
 it("atanmamış emirde dolu plan için bile kaynak sorgusu göndermez", async () => {
   setup();
   await screen.findByText("K1 · Kablo");
-  const button = screen.getByRole("button", { name: /Kaynakları bul/ });
+  const button = screen.getByRole("button", {
+    name: /Eksik malzemeleri nereden alabilirim/,
+  });
   expect(button.hasAttribute("disabled")).toBe(true);
   fireEvent.click(button);
   expect(http.get).not.toHaveBeenCalledWith(

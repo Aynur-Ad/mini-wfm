@@ -310,3 +310,29 @@
     flex-wrap: wrap;
   }
 }
+
+.inventory-preview {
+  margin-block: 0 16px;
+  padding: 12px;
+  background: #eef7f5;
+  color: #134e4a;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.inventory-preview > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.inventory-preview > div + div {
+  margin-top: 8px;
+}
+
+.inventory-section .inventory-toolbar > .ant-btn {
+  max-width: 100%;
+  height: auto;
+  min-height: 36px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

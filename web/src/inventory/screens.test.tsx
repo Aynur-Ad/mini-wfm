@@ -11,7 +11,12 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ConfigProvider } from "antd";
-import { InventoryList, WarehouseDetail, MovementsPage } from "./pages";
+import {
+  MaterialDetail,
+  InventoryList,
+  WarehouseDetail,
+  MovementsPage,
+} from "./pages";
 import { http } from "../api/http";
 vi.mock("../auth/use-session", () => ({
   useSession: () => ({ account: { data: { id: 1, role: "ADMIN" } } }),
@@ -111,6 +116,10 @@ function setup(path: string) {
               path="/inventory/warehouses/:id"
               element={<WarehouseDetail />}
             />
+            <Route
+              path="/inventory/materials/:id"
+              element={<MaterialDetail />}
+            />
             <Route path="/inventory/movements" element={<MovementsPage />} />
           </Routes>
         </MemoryRouter>
@@ -168,6 +177,7 @@ it("stock out excludes unusable materials and refreshes after saving", async () 
     within(dialog).getByRole("spinbutton", { name: "Miktar" }),
     "3.5",
   );
+  expect(within(dialog).getByText("1,5 metre")).toBeTruthy();
   fireEvent.change(within(dialog).getByRole("textbox", { name: "Not" }), {
     target: { value: "Saha teslimi" },
   });
@@ -284,4 +294,50 @@ it("boş alana veya Seçimi temizle düğmesine tıklamak filtreleri değiştirm
   await user.click(screen.getByRole("button", { name: "Seçimi temizle" }));
   expect(radio.checked).toBe(false);
   expect(screen.getByDisplayValue("depo")).toBeTruthy();
+});
+
+it("kit ağacını tek detay isteğiyle gösterir ve miktarları çarpar", async () => {
+  const tree = [
+    {
+      id: 7,
+      code: "SET",
+      unit: "PIECE",
+      components: [{ componentId: 8, quantity: 2 }],
+    },
+    {
+      id: 8,
+      code: "ALT",
+      unit: "PIECE",
+      components: [{ componentId: 1, quantity: 1.5 }],
+    },
+    { ...materials[0], components: [] },
+  ];
+  vi.mocked(http.get).mockImplementation(async (url) => {
+    if (url === "/materials/7")
+      return {
+        data: {
+          ...tree[0],
+          name: "Test seti",
+          isKit: true,
+          active: true,
+          substitutes: [],
+          tree,
+        },
+      };
+    if (url.endsWith("/bom")) return { data: { leaves: [] } };
+    if (url.endsWith("/impact"))
+      return { data: { kits: [], workOrders: [], totalQuantity: 0 } };
+    return { data: { data: [], total: 0 } };
+  });
+  setup("/inventory/materials/7");
+  expect(await screen.findByText("KABLO · 3 metre")).toBeTruthy();
+  expect(screen.getByRole("tab", { name: "İçerik" })).toBeTruthy();
+  expect(screen.getByRole("tab", { name: "Muadiller" })).toBeTruthy();
+  expect(screen.getByRole("tab", { name: "Etki" })).toBeTruthy();
+  expect(
+    vi
+      .mocked(http.get)
+      .mock.calls.map(([url]) => url)
+      .filter((url) => /^\/materials\/\d+$/.test(url)),
+  ).toEqual(["/materials/7"]);
 });
