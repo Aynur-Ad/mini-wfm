@@ -1,8 +1,11 @@
 import { lazy, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Skeleton } from "antd";
+import { Alert, Button, Skeleton } from "antd";
 import {
   ArrowUpOutlined,
+  ReloadOutlined,
+  ThunderboltOutlined,
+  UserAddOutlined,
   ClockCircleOutlined,
   CheckCircleOutlined,
   ScheduleOutlined,
@@ -21,6 +24,8 @@ const Charts = lazy(() =>
     default: module.DashboardCharts,
   })),
 );
+const openOrders =
+  "/work-orders?status=OPEN&status=ASSIGNED&status=IN_PROGRESS";
 export function HomePage() {
   const t = useTranslation(),
     language = useLanguage(),
@@ -41,7 +46,7 @@ export function HomePage() {
         {
           label: t("Açık iş emri"),
           value: data.openWorkOrders,
-          to: "/work-orders?status=OPEN&status=ASSIGNED&status=IN_PROGRESS",
+          to: openOrders,
           icon: <ScheduleOutlined />,
         },
         {
@@ -49,13 +54,27 @@ export function HomePage() {
           value: data.overdueWorkOrders,
           to: "/work-orders?overdue=true",
           icon: <ClockCircleOutlined />,
-          late: true,
+          tone: "late",
+        },
+        {
+          label: t("Acil açık işler"),
+          value: data.urgentOpenWorkOrders,
+          to: openOrders + "&priority=URGENT",
+          icon: <ThunderboltOutlined />,
+          tone: "urgent",
+        },
+        {
+          label: t("Atanmamış işler"),
+          value: data.unassignedOpenWorkOrders,
+          to: openOrders + "&teamId=none",
+          icon: <UserAddOutlined />,
         },
         {
           label: t("Bugün tamamlanan"),
           value: data.completedToday,
           to: `/work-orders?status=COMPLETED&completedOn=${day}`,
           icon: <CheckCircleOutlined />,
+          tone: "done",
         },
         {
           label: t("Bugün vardiyada"),
@@ -79,10 +98,11 @@ export function HomePage() {
     : [];
   return (
     <DashboardPage
+      now={now}
       summary={
         <>
           {data && (
-            <p className="home-last-update">
+            <div className="home-last-update">
               <time dateTime={data.generatedAt}>
                 {t("Son güncelleme: {time} ({minutes} dk önce)", {
                   time: new Intl.DateTimeFormat(language, {
@@ -97,13 +117,43 @@ export function HomePage() {
                   ),
                 })}
               </time>
-            </p>
+              <Button
+                size="small"
+                icon={<ReloadOutlined aria-hidden />}
+                loading={query.isFetching}
+                onClick={() => void query.refetch()}
+              >
+                {t("Yenile")}
+              </Button>
+            </div>
+          )}
+          {data && day && day !== homeDay(new Date(now).toISOString()) && (
+            <Alert
+              type="warning"
+              showIcon
+              title={t(
+                "Özet {day} tarihine ait. Günlük kartlar bu tarihi gösteriyor.",
+                {
+                  day: new Intl.DateTimeFormat(language, {
+                    dateStyle: "long",
+                    timeZone: "Europe/Istanbul",
+                  }).format(new Date(data.generatedAt)),
+                },
+              )}
+            />
           )}
           {query.isError && (
             <Alert
               type="error"
               showIcon
               title={t("Ana sayfa özeti yüklenemedi")}
+              action={
+                !data ? (
+                  <Button onClick={() => void query.refetch()}>
+                    {t("Yenile")}
+                  </Button>
+                ) : undefined
+              }
               description={
                 data ? t("Son alınan özet gösteriliyor.") : undefined
               }
@@ -115,7 +165,7 @@ export function HomePage() {
               role="status"
               aria-label={t("Ana sayfa özeti yükleniyor")}
             >
-              {Array.from({ length: 6 }, (_, i) => (
+              {Array.from({ length: 8 }, (_, i) => (
                 <div className="metric home-summary-card" key={i}>
                   <Skeleton active paragraph={{ rows: 1 }} />
                 </div>
@@ -127,7 +177,7 @@ export function HomePage() {
                 <div className="metric-grid home-summary-grid">
                   {cards.map((card) => (
                     <ReturnLink
-                      className={`metric home-summary-card${card.late ? " is-late" : ""}`}
+                      className={`metric home-summary-card${card.tone ? " is-" + card.tone : ""}`}
                       key={card.label}
                       to={card.to}
                     >

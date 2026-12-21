@@ -7,6 +7,8 @@ import type { RedisService } from '../common/redis/redis.service.js';
 const summary = {
   openWorkOrders: 3,
   overdueWorkOrders: 2,
+  urgentOpenWorkOrders: 1,
+  unassignedOpenWorkOrders: 1,
   completedToday: 1,
   staffOnShiftToday: { count: 2, totalActive: 4 },
   pendingLeaves: 0,
@@ -63,4 +65,16 @@ it('Redis kapalıysa özet yine döner', async () => {
   s.redis.get.mockRejectedValue(new Error('offline'));
   s.redis.set.mockRejectedValue(new Error('offline'));
   expect(await s.service.summary()).toEqual(summary);
+});
+it('yeni sayaçları içermeyen eski özeti bir kez yeniden hesaplar', async () => {
+  const s = setup(
+    JSON.stringify({
+      ...summary,
+      urgentOpenWorkOrders: undefined,
+      unassignedOpenWorkOrders: undefined,
+    }),
+  );
+  expect(await s.service.summary()).toEqual(summary);
+  expect(s.send).toHaveBeenCalledTimes(1);
+  expect(s.redis.set).toHaveBeenCalledOnce();
 });

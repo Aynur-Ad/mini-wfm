@@ -14,6 +14,8 @@ vi.mock("@ant-design/charts", () => ({
 const summary: DashboardSummary = {
   openWorkOrders: 0,
   overdueWorkOrders: 0,
+  urgentOpenWorkOrders: 0,
+  unassignedOpenWorkOrders: 0,
   completedToday: 0,
   staffOnShiftToday: { count: 0, totalActive: 0 },
   pendingLeaves: 0,
@@ -71,4 +73,21 @@ it("son yedi günün sıfırlarını korur, ekip sayıları ve filtreli bağlant
     { team: "Batı (#7)", type: "Açık iş emri", count: 3 },
     { team: "Batı (#7)", type: "Geciken", count: 2 },
   ]);
+});
+it("en fazla geciken ekibi önce gösterir ve ilk grafiği beş ekiple sınırlar", () => {
+  const byTeam = Array.from({ length: 7 }, (_, i) => ({
+    teamId: i + 1,
+    teamName: "Saha",
+    openWorkOrders: 10,
+    overdueWorkOrders: i,
+  }));
+  render(
+    <MemoryRouter>
+      <DashboardCharts summary={{ ...summary, byTeam }} />
+    </MemoryRouter>,
+  );
+  const rows = JSON.parse(screen.getByTestId("team-chart").textContent!);
+  expect(rows).toHaveLength(10);
+  expect(rows[0].team).toBe("Saha (#7)");
+  expect(byTeam[0].teamId).toBe(1);
 });

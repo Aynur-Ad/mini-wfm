@@ -1,6 +1,8 @@
 export interface DashboardSummary {
   openWorkOrders: number;
   overdueWorkOrders: number;
+  urgentOpenWorkOrders: number;
+  unassignedOpenWorkOrders: number;
   completedToday: number;
   staffOnShiftToday: { count: number; totalActive: number };
   pendingLeaves: number;
@@ -23,6 +25,8 @@ export function isDashboardSummary(value: unknown): value is DashboardSummary {
     [
       s.openWorkOrders,
       s.overdueWorkOrders,
+      s.urgentOpenWorkOrders,
+      s.unassignedOpenWorkOrders,
       s.completedToday,
       s.pendingLeaves,
       s.onLeaveToday,
