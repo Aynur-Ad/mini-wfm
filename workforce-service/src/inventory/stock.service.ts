@@ -1,3 +1,4 @@
+import { inventoryColumns } from './list-columns.js';
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { EntityManager } from 'typeorm';
@@ -16,6 +17,7 @@ export interface StockChange {
 export interface MovementQuery {
   page?: number;
   limit?: number;
+  table?: string;
   warehouseId?: number;
   materialId?: number;
   type?: string;
@@ -136,6 +138,7 @@ export class StockService {
     q: {
       page?: number;
       limit?: number;
+      table?: string;
       search?: string;
       hideZero?: boolean;
     } = {},
@@ -145,13 +148,20 @@ export class StockService {
     await this.definitions.findWarehouse(id);
     return this.db.transaction('REPEATABLE READ', async (m) => {
       const where = `WHERE s.warehouse_id=$1 AND ($2::text IS NULL OR m.code ILIKE '%'||$2||'%' OR m.name ILIKE '%'||$2||'%') AND (NOT $3::boolean OR s.quantity>0)`,
-        args = [id, q.search ?? null, q.hideZero ?? false];
+        filter = inventoryColumns(
+          'stock',
+          q.table,
+          [id, q.search ?? null, q.hideZero ?? false],
+          'm.code,m.id',
+          'm.id',
+        ),
+        args = filter.args;
       const [count] = await m.query(
-        `SELECT count(*)::int total FROM workforce.stock s JOIN workforce.material m ON m.id=s.material_id ${where}`,
+        `SELECT count(*)::int total FROM workforce.stock s JOIN workforce.material m ON m.id=s.material_id ${where}${filter.extra}`,
         args,
       );
       const data = await m.query(
-        `SELECT m.id AS "materialId",m.code,m.name,m.unit,s.quantity::float AS quantity,s.version FROM workforce.stock s JOIN workforce.material m ON m.id=s.material_id ${where} ORDER BY m.code,m.id LIMIT $4 OFFSET $5`,
+        `SELECT m.id AS "materialId",m.code,m.name,m.unit,s.quantity::float AS quantity,s.version FROM workforce.stock s JOIN workforce.material m ON m.id=s.material_id ${where}${filter.extra} ORDER BY ${filter.order} ${filter.paging}`,
         [...args, limit, (page - 1) * limit],
       );
       return { data, total: count.total, page, limit };
@@ -173,20 +183,28 @@ export class StockService {
         bad(400, 'Geçersiz tarih');
     if (q.from && q.to && q.from > q.to) bad(400, 'Geçersiz tarih aralığı');
     return this.db.transaction('REPEATABLE READ', async (m) => {
-      const args = [
-        q.warehouseId ?? null,
-        q.materialId ?? null,
-        q.type ?? null,
-        q.from ?? null,
-        q.to ?? null,
-      ];
+      const filter = inventoryColumns(
+          'movements',
+          q.table,
+          [
+            q.warehouseId ?? null,
+            q.materialId ?? null,
+            q.type ?? null,
+            q.from ?? null,
+            q.to ?? null,
+          ],
+          's.created_at DESC,s.id DESC',
+          's.id',
+        ),
+        args = filter.args;
+      const source = `FROM workforce.stock_movement s JOIN workforce.material m ON m.id=s.material_id JOIN workforce.account a ON a.id=s.actor_id LEFT JOIN workforce.warehouse w ON w.id=s.from_warehouse_id LEFT JOIN workforce.warehouse v ON v.id=s.to_warehouse_id`;
       const where = `WHERE ($1::int IS NULL OR s.from_warehouse_id=$1 OR s.to_warehouse_id=$1) AND ($2::int IS NULL OR s.material_id=$2) AND ($3::text IS NULL OR s.type=$3) AND ($4::date IS NULL OR s.created_at>=($4::date::timestamp AT TIME ZONE 'Europe/Istanbul')) AND ($5::date IS NULL OR s.created_at<(($5::date+1)::timestamp AT TIME ZONE 'Europe/Istanbul'))`;
       const [count] = await m.query(
-        `SELECT count(*)::int total FROM workforce.stock_movement s ${where}`,
+        `SELECT count(*)::int total ${source} ${where}${filter.extra}`,
         args,
       );
       const data = await m.query(
-        `SELECT s.id,s.type,s.material_id AS "materialId",m.code AS "materialCode",m.unit,s.from_warehouse_id AS "fromWarehouseId",w.code AS "fromCode",s.to_warehouse_id AS "toWarehouseId",v.code AS "toCode",s.quantity::float AS quantity,s.note,s.work_order_id AS "workOrderId",s.created_at AS "createdAt",a.username AS "actorName" FROM workforce.stock_movement s JOIN workforce.material m ON m.id=s.material_id JOIN workforce.account a ON a.id=s.actor_id LEFT JOIN workforce.warehouse w ON w.id=s.from_warehouse_id LEFT JOIN workforce.warehouse v ON v.id=s.to_warehouse_id ${where} ORDER BY s.created_at DESC,s.id DESC LIMIT $6 OFFSET $7`,
+        `SELECT s.id,s.type,s.material_id AS "materialId",m.code AS "materialCode",m.unit,s.from_warehouse_id AS "fromWarehouseId",w.code AS "fromCode",s.to_warehouse_id AS "toWarehouseId",v.code AS "toCode",s.quantity::float AS quantity,s.note,s.work_order_id AS "workOrderId",s.created_at AS "createdAt",a.username AS "actorName" ${source} ${where}${filter.extra} ORDER BY ${filter.order} ${filter.paging}`,
         [...args, limit, (page - 1) * limit],
       );
       return { data, total: count.total, page, limit };

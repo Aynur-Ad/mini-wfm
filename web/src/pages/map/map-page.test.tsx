@@ -459,3 +459,24 @@ describe("map page with Leaflet", () => {
     view.unmount();
   });
 });
+
+it("dar ekranda filtreler kapalı başlar ve açıklama düğmeden açılır", async () => {
+  const media = window.matchMedia("test");
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+    ...media,
+    matches: query.includes("max-width: 900px"),
+  }));
+  getMap.mockResolvedValue({ items: [], truncated: false });
+  setup();
+  const user = userEvent.setup();
+  const expand = screen.getByRole("button", {
+    name: "Harita filtrelerini genişlet",
+  });
+  expect(expand.getAttribute("aria-expanded")).toBe("false");
+  await user.click(expand);
+  expect(screen.getByRole("group", { name: "Harita filtreleri" })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Harita açıklaması" }));
+  expect(
+    await screen.findByRole("complementary", { name: "Harita açıklaması" }),
+  ).toBeTruthy();
+});

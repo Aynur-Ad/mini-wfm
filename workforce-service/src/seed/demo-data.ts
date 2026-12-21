@@ -6,18 +6,21 @@ import {
 export const DEMO_TITLE_PREFIX = '[DEMO MWFM-47] ';
 export const DEMO_CODE_PREFIX = 'D47-';
 export const DEMO_BATCH_SIZE = 500;
+// Kıyıdaki meydanlar yerine ilçelerin iç kesimlerinde dar demo alanları.
 export const ISTANBUL_CENTERS = [
-  { name: 'Beyoğlu', lat: 41.037, lng: 28.9857 },
-  { name: 'Kadıköy', lat: 40.991, lng: 29.027 },
-  { name: 'Üsküdar', lat: 41.026, lng: 29.015 },
-  { name: 'Beşiktaş', lat: 41.043, lng: 29.007 },
-  { name: 'Şişli', lat: 41.061, lng: 28.987 },
-  { name: 'Fatih', lat: 41.019, lng: 28.949 },
-  { name: 'Bakırköy', lat: 40.979, lng: 28.872 },
-  { name: 'Ataşehir', lat: 40.984, lng: 29.127 },
-  { name: 'Maltepe', lat: 40.935, lng: 29.132 },
-  { name: 'Sarıyer', lat: 41.167, lng: 29.057 },
+  { name: 'Beyoğlu', lat: 41.0415, lng: 28.9776 },
+  { name: 'Kadıköy', lat: 40.993, lng: 29.048 },
+  { name: 'Üsküdar', lat: 41.022, lng: 29.035 },
+  { name: 'Beşiktaş', lat: 41.056, lng: 29.006 },
+  { name: 'Şişli', lat: 41.063, lng: 28.99 },
+  { name: 'Fatih', lat: 41.014, lng: 28.943 },
+  { name: 'Bakırköy', lat: 40.982, lng: 28.87 },
+  { name: 'Ataşehir', lat: 40.986, lng: 29.124 },
+  { name: 'Maltepe', lat: 40.941, lng: 29.139 },
+  { name: 'Sarıyer', lat: 41.168, lng: 29.045 },
 ] as const;
+
+export const DEMO_RADIUS_M = 450;
 
 export function parseDemoArgs(args: string[]): {
   count: number;
@@ -53,13 +56,13 @@ export function parseDemoArgs(args: string[]): {
 
 // Büyük çember üzerinde hedef nokta: düzlem yaklaşımı yerine mesafeyi metreyle hesaplar.
 // PostGIS geography varsayılan olarak WGS84 elipsoidini kullanır.
-// Küre/elipsoid farkı ve 6 haneli yuvarlama için 20 metre pay bırakılır.
+
 export function randomLocation(
   center: { lat: number; lng: number },
   random: () => number = Math.random,
 ) {
   const angle = random() * 2 * Math.PI;
-  const distance = (Math.sqrt(random()) * 2980) / 6371008.8;
+  const distance = (Math.sqrt(random()) * DEMO_RADIUS_M) / 6371008.8;
   const lat1 = (center.lat * Math.PI) / 180;
   const lng1 = (center.lng * Math.PI) / 180;
   const lat2 = Math.asin(

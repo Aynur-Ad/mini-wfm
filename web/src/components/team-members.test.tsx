@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ConfigProvider } from "antd";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { TeamsPage } from "../pages/teams-page";
 import { TeamDetailPage } from "../pages/team-detail-page";
 import { WorkforceUsersPage } from "../pages/workforce-users-page";
 import type {
@@ -33,7 +34,8 @@ vi.mock("../api/teams.api", () => api);
 vi.mock("../api/workforce-users.api", () => api);
 
 vi.mock("../api/team-options.api", () => ({
-  getTeamOptions: async () => teams.map(({ id, name, isActive }) => ({ id, name, isActive })),
+  getTeamOptions: async () =>
+    teams.map(({ id, name, isActive }) => ({ id, name, isActive })),
 }));
 
 let teams: Team[];
@@ -171,9 +173,9 @@ beforeEach(() => {
           ),
       );
       return structuredClone({
-        data: filtered.slice((page - 1) * limit, page * limit).map((p) =>
-          params.table ? { ...p, planned: false } : p,
-        ),
+        data: filtered
+          .slice((page - 1) * limit, page * limit)
+          .map((p) => (params.table ? { ...p, planned: false } : p)),
         total: filtered.length,
         page,
         limit,
@@ -549,8 +551,14 @@ describe("Ekip üyeleri ekranı", () => {
   it("personel profilindeki ad değişikliği üyeler tablosuna da yansır", async () => {
     const { user } = renderPage({ peopleList: true });
     await within(screen.getByTestId("people-list")).findByText("Eren Kaya");
+    await user.click(within(peopleRow(13)).getByRole("radio"));
     await user.click(
-      within(peopleRow(13)).getByRole("button", { name: /Düzenle$/ }),
+      screen.getByRole("button", { name: "İşlemler sütun menüsü" }),
+    );
+    await user.click(
+      await within(
+        await screen.findByRole("group", { name: "Eren Kaya (P13)" }),
+      ).findByRole("button", { name: "Düzenle" }),
     );
     const dialog = await screen.findByRole("dialog");
     const input = within(dialog).getByLabelText("Ad");
@@ -563,11 +571,14 @@ describe("Ekip üyeleri ekranı", () => {
   it("personel kaydı silinince üyeler tablosundaki satır da kalkar", async () => {
     const { user } = renderPage({ peopleList: true });
     await within(screen.getByTestId("people-list")).findByText("Eren Kaya");
+    await user.click(within(peopleRow(13)).getByRole("radio"));
     await user.click(
-      within(peopleRow(13)).getByRole("button", { name: /Sil$/ }),
+      screen.getByRole("button", { name: "İşlemler sütun menüsü" }),
     );
-    await screen.findByText("Personeli silmek istediğinize emin misiniz?");
-    await user.click(screen.getAllByRole("button", { name: /Sil$/ }).at(-1)!);
+    await user.click(await screen.findByRole("button", { name: "Sil" }));
+    const confirmation = await screen.findByRole("dialog");
+    expect(within(confirmation).getByText("Eren Kaya (P13)")).toBeTruthy();
+    await user.click(within(confirmation).getByRole("button", { name: "Sil" }));
     await waitFor(() =>
       expect(within(region()).queryByText("Eren Kaya")).toBeNull(),
     );
@@ -627,4 +638,35 @@ it("salt okunur oturumda ekip ve personel değişikliklerini gizler", async () =
   } finally {
     permission.canManagePeople = true;
   }
+});
+
+it("ekip işlemleri tek menüde seçilen ekip için açılır ve silme iptal edilebilir", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  api.getTeams.mockResolvedValue({ data: teams, page: 1, total: 2, limit: 10 });
+  const user = userEvent.setup();
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <TeamsPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  const radio = await screen.findByRole("radio", {
+    name: "Saha Ekibi kaydını seç",
+  });
+  const menu = screen.getByRole("button", { name: "İşlemler sütun menüsü" });
+  expect(screen.queryByRole("button", { name: "Düzenle" })).toBeNull();
+  await user.click(radio);
+  await user.click(screen.getByRole("button", { name: "Seçimi temizle" }));
+  expect((radio as HTMLInputElement).checked).toBe(false);
+  await user.click(radio);
+  await user.click(menu);
+  const group = await screen.findByRole("group", { name: "Saha Ekibi" });
+  await user.click(within(group).getByRole("button", { name: "Sil" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByText("Saha Ekibi")).toBeTruthy();
+  await user.click(within(dialog).getByRole("button", { name: "Vazgeç" }));
+  expect(api.deleteTeam).not.toHaveBeenCalled();
 });

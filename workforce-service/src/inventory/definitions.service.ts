@@ -1,3 +1,4 @@
+import { inventoryColumns } from './list-columns.js';
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { EntityManager } from 'typeorm';
@@ -40,6 +41,7 @@ export class DefinitionsService {
     q: {
       page?: number;
       limit?: number;
+      table?: string;
       search?: string;
       active?: boolean;
     } = {},
@@ -49,13 +51,20 @@ export class DefinitionsService {
       fields = kind === 'warehouses' ? wh : mat;
     return this.db.transaction('REPEATABLE READ', async (m) => {
       const where = `WHERE ($1::text IS NULL OR code ILIKE '%'||$1||'%' OR name ILIKE '%'||$1||'%') AND ($2::boolean IS NULL OR active=$2)`,
-        params = [q.search ?? null, q.active ?? null];
+        filter = inventoryColumns(
+          kind,
+          q.table,
+          [q.search ?? null, q.active ?? null],
+          'code,id',
+          'id',
+        ),
+        params = filter.args;
       const [count] = await m.query(
-        `SELECT count(*)::int total FROM workforce.${table} ${where}`,
+        `SELECT count(*)::int total FROM workforce.${table} ${where}${filter.extra}`,
         params,
       );
       const data = await m.query(
-        `SELECT ${fields} FROM workforce.${table} ${where} ORDER BY code,id LIMIT $3 OFFSET $4`,
+        `SELECT ${fields} FROM workforce.${table} ${where}${filter.extra} ORDER BY ${filter.order} ${filter.paging}`,
         [...params, limit, (page - 1) * limit],
       );
       return { data, total: count.total, page, limit };

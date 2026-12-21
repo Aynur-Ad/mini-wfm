@@ -1,3 +1,4 @@
+import { useDirectoryActions } from "../hooks/use-directory-actions";
 import { PageHeader } from "../components/page-header";
 import dayjs from "dayjs";
 import { useTeamOptions, usePeoplePage } from "../hooks/use-list-page";
@@ -17,7 +18,6 @@ import {
   DatePicker,
   Button,
   Input,
-  Popconfirm,
   Select,
   Space,
   Switch,
@@ -27,8 +27,6 @@ import {
 } from "antd";
 import type { TableColumnsType } from "antd";
 import {
-  DeleteOutlined,
-  EditOutlined,
   UploadOutlined,
   PlusOutlined,
   SearchOutlined,
@@ -84,58 +82,6 @@ function PersonStatus({
   );
 }
 
-function PersonActions({
-  person,
-  onEdit,
-  onDeleted,
-}: {
-  person: WorkforceUser;
-  onEdit: (person: WorkforceUser) => void;
-  onDeleted: () => void;
-}) {
-  const t = useTranslation();
-  const mutation = useDeleteWorkforceUser();
-  const remove = async () => {
-    try {
-      await mutation.mutateAsync(person.id);
-      onDeleted();
-    } catch {
-      // Hata durumunda satır silinmez; ortak istemci mesajı gösterir.
-    }
-  };
-  return (
-    <>
-      <Space size="small">
-        <Button
-          type="text"
-          icon={<EditOutlined />}
-          disabled={mutation.isPending}
-          onClick={() => onEdit(person)}
-        >
-          {t("Düzenle")}
-        </Button>
-        <Popconfirm
-          title={t("Personeli silmek istediğinize emin misiniz?")}
-          description={`${person.firstName} ${person.lastName} (${person.registrationNumber})`}
-          okText={t("Sil")}
-          cancelText={t("Vazgeç")}
-          okButtonProps={{ danger: true, loading: mutation.isPending }}
-          onConfirm={remove}
-        >
-          <Button
-            type="text"
-            danger
-            icon={<DeleteOutlined />}
-            loading={mutation.isPending}
-          >
-            {t("Sil")}
-          </Button>
-        </Popconfirm>
-      </Space>
-    </>
-  );
-}
-
 export function WorkforceUsersPage() {
   const density = useListDensity();
   const t = useTranslation();
@@ -176,10 +122,23 @@ export function WorkforceUsersPage() {
     setModalOpen(false);
     setEditingPerson(null);
   };
-  const afterDelete = () => {
-    void messageApi.success(t("Personel başarıyla silindi"));
-  };
-
+  const deletion = useDeleteWorkforceUser();
+  const actions = useDirectoryActions<WorkforceUser>({
+    rows: table.rows,
+    label: (row) =>
+      `${row.firstName} ${row.lastName} (${row.registrationNumber})`,
+    edit: openEdit,
+    remove: async (id) => {
+      try {
+        await deletion.mutateAsync(id);
+        void messageApi.success(t("Personel başarıyla silindi"));
+      } catch {
+        // API hatasını ortak istemci gösterir.
+      }
+    },
+    busy: deletion.isPending || isFetching,
+    confirmation: t("Personeli silmek istediğinize emin misiniz?"),
+  });
   const columns: TableColumnsType<WorkforceUser> = [
     {
       title: t("Sicil No"),
@@ -255,17 +214,7 @@ export function WorkforceUsersPage() {
       key: "createdAt",
       render: (_, person) => dayjs(person.createdAt).format("DD.MM.YYYY"),
     },
-    {
-      title: t("İşlemler"),
-      key: "actions",
-      render: (_value: unknown, person: WorkforceUser) => (
-        <PersonActions
-          person={person}
-          onEdit={openEdit}
-          onDeleted={afterDelete}
-        />
-      ),
-    },
+    ...(canManagePeople ? [actions.column] : []),
   ];
 
   return (
@@ -274,6 +223,7 @@ export function WorkforceUsersPage() {
       aria-labelledby="people-list-title"
     >
       {contextHolder}
+      {canManagePeople && actions.holder}
       <PageHeader
         title={t("Personeller")}
         id="people-list-title"
@@ -364,6 +314,7 @@ export function WorkforceUsersPage() {
             }}
           />
         </div>
+        {canManagePeople && actions.clearButton}
         {table.active && (
           <Button onClick={table.clear}>{t("Filtreleri temizle")}</Button>
         )}
@@ -397,11 +348,12 @@ export function WorkforceUsersPage() {
           size={density.compact ? "small" : "middle"}
           title={() => <ListToolbar total={records.data?.total} {...density} />}
           rowKey="id"
-          columns={table.decorate(
-            canManagePeople
-              ? columns
-              : columns.filter(({ key }) => key !== "actions"),
-          )}
+          columns={table.decorate(columns)}
+          rowClassName={(row) =>
+            canManagePeople && row.id === actions.selectedId
+              ? "ant-table-row-selected"
+              : ""
+          }
           dataSource={table.rows}
           loading={isFetching}
           locale={{ emptyText: t("Kayıt bulunamadı") }}

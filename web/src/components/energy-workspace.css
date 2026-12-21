@@ -165,3 +165,28 @@
 .nav-flyout-content[hidden] {
   display: none;
 }
+
+/* Dar ekranda hesap menüsü avatar ve erişilebilir adıyla kullanılabilir. */
+@media (max-width: 560px) {
+  .workspace-layout .workspace-main .workspace-header {
+    padding-inline: 6px;
+    gap: 0;
+    justify-content: center;
+  }
+  .workspace-layout .workspace-header .workspace-header-visual,
+  .workspace-layout .workspace-header .account-details,
+  .workspace-layout .workspace-header .account-identity .anticon-down {
+    display: none;
+  }
+  .workspace-layout .workspace-header .workspace-account {
+    padding: 4px;
+    gap: 5px;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .workspace-layout .workspace-header .account-identity {
+    padding-inline: 3px;
+    gap: 0;
+  }
+}

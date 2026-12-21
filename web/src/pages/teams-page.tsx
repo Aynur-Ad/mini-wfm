@@ -1,3 +1,4 @@
+import { useDirectoryActions } from "../hooks/use-directory-actions";
 import { PageHeader } from "../components/page-header";
 import { useTeamOptions, useTeamPage } from "../hooks/use-list-page";
 import { useDirectoryTable } from "../hooks/use-directory-table";
@@ -15,7 +16,6 @@ import {
   Alert,
   Button,
   Input,
-  Popconfirm,
   Select,
   Space,
   Switch,
@@ -24,12 +24,7 @@ import {
   message,
 } from "antd";
 import type { TableColumnsType } from "antd";
-import {
-  DeleteOutlined,
-  EditOutlined,
-  PlusOutlined,
-  SearchOutlined,
-} from "@ant-design/icons";
+import { PlusOutlined, SearchOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { TeamFormModal } from "../components/team-form-modal";
 import { useDeleteTeam, useUpdateTeam } from "../hooks/use-teams";
@@ -95,7 +90,6 @@ export function TeamsPage() {
     }
   };
 
-  // Popconfirm onaylandığında ekibi siler
   const handleDeleteTeam = async (id: number) => {
     try {
       await deleteTeamMutation.mutateAsync(id);
@@ -105,6 +99,14 @@ export function TeamsPage() {
     }
   };
 
+  const actions = useDirectoryActions<Team>({
+    rows: table.rows,
+    label: (row) => row.name,
+    edit: handleOpenEditModal,
+    remove: handleDeleteTeam,
+    busy: deleteTeamMutation.isPending || isFetching,
+    confirmation: t("Ekibi silmek istediğinize emin misiniz?"),
+  });
   const columns: TableColumnsType<Team> = [
     {
       title: t("Ekip Adı"),
@@ -169,43 +171,7 @@ export function TeamsPage() {
       key: "createdAt",
       render: (createdAt: string) => dayjs(createdAt).format(dateTimeFormat()),
     },
-    {
-      title: t("İşlemler"),
-      key: "actions",
-      render: (_: unknown, record: Team) => {
-        const isRowDeleting =
-          deleteTeamMutation.isPending &&
-          deleteTeamMutation.variables === record.id;
-
-        return (
-          <Space size="small">
-            <Button
-              type="text"
-              icon={<EditOutlined />}
-              onClick={() => handleOpenEditModal(record)}
-            >
-              {t("Düzenle")}
-            </Button>
-            <Popconfirm
-              title={t("Ekibi silmek istediğinize emin misiniz?")}
-              okText={t("Sil")}
-              cancelText={t("Vazgeç")}
-              okButtonProps={{ danger: true, loading: isRowDeleting }}
-              onConfirm={() => handleDeleteTeam(record.id)}
-            >
-              <Button
-                type="text"
-                danger
-                icon={<DeleteOutlined />}
-                loading={isRowDeleting}
-              >
-                {t("Sil")}
-              </Button>
-            </Popconfirm>
-          </Space>
-        );
-      },
-    },
+    ...(canManagePeople ? [actions.column] : []),
   ];
 
   return (
@@ -213,6 +179,7 @@ export function TeamsPage() {
       className="workspace-list-page directory-page"
       aria-labelledby="team-list-title"
     >
+      {canManagePeople && actions.holder}
       <PageHeader
         title={t("Ekipler")}
         id="team-list-title"
@@ -274,6 +241,7 @@ export function TeamsPage() {
             onChange={(v) => table.setFilter("createdAt", v)}
           />
         </div>
+        {canManagePeople && actions.clearButton}
         {table.active && (
           <Button onClick={table.clear}>{t("Filtreleri temizle")}</Button>
         )}
@@ -313,11 +281,12 @@ export function TeamsPage() {
           size={density.compact ? "small" : "middle"}
           title={() => <ListToolbar total={records.data?.total} {...density} />}
           rowKey="id"
-          columns={table.decorate(
-            canManagePeople
-              ? columns
-              : columns.filter(({ key }) => key !== "actions"),
-          )}
+          columns={table.decorate(columns)}
+          rowClassName={(row) =>
+            canManagePeople && row.id === actions.selectedId
+              ? "ant-table-row-selected"
+              : ""
+          }
           dataSource={table.rows}
           loading={isFetching}
           locale={{ emptyText: t("Kayıt bulunamadı") }}
