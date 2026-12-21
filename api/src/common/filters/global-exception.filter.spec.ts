@@ -1,3 +1,4 @@
+import { TimeoutError } from 'rxjs';
 import { requestContext } from '../logging/request-context.js';
 import {
   ArgumentsHost,
@@ -24,6 +25,15 @@ describe('GlobalExceptionFilter', () => {
   });
 
   afterEach(() => vi.restoreAllMocks());
+
+  it('RPC zaman aşımını standart 503 yanıtına dönüştürür', () => {
+    filter.catch(new TimeoutError(), host);
+    expect(response.status).toHaveBeenCalledWith(503);
+    expect(response.json).toHaveBeenCalledWith({
+      statusCode: 503,
+      message: 'Servise şu anda ulaşılamıyor',
+    });
+  });
 
   it.each(['ECONNREFUSED', 'ECONNRESET', 'EPIPE'])(
     '%s bağlantı hatasını 503 olarak döndürür',

@@ -43,7 +43,11 @@ export class CommentsController {
     @Param('id', ParseIntPipe) workOrderId: number,
     @Query() q: CommentQueryDto,
   ) {
-    return this.client.send('listWorkOrderComments', { workOrderId, ...q });
+    return this.client.send('listWorkOrderComments', {
+      workOrderId,
+      page: q.page,
+      limit: q.limit,
+    });
   }
   @Post()
   @Roles(AccountRole.ADMIN, AccountRole.PLANNER)

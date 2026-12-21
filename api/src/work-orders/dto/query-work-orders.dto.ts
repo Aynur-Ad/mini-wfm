@@ -19,8 +19,9 @@ import { WorkOrderPriority, WorkOrderStatus } from '../work-order.enums.js';
 
 export class QueryWorkOrdersDto {
   @ApiPropertyOptional({
-    description: 'Tablo sütun filtreleri ve sıralama (JSON). Sayfa sınırından önce uygulanır.',
-    example: '{"from":"2026-12-01","direction":"desc"}',
+    maxLength: 6000,
+    description:
+      'Sayfalama öncesi filtre ve sıralama (JSON). Örnek: {"sort":"order","direction":"asc"}. Kullanılmıyorsa boş bırakın.',
   })
   @IsOptional()
   @IsString()
@@ -36,14 +37,19 @@ export class QueryWorkOrdersDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   completedOn?: string;
 
-  @ApiPropertyOptional({ default: 1, minimum: 1 })
+  @ApiPropertyOptional({ type: 'integer', default: 1, minimum: 1 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   page: number = 1;
 
-  @ApiPropertyOptional({ default: 10, minimum: 1, maximum: 100 })
+  @ApiPropertyOptional({
+    type: 'integer',
+    default: 10,
+    minimum: 1,
+    maximum: 100,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

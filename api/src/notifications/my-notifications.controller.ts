@@ -29,20 +29,25 @@ import {
   resolveCorrelationId,
 } from '../common/logging/request-context.js';
 export class MyNotificationsQuery {
-  @ApiPropertyOptional({ default: 1, minimum: 1 })
+  @ApiPropertyOptional({
+    type: 'integer',
+    default: 1,
+    minimum: 1,
+    maximum: 2147483647,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(2147483647)
-  page = 1;
-  @ApiPropertyOptional({ default: false })
+  page: number = 1;
+  @ApiPropertyOptional({ type: 'boolean', default: false })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) =>
     value === 'true' ? true : value === 'false' ? false : value,
   )
   @IsBoolean()
-  unreadOnly = false;
+  unreadOnly: boolean = false;
 }
 @ApiTags('My notifications')
 @ApiBearerAuth('access-token')

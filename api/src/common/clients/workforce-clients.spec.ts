@@ -1,11 +1,27 @@
 import { AccountRole } from '../../accounts/account-role.js';
 import type { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom, of } from 'rxjs';
+import { firstValueFrom, of, NEVER, TimeoutError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { WorkforceClient } from './workforce-client.js';
 import { requestContext } from '../logging/request-context.js';
 
 describe('WorkforceClient', () => {
+  it('yanıtsız çağrıyı 15 saniyede sonlandırır ve yeniden göndermez', async () => {
+    vi.useFakeTimers();
+    try {
+      const send = vi.fn().mockReturnValue(NEVER);
+      const client = new WorkforceClient({ send } as unknown as ClientProxy);
+      const result = firstValueFrom(
+        client.send('listWorkOrderComments', { workOrderId: 1 }),
+      );
+      const rejected = expect(result).rejects.toBeInstanceOf(TimeoutError);
+      await vi.advanceTimersByTimeAsync(15000);
+      await rejected;
+      expect(send).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it.each([
     ['ping', {}],
     ['findOneTeam', 1],
