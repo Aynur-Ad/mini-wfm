@@ -162,6 +162,19 @@ describe('MWFM-47 — gerçek PostGIS demo seed', () => {
     ).toBe(18);
   });
 
+  it('demo koduna benzeyen manuel işi ve geçmişini korur', async () => {
+    const id = await manualOrder();
+    const source = db!.dataSource;
+    await source.getRepository(WorkOrder).update(id, { code: 'D47-2026-99999' });
+    await seedDemo(source, { count: 2, reset: false });
+    const result = await seedDemo(source, { count: 1, reset: true });
+    expect(result.deleted).toBe(2);
+    expect(await source.getRepository(WorkOrder).countBy({ id })).toBe(1);
+    expect(
+      await source.getRepository(WorkOrderStatusHistory).countBy({ workOrderId: id }),
+    ).toBe(1);
+  });
+
   it('ikinci grup başarısızsa reset ve ilk grup dahil bütün değişiklikleri geri alır', async () => {
     await manualOrder();
     await seedDemo(db!.dataSource, { count: 5, reset: false });

@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { assertDemoTarget, checkedDemoArgs } from './demo-safety.js';
 import { DataSource } from 'typeorm';
 import { parseStaffDemoArgs } from './staff-demo-data.js';
 import { seedStaffDemo } from './staff-demo-seeder.js';
@@ -6,8 +7,9 @@ import { validateEnvironment } from '../config/environment.js';
 
 let db: DataSource | undefined;
 try {
-  const options = parseStaffDemoArgs(process.argv.slice(2));
+  const options = parseStaffDemoArgs(checkedDemoArgs(process.argv.slice(2)));
   const { dbConfig } = await import('../data-source.js');
+  assertDemoTarget(process.env);
   const env = validateEnvironment(process.env);
   db = new DataSource({ ...dbConfig, migrationsRun: false, logging: false });
   await db.initialize();

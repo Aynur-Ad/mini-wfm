@@ -187,7 +187,31 @@ Güncelleme sonrasında tekrar demo verisi üretmeniz gerekmez.
 
 ## Demo verisi ve simülatör
 
+### Mevcut kayıtları inceleme
+
+Proje kökünde çalışan yerel PostgreSQL servisi için `node tools/demo-status.mjs`
+komutunu kullanın. Bu komut salt okunur bir işlemle yalnızca sayıları ve katalog
+sürümünü gösterir. Demo izni gerekmez. Sonuçlar silme onayı veya yedek değildir.
+Bağlı yorum ve malzeme satırları iş emri silindiğinde kaybolabilir.
+Ek dosya ve stok hareketleri silmeyi engelleyebilir.
+
 ### Örnek saha verileri
+
+Demo komutları varsayılan olarak kapalıdır. Yalnızca örnek veriye
+ayırdığınız yerel kurulumda `workforce-service/.env` dosyasına
+`APP_ENV=development` ve `DEMO_SEED_ENABLED=true` yazın. Docker kullanıyorsanız değişikliği
+`docker compose --profile full up -d --wait workforce-service` ile uygulayın.
+Yerel hedefler `mini_wfm` veritabanı için Docker içinde `postgres:5432`,
+bilgisayarda `localhost:5433` veya `127.0.0.1:5433` ile sınırlıdır.
+Bu kontrol bağlantının arkasındaki verinin kaynağını doğrulamaz.
+Gerçek verilerin bulunduğu bir ortamda etkinleştirmeyin.
+
+Her iki komut da sıfırlama için `--reset --confirm-reset` gerektirir.
+İş emri sıfırlaması uygun demo işlerini ve geçmişlerini, personel
+sıfırlaması seçili demo sicillerinin özel demo notunu taşıyan vardiyalarını
+siler ve yeniden üretir. Personel hesaplarını silmez. Konum güncellemesi
+(`--relocate`) de aynı ortam kontrolünden geçer. İşiniz bittiğinde
+`DEMO_SEED_ENABLED=false` yapıp servisi aynı komutla güncelleyin.
 
 Boş bir demo ortamında aşağıdaki komutları sırayla çalıştırın. İlk komut örnek bir ekip, depolar, malzemeler ve iş emirleri oluşturur. İkincisi personel ve vardiyaları ekler. Son komut ana sayfadaki sayıları yeniler.
 

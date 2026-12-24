@@ -1,5 +1,9 @@
 # Only used by docker-smoke.mjs with its own project and named volumes.
 services:
+  workforce-service:
+    environment:
+      APP_ENV: development
+      DEMO_SEED_ENABLED: "true"
   postgres:
     ports: !reset []
   redis:
