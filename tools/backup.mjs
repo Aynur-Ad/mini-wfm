@@ -15,7 +15,7 @@ const tables = ["reason_code", "cause_code", "root_cause_code", "solution_code",
   "catalog_filter", "catalog_metadata"];
 const counts = ["work_order", "workforce_user", "team", "shift", "account",
   "work_order_comment", "work_order_material", "stock_movement", "work_order_attachment", ...tables];
-const query = `
+export const query = `
 BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
 SET LOCAL TIME ZONE 'UTC';
 SET LOCAL DateStyle = 'ISO, YMD';
