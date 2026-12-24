@@ -8,7 +8,7 @@ export function ReturnLink({ state, ...props }: LinkProps) {
       {...props}
       state={{
         ...(state && typeof state === "object" ? state : {}),
-        ekiperaReturn: origin,
+        wfmReturn: origin,
       }}
     />
   );

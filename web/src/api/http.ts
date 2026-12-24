@@ -36,8 +36,8 @@ http.interceptors.response.use(
     if (error.response?.status === 401) {
       const token = getAccessToken();
       const original = error.config;
-      if (token && original && !("ekiperaRetried" in original)) {
-        Object.assign(original, { ekiperaRetried: true });
+      if (token && original && !("wfmRetried" in original)) {
+        Object.assign(original, { wfmRetried: true });
         const renewed =
           original.headers.get("Authorization") === `Bearer ${token}`
             ? await refreshSession()

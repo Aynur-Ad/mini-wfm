@@ -29,7 +29,7 @@ export function useReturnNavigate() {
         ...(options?.state && typeof options.state === "object"
           ? options.state
           : {}),
-        ekiperaReturn: info,
+        wfmReturn: info,
       },
     });
 }

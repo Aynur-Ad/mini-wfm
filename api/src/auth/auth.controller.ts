@@ -81,7 +81,7 @@ export class AuthController {
   @Public()
   @Post('refresh')
   @ApiHeader({
-    name: 'X-Ekipera-Session',
+    name: 'X-WFM-Session',
     required: true,
     example: '1',
     description: 'Tarayıcı yenileme isteği için zorunlu başlık',
@@ -112,7 +112,7 @@ export class AuthController {
   }
   @Public()
   @Post('logout')
-  @ApiHeader({ name: 'X-Ekipera-Session', required: true, example: '1' })
+  @ApiHeader({ name: 'X-WFM-Session', required: true, example: '1' })
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Bu tarayıcının yenileme oturumunu iptal eder' })
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {

@@ -129,7 +129,7 @@ export async function loadCodePage(
     failureCodeService.invalidate();
     store.invalidate();
     window.dispatchEvent(
-      new CustomEvent("ekipera-catalog-change", {
+      new CustomEvent("wfm-catalog-change", {
         detail: { revision: page.revision },
       }),
     );
@@ -194,7 +194,7 @@ export async function mutateCatalog(
       failureCodeService.invalidate();
       store.invalidate();
       store.setRevision(meta.revision);
-      window.dispatchEvent(new CustomEvent("ekipera-catalog-change"));
+      window.dispatchEvent(new CustomEvent("wfm-catalog-change"));
     }
     throw error;
   }
@@ -211,7 +211,7 @@ export async function mutateCatalog(
     /* Cache is optional. */
   }
   window.dispatchEvent(
-    new CustomEvent("ekipera-catalog-change", { detail: result }),
+    new CustomEvent("wfm-catalog-change", { detail: result }),
   );
   return result;
 }

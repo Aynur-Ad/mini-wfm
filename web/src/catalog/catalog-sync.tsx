@@ -55,10 +55,10 @@ export function CatalogSync({ children }: { children: ReactNode }) {
         /* External storage values are not catalog authority. */
       }
     };
-    window.addEventListener("ekipera-catalog-change", invalidate);
+    window.addEventListener("wfm-catalog-change", invalidate);
     window.addEventListener("storage", external);
     return () => {
-      window.removeEventListener("ekipera-catalog-change", invalidate);
+      window.removeEventListener("wfm-catalog-change", invalidate);
       window.removeEventListener("storage", external);
     };
   }, [client]);

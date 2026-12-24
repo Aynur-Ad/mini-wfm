@@ -170,7 +170,7 @@ export class FailureCodesController {
   @Get('work-order-reasons')
   @ApiOkResponse({ type: WorkOrderCodePageDto })
   @ApiOperation({
-    summary: 'Ekipera edas-v2 neden kodları (resmî EPDK kodları değildir)',
+    summary: 'edas-v2 neden kodları (resmî EPDK kodları değildir)',
   })
   reasons(@Query() query?: CodePageQuery) {
     return this.find('reasonCode', undefined, query);

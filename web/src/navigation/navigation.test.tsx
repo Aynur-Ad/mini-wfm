@@ -120,7 +120,7 @@ describe("Smart return navigation", () => {
     const user = setup({
       pathname: "/teams/1",
       state: {
-        ekiperaReturn: { key: "old-session", url: "/teams", views: {} },
+        wfmReturn: { key: "old-session", url: "/teams", views: {} },
       },
     });
     await user.click(screen.getByRole("button", { name: "Genel bakışa dön" }));
@@ -153,15 +153,21 @@ describe("Smart return navigation", () => {
       .click(screen.getByRole("button", { name: "Geri dön" }));
     expect(closed).toBe(true);
   });
+  it("reads legacy history without bypassing return URL checks", () => {
+    const origin = { key: "old", url: "/teams", views: {} };
+    expect(readReturnInfo({ ekiperaReturn: origin })).toEqual(origin);
+    expect(readReturnInfo({ ekiperaReturn: { ...origin, url: "//invalid" } })).toBeUndefined();
+    expect(readReturnInfo({ wfmReturn: null, ekiperaReturn: origin })).toBeUndefined();
+  });
   it("rejects invalid return metadata", () => {
     expect(
       readReturnInfo({
-        ekiperaReturn: { key: "bad", url: "//other.example", views: {} },
+        wfmReturn: { key: "bad", url: "//other.example", views: {} },
       }),
     ).toBeUndefined();
     expect(
       readReturnInfo({
-        ekiperaReturn: { key: "bad", url: "/teams", views: { "/teams": 1 } },
+        wfmReturn: { key: "bad", url: "/teams", views: { "/teams": 1 } },
       }),
     ).toBeUndefined();
   });

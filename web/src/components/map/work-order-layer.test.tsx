@@ -26,7 +26,7 @@ function Probe() {
 function Destination() {
   const location = useLocation();
   return (
-    <output data-testid="origin">{location.state?.ekiperaReturn?.url}</output>
+    <output data-testid="origin">{location.state?.wfmReturn?.url}</output>
   );
 }
 function item(id: number, lng = 28.9784): WorkOrderMapItem {

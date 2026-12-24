@@ -21,7 +21,7 @@ const schema: Record<keyof Environment, Setting> = {
   },
   NOMINATIM_USER_AGENT: {
     type: 'string',
-    default: 'Ekipera-MiniWFM/1.0 (internship project)',
+    default: 'MiniWFM/1.0 (internship project)',
   },
   JWT_SECRET: { type: 'string' },
   PORT: { type: 'port', default: 3000 },
