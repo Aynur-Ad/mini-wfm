@@ -7,6 +7,7 @@ import { AuthService } from './auth.service.js';
 import { AuthController } from './auth.controller.js';
 import {
   clearSessionCookie,
+  isPersistent,
   readSessionCookie,
   requireSessionHeader,
   setSessionCookie,
@@ -75,6 +76,35 @@ describe('Kalıcı oturum HTTP sınırı', () => {
       ),
     ).not.toThrow();
   });
+  it('eski oturumu okur, yeni çerez varsa ona öncelik verir', () => {
+    const legacy = 'ekipera_session=' + cookie;
+    expect(readSessionCookie(request({ cookie: legacy }))).toBe(cookie);
+    expect(
+      readSessionCookie(request({ cookie: legacy + '; wfm_session=invalid' })),
+    ).toBeUndefined();
+    expect(() => requireSessionHeader(request({ 'x-wfm-session': '1' }))).not.toThrow();
+    expect(() =>
+      requireSessionHeader(
+        request({ 'x-wfm-session': '1', 'sec-fetch-site': 'cross-site' }),
+      ),
+    ).toThrow();
+  });
+  it('kalıcılık tercihini yalnızca seçilen oturumdan alır', () => {
+    const old = 'ekipera_session=' + cookie + '; ekipera_persistent=1';
+    expect(isPersistent(request({ cookie: old }))).toBe(true);
+    expect(isPersistent(request({ cookie: old + '; wfm_session=' + cookie }))).toBe(false);
+    expect(isPersistent(request({ cookie: 'wfm_session=' + cookie + '; wfm_persistent=1' }))).toBe(true);
+  });
+  it('yeni oturum yazıldığında eski çerezleri temizler', () => {
+    const res = response();
+    setSessionCookie(res as unknown as Response, cookie, new Date().toISOString(), false);
+    expect(res.cookie.mock.calls.map(([name]) => name)).toEqual([
+      'wfm_session', 'wfm_persistent',
+    ]);
+    expect(res.clearCookie.mock.calls.map(([name]) => name)).toEqual([
+      'ekipera_session', 'ekipera_persistent',
+    ]);
+  });
   it.each([true, false])(
     'rememberMe=%s sunucu süresini belirler; ham yenileme tokenı JSON yanıtına girmez',
     async (rememberMe) => {
@@ -116,6 +146,9 @@ describe('Kalıcı oturum HTTP sınırı', () => {
   it('çıkış cookie alanlarını doğru path ile temizler', () => {
     const res = response();
     clearSessionCookie(res as unknown as Response);
+    expect(res.clearCookie.mock.calls.map(([name]) => name)).toEqual([
+      'wfm_session', 'wfm_persistent', 'ekipera_session', 'ekipera_persistent',
+    ]);
     expect(res.clearCookie).toHaveBeenCalledWith(
       SESSION_COOKIE,
       expect.objectContaining({ path: '/api/auth', httpOnly: true }),

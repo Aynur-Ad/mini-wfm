@@ -10,9 +10,13 @@ export interface VisitedPage {
   state: unknown;
 }
 export function readReturnInfo(state: unknown): ReturnInfo | undefined {
-  if (!state || typeof state !== "object" || !("ekiperaReturn" in state))
-    return;
-  const info = state.ekiperaReturn;
+  if (!state || typeof state !== "object") return;
+  // Önceden açılmış sayfaların geçmişini aynı doğrulamadan geçir.
+  const info = "wfmReturn" in state
+    ? state.wfmReturn
+    : "ekiperaReturn" in state
+      ? state.ekiperaReturn
+      : undefined;
   if (
     !info ||
     typeof info !== "object" ||

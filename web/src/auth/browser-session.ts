@@ -1,11 +1,17 @@
 import { getAccessToken, setAccessToken, sessionRevision } from "./session";
-const headers = { "X-Ekipera-Session": "1" };
+const headers = { "X-WFM-Session": "1" };
+const logoutKey = "wfm-logout";
+const legacyLogoutKey = "ekipera-logout";
+let lastLogout: string | null = null;
 let pending: Promise<string | null> | undefined;
 export class SessionUnavailable extends Error {}
 export async function withSessionLock<T>(work: () => Promise<T>): Promise<T> {
-  return navigator.locks
-    ? navigator.locks.request("ekipera-browser-session", work)
-    : work();
+  const locks = navigator.locks;
+  if (!locks) return work();
+  // Açık eski sekmelerle aynı kilidi önce alarak yenilemeleri sıraya koy.
+  return locks.request("ekipera-browser-session", () =>
+    locks.request("wfm-browser-session", work),
+  );
 }
 export function refreshSession(): Promise<string | null> {
   if (pending) return pending;
@@ -58,15 +64,17 @@ export async function logoutSession() {
     setAccessToken(null);
     // No credentials in storage. This event only tells other tabs to clear their in-memory token.
     try {
-      localStorage.setItem(
-        "ekipera-logout",
-        String(Date.now()) + Math.random(),
-      );
+      const signal = String(Date.now()) + Math.random();
+      localStorage.setItem(logoutKey, signal);
+      localStorage.setItem(legacyLogoutKey, signal);
     } catch {
       /* Logout has already succeeded; storage only signals other tabs. */
     }
   });
 }
 window.addEventListener("storage", (event) => {
-  if (event.key === "ekipera-logout") setAccessToken(null);
+  if (event.key !== logoutKey && event.key !== legacyLogoutKey) return;
+  if (!event.newValue || event.newValue === lastLogout) return;
+  lastLogout = event.newValue;
+  setAccessToken(null);
 });

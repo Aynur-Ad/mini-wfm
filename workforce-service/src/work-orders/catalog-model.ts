@@ -42,7 +42,7 @@ export type CatalogAction =
     }
   | { kind: 'delete'; id: string }
   | { kind: 'reset' };
-export const catalogStorageKey = 'ekipera.failure-catalog.v1';
+export const catalogStorageKey = 'wfm.failure-catalog.v1';
 const fields = [
   'reasonCode',
   'causeCode',

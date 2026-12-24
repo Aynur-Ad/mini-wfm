@@ -12,7 +12,7 @@ const config = {
   get: (key: string) =>
     ({
       NOMINATIM_URL: 'https://nominatim.openstreetmap.org/search',
-      NOMINATIM_USER_AGENT: 'Ekipera-MiniWFM/1.0',
+      NOMINATIM_USER_AGENT: 'MiniWFM/1.0',
     })[key],
 } as unknown as ConfigService<Environment, true>;
 const reply = (body: unknown, ok = true) =>
@@ -44,7 +44,7 @@ describe('Nominatim istemcisi — ağ yerine mock', () => {
     expect(parsed.searchParams.get('limit')).toBe('5');
     expect(parsed.searchParams.get('format')).toBe('jsonv2');
     expect(options?.headers).toMatchObject({
-      'User-Agent': 'Ekipera-MiniWFM/1.0',
+      'User-Agent': 'MiniWFM/1.0',
     });
     expect(options?.redirect).toBe('error');
   });
