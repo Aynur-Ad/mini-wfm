@@ -6,25 +6,31 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const project = "mwfm-check-" + randomUUID();
-const args = [
+const baseArgs = [
   "compose",
   "-p",
   project,
   "-f",
   "docker-compose.yaml",
-  "-f",
-  "tools/compose-smoke.yaml",
   "--profile",
   "full",
 ];
-function run(...cmd) {
-  return execFileSync("docker", [...args, ...cmd], {
+function compose(args, ...cmd) {
+  // Windows BuildKit needs console handles during up. Only capture data commands.
+  const start = cmd[0] === "up";
+  const output = execFileSync("docker", [...args, ...cmd], {
     cwd: fileURLToPath(new URL("../", import.meta.url)),
     encoding: "utf8",
-    stdio: ["ignore", "pipe", "inherit"],
+    stdio: start ? "inherit" : ["ignore", "pipe", "inherit"],
+    env: start
+      ? { ...process.env, COMPOSE_PROGRESS: "plain", BUILDKIT_PROGRESS: "plain" }
+      : process.env,
     maxBuffer: 8_000_000,
-  }).trim();
+  });
+  return output?.trim() ?? "";
 }
+const smokeArgs = [...baseArgs, "-f", "tools/compose-smoke.yaml"];
+const run = (...cmd) => compose(smokeArgs, ...cmd);
 const exec = (service, ...cmd) => run("exec", "-T", service, ...cmd);
 const workforce = (...cmd) => exec("workforce-service", ...cmd);
 const sql = (query) =>
@@ -86,6 +92,17 @@ const checkApi = (redis, bomStatus, kit) =>
 `,
   );
 console.log("Geçici proje", project);
+// The smoke override removes ports, so check the development file first.
+const local = JSON.parse(compose(baseArgs, "config", "--format", "json"));
+for (const [name, service] of Object.entries(local.services)) {
+  for (const port of service.ports || []) {
+    assert.equal(
+      port.host_ip,
+      "127.0.0.1",
+      `${name} port ${port.published} must bind to localhost`,
+    );
+  }
+}
 const config = JSON.parse(run("config", "--format", "json"));
 assert.equal(config.name, project);
 assert.equal(Object.keys(config.services).length, 9);
