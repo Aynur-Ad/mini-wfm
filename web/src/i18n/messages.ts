@@ -434,7 +434,7 @@ const english = {
   "Genel bakışa dön": "Back to overview",
   "Geri dön": "Go back",
   "Sayfa yolu": "Breadcrumb",
-  "Ekipera ana sayfa": "Ekipera home",
+  "{brand} ana sayfa": "{brand} home",
   Gece: "Night",
   "Örnek plan": "Sample plan",
   "Plan hazır": "Plan ready",

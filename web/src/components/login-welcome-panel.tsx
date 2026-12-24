@@ -1,3 +1,4 @@
+import { brand } from "../brand";
 import {
   CalendarOutlined,
   CheckCircleOutlined,
@@ -13,7 +14,7 @@ import "./login-welcome-panel.css";
 export function LoginWelcomePanel() {
   const t = useTranslation();
   return (
-    <section className="login-cover login-welcome-panel" aria-label="Ekipera">
+    <section className="login-cover login-welcome-panel" aria-label={brand.name}>
       <div className="welcome-sparks" aria-hidden="true">
         {Array.from({ length: 6 }, (_, index) => (
           <span key={index} />

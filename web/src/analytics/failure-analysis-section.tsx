@@ -1,3 +1,4 @@
+import { brand } from "../brand";
 import { CompactTable } from "../responsive/compact-table";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -283,7 +284,7 @@ export function FailureAnalysisSection() {
     },
   ];
   function exportRows() {
-    downloadCsv("Ekipera-Ariza-Kok-Neden-Analizi.csv", [
+    downloadCsv(`${brand.name}-Ariza-Kok-Neden-Analizi.csv`, [
       [
         t("Başlangıç tarihi"),
         t("Bitiş tarihi"),
