@@ -1,3 +1,4 @@
+import { applyBrand } from "./brand";
 import { SessionBootstrap } from "./components/session-bootstrap";
 // web/src/main.tsx
 import React from "react";
@@ -15,6 +16,7 @@ import "./workspace-polish.css";
 import "./forms-polish.css";
 import "./responsive/layout.css";
 
+applyBrand();
 applyTheme();
 applyLanguage(getLanguage());
 

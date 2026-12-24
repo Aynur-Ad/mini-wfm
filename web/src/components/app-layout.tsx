@@ -1,3 +1,4 @@
+import { brand } from "../brand";
 import { useNarrow } from "../responsive/use-narrow";
 import { Drawer } from "antd";
 import { NotificationBell } from "./notification-bell";
@@ -138,7 +139,7 @@ export function AppLayout() {
         <Link
           to="/dashboard"
           className="nav-brand-link"
-          aria-label={t("Ekipera ana sayfa")}
+          aria-label={t("{brand} ana sayfa", { brand: brand.name })}
         >
           <WorkspaceBrand compact={!expanded} />
         </Link>

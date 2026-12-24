@@ -1,3 +1,4 @@
+import { brand } from "../brand";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -547,7 +548,7 @@ function CatalogManager() {
           ),
           a = document.createElement("a");
         a.href = url;
-        a.download = "Ekipera-Ariza-Kod-Katalogu.json";
+        a.download = `${brand.name}-Ariza-Kod-Katalogu.json`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }

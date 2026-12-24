@@ -1,3 +1,4 @@
+import { brand } from "../brand";
 import { CompactTable } from "../responsive/compact-table";
 import { FailureAnalysisSection } from "../analytics/failure-analysis-section";
 import { useQuery } from "@tanstack/react-query";
@@ -128,7 +129,7 @@ function TeamReportContent() {
   }
   function exportReport() {
     downloadCsv(
-      `Ekipera-Ekip-Raporu-${dayjs(filters.from).format("YYYY-MM-DD")}.csv`,
+      `${brand.name}-Ekip-Raporu-${dayjs(filters.from).format("YYYY-MM-DD")}.csv`,
       [
         [
           t("Başlangıç tarihi"),
