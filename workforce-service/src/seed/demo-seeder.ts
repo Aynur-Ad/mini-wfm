@@ -46,20 +46,28 @@ export async function seedDemo(
       );
     let deleted = 0;
     if (options.reset) {
-      // API'nin üretemediği ayrılmış kod öneki: başlığı benzer elle girilmiş işler silinmez.
-      await manager.query(
-        'SELECT id FROM workforce.work_order WHERE code LIKE $1 FOR UPDATE',
-        [`${DEMO_CODE_PREFIX}%`],
+      // Sadece üreticinin kodunu ve ilk durum kaydını taşıyan işleri kilitle.
+      const targets = await manager.query<{ id: number }[]>(
+        `SELECT w.id FROM workforce.work_order w
+         WHERE w.code ~ '^D47-[0-9]{4}-[0-9]{5,}$'
+           AND EXISTS (
+             SELECT 1 FROM workforce.work_order_status_history h
+             WHERE h.work_order_id=w.id AND h.from_status IS NULL
+               AND h.reason='MWFM-47 demo başlangıç durumu'
+               AND h.changed_by_id=w.created_by_id
+           )
+         ORDER BY w.id FOR UPDATE OF w`,
       );
+      const ids = targets.map(({ id }) => id);
       await manager.query(
-        `DELETE FROM workforce.work_order_status_history h USING workforce.work_order w
-         WHERE h.work_order_id=w.id AND w.code LIKE $1`,
-        [`${DEMO_CODE_PREFIX}%`],
+        'DELETE FROM workforce.work_order_status_history WHERE work_order_id=ANY($1::int[])',
+        [ids],
       );
       const rows = await manager.query<{ count: number }[]>(
-        `WITH deleted AS (DELETE FROM workforce.work_order WHERE code LIKE $1 RETURNING id)
-         SELECT count(*)::int AS count FROM deleted`,
-        [`${DEMO_CODE_PREFIX}%`],
+        `WITH deleted AS (
+           DELETE FROM workforce.work_order WHERE id=ANY($1::int[]) RETURNING id
+         ) SELECT count(*)::int AS count FROM deleted`,
+        [ids],
       );
       deleted = rows[0].count;
     }
