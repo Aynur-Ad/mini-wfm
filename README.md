@@ -195,7 +195,15 @@ sürümünü gösterir. Demo izni gerekmez. Sonuçlar silme onayı veya yedek de
 Bağlı yorum ve malzeme satırları iş emri silindiğinde kaybolabilir.
 Ek dosya ve stok hareketleri silmeyi engelleyebilir.
 
-### Örnek saha verileri
+### İstanbul saha senaryosu
+
+Bu senaryoda 12 ekip, 60 personel ve 500 iş emri bulunur. Vardiyalar, izinler, malzemeler ve ekip bölgeleri aynı ekiplerle ilişkilidir. Kayıtlar yerel PostgreSQL veritabanında tutulur. Depoyu klonlamak bu kayıtları yüklemez.
+
+Mevcut saha kurulumunda Docker servisleri çalışırken proje kökünde `node tools/field-check.mjs` ile raporları ve veri tutarlılığını kontrol edebilirsiniz. Komut salt okunurdur. Başlangıç sayıları, uygulamada yeni kayıtlar oluşturduğunuzda değişebilir. Yedekleme için [yerel yedekleme kılavuzunu](docs/yedekleme.md) izleyin.
+
+`tools/field-*.mjs` araçları belirli bir yerel kurulum için hazırlanmıştır. Örneğin kadro aracı 16 numaralı ekip, bağlı araç deposu ve katalog sürümü 12 bekler. Bu ön koşulları sağlamak için mevcut verilerinizi silmeyin. Saha verileri zaten yüklüyse aşağıdaki örnek veri komutlarını atlayın.
+
+### Boş geliştirme ortamı için örnek veriler
 
 Demo komutları varsayılan olarak kapalıdır. Yalnızca örnek veriye
 ayırdığınız yerel kurulumda `workforce-service/.env` dosyasına
@@ -460,7 +468,7 @@ Her satırı **ayrı bir terminalde** başlatın. İlk üç servisin hazır olma
 | 4 | `pnpm --dir api start:dev` |
 | 5 | `pnpm --dir web dev` |
 
-Demo verisi gerekirse `pnpm --dir workforce-service seed:demo` ve ardından `pnpm --dir workforce-service seed:staff` komutlarını kullanın. Tam Docker kurulumuna dönerken bu terminallerdeki süreçleri Ctrl+C ile durdurun.
+Yalnızca boş geliştirme ortamında örnek veri gerekirse `pnpm --dir workforce-service seed:demo` ve ardından `pnpm --dir workforce-service seed:staff` komutlarını kullanın. Tam Docker kurulumuna dönerken bu terminallerdeki süreçleri Ctrl+C ile durdurun.
 
 </details>
 

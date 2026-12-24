@@ -4,7 +4,7 @@ import { openSync, closeSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { dockerArgs } from './cleanup-rehearsal.mjs';
+import { rehearsalArgs } from './field-rehearsal.mjs';
 
 
 import { teams, batch as rosterBatch } from './field-roster.mjs';
@@ -223,8 +223,7 @@ function main(args){
   ok(name,'Yedek doğrulanamadı.');
   console.log('İş emirleri öncesi doğrulanmış yedek:',name);
   const dir=join(homedir(),'WFM-Backups',name);
-  const command=dockerArgs(JSON.parse(readFileSync(join(dir,'manifest.json'),'utf8')).image);
-  command[command.length-1]=sql();
+  const command=rehearsalArgs(JSON.parse(readFileSync(join(dir,'manifest.json'),'utf8')).image,sql());
   const fd=openSync(join(dir,'database.dump'),'r');
   try {
     ok(run('docker',command,{stdio:[fd,'pipe','inherit']}).endsWith('ORDERS_REHEARSED'),'Prova tamamlanamadı.');
