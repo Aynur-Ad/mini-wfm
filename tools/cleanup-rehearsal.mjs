@@ -49,6 +49,22 @@ const status = `SELECT jsonb_build_object(
   'protected',jsonb_build_object(${Object.entries(preserved).map(([k,v])=>`'${k}',${v}`).join(",\n")})
 );`;
 
+// Shared SQL: the local tool supplies its own target, snapshot and transaction checks.
+export { keep, empty, fingerprint, status };
+export const setupSql = `CREATE TEMP TABLE rehearsal_limit AS SELECT coalesce(max(id),0) last_id FROM workforce.audit_log;
+CREATE TEMP TABLE rehearsal_notifications AS
+  SELECT n.id FROM notification.notification n WHERE ${notificationMatch};`;
+export const cleanupSql = `DELETE FROM notification.notification WHERE id IN (SELECT id FROM rehearsal_notifications);
+DELETE FROM workforce.work_order_comment;
+DELETE FROM workforce.work_order_material;
+DELETE FROM workforce.work_order_status_history;
+DELETE FROM workforce.work_order;
+DELETE FROM workforce.shift;
+DELETE FROM workforce.leave_request;
+DELETE FROM workforce.workforce_user;
+DELETE FROM workforce.team WHERE id IN (1,4,6,7,12,13,14,15,17,18);
+SET CONSTRAINTS ALL IMMEDIATE;`;
+
 export const statements = `BEGIN;
 SET LOCAL statement_timeout='90s';
 SET LOCAL TIME ZONE 'UTC';
@@ -67,20 +83,9 @@ BEGIN
   END IF;
 END;
 $guard$;
-CREATE TEMP TABLE rehearsal_limit AS SELECT coalesce(max(id),0) last_id FROM workforce.audit_log;
-CREATE TEMP TABLE rehearsal_notifications AS
-  SELECT n.id FROM notification.notification n WHERE ${notificationMatch};
+${setupSql}
 ${status}
-DELETE FROM notification.notification WHERE id IN (SELECT id FROM rehearsal_notifications);
-DELETE FROM workforce.work_order_comment;
-DELETE FROM workforce.work_order_material;
-DELETE FROM workforce.work_order_status_history;
-DELETE FROM workforce.work_order;
-DELETE FROM workforce.shift;
-DELETE FROM workforce.leave_request;
-DELETE FROM workforce.workforce_user;
-DELETE FROM workforce.team WHERE id IN (1,4,6,7,12,13,14,15,17,18);
-SET CONSTRAINTS ALL IMMEDIATE;
+${cleanupSql}
 ${status}
 ROLLBACK;`;
 
